@@ -26,7 +26,7 @@
 <meta property="og:image" content="https://gureum-garden.pages.dev/og-cover.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="구름별 정원 — 별빛 묘비와 무지개다리, 구름 정원">
+<meta property="og:image:alt" content="구름별 정원 — 꽃잔디 쉼터와 별빛 묘비, 무지개다리, 구름나라">
 <meta property="og:url" content="https://gureum-garden.pages.dev/">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
@@ -92,15 +92,20 @@ html, body {
 }
 .ad-side-ph .ad-txt { font-size: 11.5px; line-height: 1.45; color: #8fa1ba; }
 .ad-side-ph .ad-txt b { color: #c6d3e4; font-weight: 700; display: block; margin-bottom: 4px; }
+/* 광고 단위(ADFIT_UNIT)가 비어 있으면 광고 자리·여백을 아예 감춘다.
+   단위를 채우면 initAds() 가 .on 을 붙여 다시 보인다. */
+.ad-wrap, .ad-side-wrap { display: none; }
+.ad-wrap.on { display: flex; }
+body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
 @media (min-width: 960px) {
-  .ad-wrap { display: none; }
-  .ad-side-wrap { display: flex; }
+  .ad-wrap.on { display: none; }
+  .ad-side-wrap.on { display: flex; }
   .hud-top { top: calc(14px + var(--safe-top)); }
 }
 
 /* ── 상단 HUD ── */
 .hud-top {
-  position: fixed; top: calc(62px + var(--safe-top)); left: 50%; transform: translateX(-50%);
+  position: fixed; top: calc(10px + var(--safe-top)); left: 50%; transform: translateX(-50%);
   width: calc(100% - 20px); max-width: 940px;
   display: flex; align-items: center; justify-content: space-between; gap: 6px;
   pointer-events: none; z-index: 25;
@@ -631,7 +636,7 @@ html, body {
   <div class="hud-left">
     <button class="hud-pill phase" id="phase-badge" type="button" title="시간대 테마 · 누르면 미리보기"><span class="pi">🌙</span><span class="pl">밤</span></button>
     <div class="hud-pill"><span class="dot"></span><span>간식</span><b id="hud-snack">20</b></div>
-    <div class="hud-pill region" id="hud-region">☁️ 구름 정원</div>
+    <div class="hud-pill region" id="hud-region">🌿 꽃잔디 쉼터</div>
   </div>
   <div class="hud-right">
     <button class="btn-mini wide" id="btn-wide" type="button" title="넓게 보기">⤢</button>
@@ -641,7 +646,7 @@ html, body {
   </div>
 </div>
 
-<div class="hint-chip" id="hint-chip">화면을 누르면 그쪽으로 걸어가요 · 묘비와 아이들을 눌러 보세요</div>
+<div class="hint-chip" id="hint-chip">화면을 누르면 그쪽으로 걸어가요 · 위로 올라가면 구름나라</div>
 
 <!-- 하단 HUD -->
 <div class="bottom-scrim" aria-hidden="true"></div>
@@ -716,7 +721,7 @@ html, body {
     <h3 class="modal-title" id="cr-title">🪦 내 아이 자리 만들기</h3>
     <p class="modal-sub">모든 자리는 <b>무료</b>예요. <span id="cr-save-note">남긴 사연과 사진은 이 기기에만 보관돼요.</span></p>
     <div class="seg" id="cr-zone-seg">
-      <button type="button" data-zone="cloud" class="on">☁️ 구름 정원 (떠난 아이)</button>
+      <button type="button" data-zone="cloud" class="on">🪦 추모 비석 (떠난 아이)</button>
       <button type="button" data-zone="meadow">🌿 꽃잔디 쉼터 (곁에 있는 아이)</button>
     </div>
     <div class="deco-group" id="cr-stone-group">
@@ -985,7 +990,7 @@ html, body {
     <div class="sub-head" style="margin-top:4px;"><h4>내가 부친 목소리 편지</h4><span id="booth-count">0통</span></div>
     <div class="booth-list" id="booth-list"><div class="gb-empty">아직 담은 목소리가 없어요.</div></div>
     <p class="booth-note">녹음한 목소리는 <b>이 기기에만</b> 저장되고 서버로 올라가지 않아요. 마이크를 쓸 수 없는 브라우저에서는 위의 파일 올리기로 대신할 수 있어요.</p>
-    <p class="booth-note">부스 앞에는 오늘도 아이가 엎드려 잠깐 쉬고 있어요. 깨우지 말고, 마음속으로 인사만 건네 주세요. 편지 부치기는 다리 어귀의 📮 구름택배 우체통에서 하실 수 있어요.</p>
+    <p class="booth-note">말하고 싶었던 건 천천히 꺼내도 괜찮아요. 남긴 목소리는 ☁️ 구름나라의 '추억 도착함'에 차곡차곡 쌓여요. 편지 부치기는 가까운 📮 구름택배 우체통 어디서든 하실 수 있어요.</p>
   </div>
 </div>
 
@@ -1066,7 +1071,7 @@ html, body {
 <script>
 /* =====================================================================
    구름별 추모 정원 — 원본 2D 도트 정원 · 직사각 맵 · 1.25배 픽셀
-   ( ☁️ 구름 정원  위  /  🌈 무지개다리  가운데  /  🌿 꽃잔디 쉼터  아래 )
+   ( ☁️ 구름나라  맨 위  /  🌈 무지개다리  /  🪦 추모 비석  /  🌿 꽃잔디 쉼터  맨 아래 )
    ===================================================================== */
 'use strict';
 
@@ -1086,48 +1091,79 @@ const APP_CONFIG = {
 
 /* ───────── 0. 상수 ───────── */
 const PX = 1.25;                     // ★ 원본 도트 픽셀을 1.25배로 키운 배율
-const TOP = 120;                     // 상단 광고·HUD 아래로 정원이 시작되도록 두는 하늘 여백
-const WORLD = { w: 900, h: 1720 + TOP };
+const TOP = 120;                     // 상단 HUD 아래로 정원이 시작되도록 두는 하늘 여백
+const MAPART = { w: 1080, h: 2460 };  // 배경 도트 원본 크기 (map-assets/bg_day.png)
+function A(v) { return v * PX; }     // 아트 px → 월드 px
+const WORLD = { w: MAPART.w * PX, h: MAPART.h * PX };   // 1350 × 3075
 
+/* 4단 구역 — 위에서부터 ☁️ 구름나라 · 🌈 무지개다리 · 🪦 추모 비석 · 🌿 꽃잔디 쉼터 */
 const R = {
-  cloud:  { x: 70,  y: 70,  w: 760, h: 670 },   // 위 : 구름 정원    (70,70) ~ (830,740)
-  bridge: { x: 400, y: 740, w: 100, h: 160 },   // 중 : 무지개다리  (400,740) ~ (500,900)
-  meadow: { x: 70,  y: 900, w: 760, h: 750 }    // 아래 : 꽃잔디 쉼터 (70,900) ~ (830,1650)
+  cloudland: { x: A(58),  y: A(100),  w: A(964), h: A(658) },
+  bridge:    { x: A(452), y: A(758),  w: A(176), h: A(142) },
+  grave:     { x: A(60),  y: A(900),  w: A(960), h: A(700) },
+  meadow:    { x: A(60),  y: A(1640), w: A(960), h: A(760) }
 };
 const WALK = {
-  cloud:  { x: 88,  y: 90,  w: 724, h: 640 },
-  bridge: { x: 407, y: 700, w: 86,  h: 240 },
-  meadow: { x: 88,  y: 902, w: 724, h: 730 }
+  cloudland: { x: A(114), y: A(154),  w: A(852), h: A(552) },
+  bridge:    { x: A(514), y: A(700),  w: A(52),  h: A(250) },
+  grave:     { x: A(96),  y: A(936),  w: A(888), h: A(664) },
+  meadow:    { x: A(96),  y: A(1676), w: A(888), h: A(700) }
 };
-const POND = { x: 112, y: 1496, w: 176, h: 112 };
+const POND = { x: A(124), y: A(2298), w: A(162), h: A(94) };
+/* 비석 정원 ↔ 쉼터를 잇는 중앙 통로 (두 구역 사이 빈 땅) */
+const WALK_GATE = { x: A(500), y: A(1520), w: A(80), h: A(200) };
 
-/* 격자 슬롯 — 겹침이 생기지 않게 고정 좌표로만 배치합니다 */
-const GRAVE_COLS = [180, 315, 450, 585, 720];
-const GRAVE_ROWS = [232, 356, 480];
-const SHELTER_COLS = [238, 450, 662];
-const SHELTER_ROWS = [1130, 1352];
+/* 무지개다리 어귀 — 떠난 아이와 살아있는 아이가 서로 넘지 못하는 경계 */
+const BRIDGE_EDGE = {
+  cloud: { x: A(540), y: A(700) },    // 구름나라 쪽 어귀
+  grave: { x: A(540), y: A(944) }     // 비석 쪽 어귀
+};
+
+/* 격자 슬롯 — 겹침이 생기지 않게 고정 좌표로만 배치합니다 (현충원형 6열 × 5행) */
+const GRAVE_COLS = [160, 290, 420, 660, 790, 920].map(A);
+const GRAVE_ROWS = [1100, 1200, 1300, 1400, 1500].map(A);
+const SHELTER_COLS = [200, 420, 660, 880].map(A);
+const SHELTER_ROWS = [1740, 1860, 1980].map(A);
 
 const SLOTS = [];
 GRAVE_ROWS.forEach(function (y, r) {
   GRAVE_COLS.forEach(function (x, c) {
-    SLOTS.push({ id: 'g' + (r * 5 + c), zone: 'cloud', kind: 'grave', x: x, y: y, col: c, row: r });
+    SLOTS.push({ id: 'g' + (r * 6 + c), zone: 'cloud', kind: 'grave', x: x, y: y, col: c, row: r });
   });
 });
 SHELTER_ROWS.forEach(function (y, r) {
   SHELTER_COLS.forEach(function (x, c) {
-    SLOTS.push({ id: 's' + (r * 3 + c), zone: 'meadow', kind: 'shelter', x: x, y: y, col: c, row: r });
+    SLOTS.push({ id: 's' + (r * 4 + c), zone: 'meadow', kind: 'shelter', x: x, y: y, col: c, row: r });
   });
 });
 function slot(id) { for (var i = 0; i < SLOTS.length; i++) if (SLOTS[i].id === id) return SLOTS[i]; return null; }
+const GRAVE_SLOT_COUNT = SLOTS.filter(function (x) { return x.kind === 'grave'; }).length;     /* 30 */
+const SHELTER_SLOT_COUNT = SLOTS.filter(function (x) { return x.kind === 'shelter'; }).length; /* 12 */
 
-/* 고정 오브젝트 좌표 */
+/* 고정 오브젝트 좌표 — 구역마다 하나씩 */
 const OBJ = {
-  booth:    { x: 150, y: 678 },          // 구름택배 공중전화 부스 (왼쪽 길 끝)
-  restDog:  { x: 246, y: 690 },          // 부스 앞에서 엎드려 쉬는 아이
-  mailbox:  { x: 568, y: 724 },          // 무지개다리 어귀 구름택배 우체통
-  board:    { x: 748, y: 986 },          // 꽃잔디 쉼터 게시판
-  bench:    { x: 620, y: 1560 }
+  booth:   { x: A(196), y: A(992) },     // ☎️ 구름택배 공중전화 (비석 정원 입구 왼쪽)
+  board:   { x: A(902), y: A(1002) },    // 🐾 꼬순내 게시판 (입구 오른쪽 · 크게)
+  archive: { x: A(800), y: A(318) },     // ☁️ 구름별 추억 도착함 (구름나라)
+  benches: [
+    { x: A(300), y: A(2122) },           // 꽃잔디 산책존
+    { x: A(816), y: A(2122) },
+    { x: A(392), y: A(566) }             // 구름나라 쉼터
+  ],
+  mailboxes: [
+    { id: 'mb-cloud', zone: 'cloudland', x: A(736), y: A(668), label: '☁️ 구름나라 우체통' },
+    { id: 'mb-bridge', zone: 'bridge',   x: A(622), y: A(946), label: '🌈 무지개다리 우체통' },
+    { id: 'mb-grave', zone: 'grave',     x: A(300), y: A(1006), label: '🪦 추모 비석 우체통' },
+    { id: 'mb-meadow', zone: 'meadow',   x: A(646), y: A(1702), label: '🌿 꽃잔디 우체통' }
+  ]
 };
+
+/* 8방향 공 던지기 — 보호자가 공을 들었을 때 캐릭터 둘레에 뜨는 화살표 */
+const THROW_DIRS = [
+  { dx: 0, dy: -1, ico: '↑' }, { dx: 0.707, dy: -0.707, ico: '↗' }, { dx: 1, dy: 0, ico: '→' },
+  { dx: 0.707, dy: 0.707, ico: '↘' }, { dx: 0, dy: 1, ico: '↓' }, { dx: -0.707, dy: 0.707, ico: '↙' },
+  { dx: -1, dy: 0, ico: '←' }, { dx: -0.707, dy: -0.707, ico: '↖' }
+];
 
 /* ── 도트 맵 아트 에셋 (map-assets/) ─────────────────────────────
    배경 720×1472 = 월드 900×1840 그대로(아트 1px = 월드 1.25px),
@@ -1336,9 +1372,11 @@ function load(key, fallback) {
 function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } }
 
 /* ───────── 2. 예시 사연 (실제 보호자 정보가 아닌 분위기용 예시) ───────── */
+/* ───────── 2. 예시 사연 — 구름택배 릴스에서 온 테스트 묘비 3기 + 쉼터 아이 3마리 ─────────
+   나머지 자리는 모두 '빈자리'로 비워 둡니다. (명당 자리 = 가운데·앞줄은 전부 비움) */
 const SEED_MEMORIALS = [
   {
-    id: 'seed-haneul', slotId: 'g2', zone: 'cloud', kind: 'grave', tier: 'stone',
+    id: 'seed-haneul', slotId: 'g0', zone: 'cloud', kind: 'grave', tier: 'stone',
     name: '하늘', breed: '크림 포메', guardian: '하늘엄마', dates: '2024년 11월', birthday: '12-02',
     letter: '하늘아, 오늘 약 봉투를 정리하다가 손이 멈췄어.\n매일 저녁 약을 먹이던 손을 네가 자꾸 뿌리쳤잖아. 그때마다 엄마가 조금 미안했어.\n그런데 마지막 날, 네가 스스로 엄마 손에 코를 대 줬어. 그거면 된 거야.\n이제 아프지 않은 데서는 약도 필요 없지. 마음껏 뛰어.',
     candles: 214, flowers: 96, cakes: 18, bones: 52, cheers: 0,
@@ -1348,16 +1386,7 @@ const SEED_MEMORIALS = [
     ]
   },
   {
-    id: 'seed-somi', slotId: 'g0', zone: 'cloud', kind: 'grave', tier: 'stone',
-    name: '솜이', breed: '흰 말티즈', guardian: '솜이누나', dates: '2024년 9월', birthday: '09-08',
-    letter: '솜이야, 오늘처럼 비 오는 날엔 꼭 네 생각이 나.\n비 맞는 게 싫어서 현관에서 한참 서 있다가, 결국 우산 밑으로 기어들어 왔지.\n엄마가 울면 구름 너머에도 비가 온대서 요즘은 잘 안 울려고 해.\n대신 웃으면서 이야기할게. 너도 거기서 웃고 있지?',
-    candles: 168, flowers: 121, cakes: 11, bones: 39, cheers: 0,
-    messages: [
-      { n: '봄이누나', t: '비 오는 날 우산 밑 그 모습, 저도 생각나요.', at: '2026-12-09T19:04:00+09:00' }
-    ]
-  },
-  {
-    id: 'seed-kongi', slotId: 'g1', zone: 'cloud', kind: 'grave', tier: 'puppy',
+    id: 'seed-kongi', slotId: 'g5', zone: 'cloud', kind: 'grave', tier: 'puppy',
     name: '콩이', breed: '웰시코기', guardian: '콩이아빠', dates: '2024년 10월', birthday: '09-21',
     letter: '콩이야, 아빠가 지난밤 꿈에서 물었지. 다음 생엔 어디로 갈 거냐고.\n너는 망설임 없이 우리 집 현관이라고 했어. 짧은 다리로 계단은 못 올라와도 된다고.\n그래, 다음 생에도 아빠가 현관문 열어 줄게.\n그때도 그 콩콩 뛰는 소리로 와.',
     candles: 192, flowers: 88, cakes: 24, bones: 61, cheers: 0,
@@ -1367,7 +1396,7 @@ const SEED_MEMORIALS = [
     ]
   },
   {
-    id: 'seed-chorong', slotId: 'g5', zone: 'cloud', kind: 'grave', tier: 'stone',
+    id: 'seed-chorong', slotId: 'g24', zone: 'cloud', kind: 'grave', tier: 'stone',
     name: '초롱이', breed: '시츄', guardian: '초롱맘', dates: '2023년 12월', birthday: '12-24',
     letter: '초롱아, 오늘 정원 공중전화 부스에 들어가 봤어.\n수화기를 들고 네 이름을 불렀는데, 대답 대신 바람 소리만 들렸어.\n그래도 괜찮아. 하고 싶던 말은 다 했으니까.\n사랑해, 미안해, 잘 자. 이 세 마디는 꼭 전해졌을 거야.',
     candles: 143, flowers: 74, cakes: 9, bones: 22, cheers: 0,
@@ -1375,32 +1404,7 @@ const SEED_MEMORIALS = [
       { n: '어떤 보호자', t: '저도 오늘 부스에서 전화했어요. 목소리가 떨렸네요.', at: '2026-12-10T20:22:00+09:00' }
     ]
   },
-  {
-    id: 'seed-ibabi', slotId: 'g7', zone: 'cloud', kind: 'grave', tier: 'stone',
-    name: '이바비', breed: '비숑', guardian: '이바비언니', dates: '2024년 1월', birthday: '01-17',
-    letter: '이바비야, 오늘 첫눈이 왔어.\n눈밭에서 코만 빼꼼 내밀고 서 있던 네 모습이 아직도 선해.\n작년엔 같이 눈사람 만들자고 했는데, 결국 못 만들었지.\n올해는 혼자 만들어 볼게. 네 자리엔 작은 눈강아지 하나 세워 둘게.',
-    candles: 121, flowers: 67, cakes: 6, bones: 19, cheers: 0,
-    messages: []
-  },
-  {
-    id: 'seed-dungi', slotId: 'g13', zone: 'cloud', kind: 'grave', tier: 'stone',
-    name: '둥이', breed: '푸들', guardian: '둥이누나', dates: '2024년 5월', birthday: '05-30',
-    letter: '둥이야, 요즘도 현관문을 열 때마다 3초쯤 기다리게 돼.\n네가 제일 먼저 달려 나오던 그 3초.\n아껴 두었던 산책길을 어제 혼자 걸었어. 네가 좋아하던 나무 아래에서 한참 서 있었어.\n다음엔 같이 가자. 오래 기다리게 해서 미안해.',
-    candles: 87, flowers: 45, cakes: 5, bones: 16, cheers: 0,
-    messages: [
-      { n: '옆집 수진', t: '현관 3초, 저도 그 마음 알아요.', at: '2026-12-07T20:10:00+09:00' }
-    ]
-  },
-  {
-    id: 'seed-mongi', slotId: 'g11', zone: 'cloud', kind: 'grave', tier: 'puppy',
-    name: '몽이', breed: '믹스견', guardian: '몽이보호자', dates: '2023년 8월', birthday: '08-12',
-    letter: '몽이야, 그날 아침엔 출근해야 했어. 네가 평소처럼 문 앞에 앉아 있는 걸 두고 나왔어.\n돌아왔을 땐 네가 없었지. 마지막을 혼자 보내게 해서 미안해.\n요즘은 네 밥그릇을 아직 치우지 못했어. 한 알이라도 남아 있을까 봐.\n이제는 그만 미안해해도 될까? 네가 자꾸 고개를 흔드는 것 같아서.',
-    candles: 76, flowers: 39, cakes: 3, bones: 12, cheers: 0,
-    messages: [
-      { n: '보리누나', t: '혼자 보내게 한 거 아니에요. 마음은 늘 같이 있었잖아요.', at: '2026-12-06T12:22:00+09:00' }
-    ]
-  },
-  /* 🌿 꽃잔디 쉼터 — 곁에 있는 아이 */
+  /* 🌿 꽃잔디 쉼터 — 곁에 있는 아이 (테스트 3마리) */
   {
     id: 'seed-bamtol', slotId: 's0', zone: 'meadow', kind: 'shelter', tier: 'house',
     name: '밤톨', breed: '골든리트리버', guardian: '밤톨누나', dates: '함께한 지 8년', birthday: '04-09',
@@ -1409,15 +1413,15 @@ const SEED_MEMORIALS = [
     messages: [{ n: '옆집 보호자', t: '밤톨이 오늘도 예쁘게 웃네요.', at: '2026-12-10T18:02:00+09:00' }]
   },
   {
-    id: 'seed-latte', slotId: 's1', zone: 'meadow', kind: 'shelter', tier: 'cushion',
+    id: 'seed-latte', slotId: 's3', zone: 'meadow', kind: 'shelter', tier: 'cushion',
     name: '라떼', breed: '회색냥이', guardian: '라떼집사', dates: '함께한 지 4년', birthday: '07-19',
     letter: '라떼야, 너는 아무한테도 애교를 안 부리더니 나한테만 골골송을 불러 줬잖아.\n오늘은 창가 자리에 햇살만 앉아 있었어. 네가 없으니까 그 자리가 더 커 보여.\n이불 속에서 기다릴게. 오늘 밤에도 그 소리 들려줄래?',
     candles: 0, flowers: 31, cakes: 4, bones: 13, cheers: 74,
     messages: []
   },
   {
-    id: 'seed-mungchi', slotId: 's2', zone: 'meadow', kind: 'shelter', tier: 'tent',
-    name: '뭉치', breed: '비글', guardian: '뭉치아빠', dates: '함께한 지 2년', birthday: '01-23',
+    id: 'seed-mungchi', slotId: 's8', zone: 'meadow', kind: 'shelter', tier: 'tent',
+    name: '뭉치', breed: '비글', guardian: '뭉치아빠', dates: '함께한 2년', birthday: '01-23',
     letter: '뭉치야, 텐트 안에서 자는 걸 제일 좋아했지.\n오늘은 간식 찾는다고 이불을 다 파헤쳐 놨어. 네가 하던 짓 그대로 해 봤어.\n그러다 문득 웃음이 났어. 이 집엔 아직 네 냄새가 남아 있더라.',
     candles: 0, flowers: 22, cakes: 2, bones: 17, cheers: 61,
     messages: []
@@ -1475,7 +1479,21 @@ if (!Array.isArray(memorials)) {
 /* 예전/손상 저장값 정규화 — 필드가 빠진 항목 하나로 스크립트가 멈추지 않게 */
 memorials = memorials.filter(function (m) {
   return m && typeof m === 'object' && m.id != null && m.slotId != null;
-}).map(function (m) {
+});
+/* 예전 3단 맵 시절의 테스트 묘비만 있던 저장값은 새 4단 시드로 갈아 끼운다.
+   내가 만든 자리(mine)가 하나라도 있으면 손대지 않는다. */
+const SEED_VER = 3;
+const seedSet = load(KEY.set, {}) || {};
+const onlySeeds = memorials.length > 0 && memorials.every(function (m) { return !m.mine && String(m.id).indexOf('seed-') === 0; });
+if (onlySeeds && seedSet.seedVer !== SEED_VER) {
+  memorials = SEED_MEMORIALS.map(function (m) {
+    return Object.assign({ gifts: [], photo: null, frame: 'cream', stickers: [], mine: false, at: 0 }, m);
+  });
+  seedSet.seedVer = SEED_VER;
+  save(KEY.mem, memorials);
+  save(KEY.set, seedSet);
+}
+memorials = memorials.map(function (m) {
   const o = Object.assign({ gifts: [], photo: null, frame: 'cream', stickers: [], mine: false, at: 0, messages: [], deco: null }, m);
   if (!Array.isArray(o.gifts)) o.gifts = [];
   if (!Array.isArray(o.stickers)) o.stickers = [];
@@ -1537,7 +1555,15 @@ function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function inRect(x, y, r) { return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; }
 function walkable(x, y) {
   if (inRect(x, y, POND)) return false;
-  return inRect(x, y, WALK.cloud) || inRect(x, y, WALK.bridge) || inRect(x, y, WALK.meadow);
+  return inRect(x, y, WALK.cloudland) || inRect(x, y, WALK.bridge) ||
+         inRect(x, y, WALK.grave) || inRect(x, y, WALK.meadow) || inRect(x, y, WALK_GATE);
+}
+/* 지금 보호자가 어느 구역에 있는지 */
+function playerZone() {
+  if (player.y < A(712)) return 'cloudland';
+  if (player.y < A(936)) return 'bridge';
+  if (player.y < A(1640)) return 'grave';
+  return 'meadow';
 }
 function maskPII(s) {
   return String(s || '')
@@ -1628,6 +1654,11 @@ const canvas = $('gameCanvas');
 const ctx = canvas.getContext('2d');
 let W = 0, H = 0, DPR = 1;
 let zoom = 1, zoomTo = 1;
+/* PC 넓은 화면에서는 정원이 화면을 시원하게 채우도록 조금 당겨 본다 */
+function idealZoom() {
+  if (window.innerWidth >= 960) return clamp(Math.max(window.innerWidth / 1240, window.innerHeight / 1080), 0.95, 1.45);
+  return 1;
+}
 
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -1662,10 +1693,10 @@ function viewH() { return H / zoom; }
 
 /* ───────── 6. 플레이어 · 아이 ───────── */
 const player = {
-  x: 450, y: 520, tx: 450, ty: 520,
+  x: A(540), y: A(1730), tx: A(540), ty: A(1730),   /* 처음엔 꽃잔디 쉼터 앞에서 시작 */
   dir: 1, walk: 0, speed: 2.9, moving: false, mode: 'guardian'
 };
-const ownDog = { x: 430, y: 528, dir: 1, walk: 0, sp: 'pome', pose: 'idle', phase: 0, greetWith: null, greetUntil: 0 };
+const ownDog = { x: A(500), y: A(1750), dir: 1, walk: 0, sp: 'pome', pose: 'idle', phase: 0, greetWith: null, greetUntil: 0 };
 function ownPetSpecies() {
   const mine = myMemorials()[0];
   return speciesOf(mine && mine.breed) || 'pome';
@@ -1673,11 +1704,11 @@ function ownPetSpecies() {
 
 /* 다른 집 아이들 (정원을 돌아다님) */
 const NEIGHBORS = [
-  { id: 'n1', name: '봄이', breed: '포메라니안', sp: 'pome', parent: '봄이누나', zone: 'meadow', hx: 300, hy: 1560, x: 300, y: 1560, color: '#f7e2c0', accent: '#d8b489', line: '산책 나오면 제일 먼저 여기로 와요. 발바닥이 따뜻해요.' },
-  { id: 'n2', name: '치즈', breed: '푸들', sp: 'poodle', parent: '치즈맘', zone: 'meadow', hx: 640, hy: 1580, x: 640, y: 1580, color: '#d9b48e', accent: '#b48c64', line: '간식 봉지 소리만 나면 어디서든 달려옵니다.' },
-  { id: 'n3', name: '콩이', breed: '비글', sp: 'beagle', parent: '콩이아빠', zone: 'meadow', hx: 470, hy: 1520, x: 470, y: 1520, color: '#f0e6d6', accent: '#b98a5e', line: '코가 세상에서 제일 바쁜 아이입니다.' },
-  { id: 'n4', name: '라떼', breed: '믹스견', sp: 'mix', parent: '라떼보호자', zone: 'meadow', hx: 220, hy: 1490, x: 220, y: 1490, color: '#c9a678', accent: '#8d6a44', line: '낮잠 자다가도 이름 부르면 눈만 떼요.' },
-  { id: 'n5', name: '몽이', breed: '시츄', sp: 'shih', parent: '몽이집사', zone: 'cloud', hx: 300, hy: 640, x: 300, y: 640, color: '#e9dcc4', accent: '#b09a76', line: '묘비 사이를 천천히 걷는 걸 좋아해요.' }
+  { id: 'n1', name: '봄이', breed: '포메라니안', sp: 'pome', parent: '봄이누나', zone: 'meadow', hx: A(300), hy: A(2040), x: A(300), y: A(2040), color: '#f7e2c0', accent: '#d8b489', line: '산책 나오면 제일 먼저 여기로 와요. 발바닥이 따뜻해요.' },
+  { id: 'n2', name: '치즈', breed: '푸들', sp: 'poodle', parent: '치즈맘', zone: 'meadow', hx: A(820), hy: A(2060), x: A(820), y: A(2060), color: '#d9b48e', accent: '#b48c64', line: '간식 봉지 소리만 나면 어디서든 달려옵니다.' },
+  { id: 'n3', name: '콩이', breed: '비글', sp: 'beagle', parent: '콩이아빠', zone: 'meadow', hx: A(520), hy: A(2020), x: A(520), y: A(2020), color: '#f0e6d6', accent: '#b98a5e', line: '코가 세상에서 제일 바쁜 아이입니다.' },
+  { id: 'n4', name: '라떼', breed: '믹스견', sp: 'mix', parent: '라떼보호자', zone: 'meadow', hx: A(220), hy: A(2000), x: A(220), y: A(2000), color: '#c9a678', accent: '#8d6a44', line: '낮잠 자다가도 이름 부르면 눈만 떼요.' },
+  { id: 'n5', name: '몽이', breed: '시츄', sp: 'shih', parent: '몽이집사', zone: 'grave', hx: A(700), hy: A(1460), x: A(700), y: A(1460), color: '#e9dcc4', accent: '#b09a76', line: '묘비 사이를 천천히 걷는 걸 좋아해요.' }
 ];
 NEIGHBORS.forEach(function (d) {
   d.tx = d.x; d.ty = d.y; d.dir = 1; d.walk = 0; d.pose = 'idle';
@@ -1691,8 +1722,8 @@ const ripples = [];
 const hearts = [];
 const petals = Array.from({ length: 38 }, function () {
   return {
-    x: R.cloud.x + Math.random() * R.cloud.w,
-    y: R.cloud.y + Math.random() * R.cloud.h,
+    x: R.grave.x + Math.random() * R.grave.w,
+    y: R.grave.y + Math.random() * R.grave.h,
     vx: -0.22 - Math.random() * 0.3, vy: 0.28 + Math.random() * 0.35,
     s: 2.4 + Math.random() * 2.2, rot: Math.random() * 6.28
   };
@@ -1980,9 +2011,14 @@ function drawSign(x, y, title, sub) {
 /* ── 지면 — 배경 아트 위에 안내판·가로등만 얹는다 ── */
 function drawGround() {
   drawMapArt();
-  drawSign(330, 726, '구름 정원', '별빛 묘비 · 15자리');
-  drawSign(596, 932, '꽃잔디 쉼터', '이웃 아이들 · 6자리');
-  [180, 320, 600, 720].forEach(function (x) { drawLamp(x, 1452); });
+  /* 네 구역 표지판 */
+  drawSign(A(700), A(690), '구름나라', '떠난 아이들의 구름 놀이터');
+  drawSign(A(742), A(1058), '추모 비석', '별빛 묘비 · ' + GRAVE_SLOT_COUNT + '자리');
+  drawSign(A(452), A(1692), '꽃잔디 쉼터', '곁에 있는 아이 · ' + SHELTER_SLOT_COUNT + '자리');
+  /* 가로등 — 구름나라 · 비석 정원 · 산책존 */
+  [A(240), A(840)].forEach(function (x) { drawLamp(x, A(600)); });
+  [A(268), A(812)].forEach(function (x) { drawLamp(x, A(2110)); });
+  [A(150), A(930)].forEach(function (x) { drawLamp(x, A(1760)); });
 }
 
 /* ── 공중전화 부스 (구름택배) ── */
@@ -2004,35 +2040,124 @@ function drawBooth() {
   ctx.restore();
 }
 
-/* ── 엎드려 쉬는 아이 ── */
-function drawRestDog() {
-  ctx.save(); ctx.translate(OBJ.restDog.x, OBJ.restDog.y); ctx.scale(PX, PX);
-  drawArtObj('restDog');
-  ctx.restore();
-}
-
-/* ── 우체통 ── */
-function drawMailbox() {
-  const x = OBJ.mailbox.x, y = OBJ.mailbox.y;
-  ctx.save(); ctx.translate(x, y); ctx.scale(PX, PX);
+/* ── 우체통 — 구역마다 하나씩 ── */
+function drawMailbox(mb) {
+  ctx.save(); ctx.translate(mb.x, mb.y); ctx.scale(PX, PX);
   drawArtObj('mailbox');
   ctx.restore();
-  labelChip(x, y - 54, '📮 우체통');
+  labelChip(mb.x, mb.y - 54, '📮 우체통');
 }
 
-/* ── 게시판 ── */
+/* ── 게시판 — 한눈에 보이게 크게 ── */
 function drawBoardObj() {
-  const x = OBJ.board.x, y = OBJ.board.y;
-  ctx.save(); ctx.translate(x, y); ctx.scale(PX, PX);
+  const x = OBJ.board.x, y = OBJ.board.y, k = 1.6;
+  ctx.save(); ctx.translate(x, y); ctx.scale(PX * k, PX * k);
   drawArtObj('board');
   ctx.restore();
-  labelChip(x, y - 84, '🐾 꼬순내 자랑');
+  labelChip(x, y - 54 * k - 8, '🐾 꼬순내 자랑');
 }
 
 /* ── 벤치 ── */
-function drawBench() {
-  ctx.save(); ctx.translate(OBJ.bench.x, OBJ.bench.y); ctx.scale(PX, PX);
+function drawBenchAt(b) {
+  ctx.save(); ctx.translate(b.x, b.y); ctx.scale(PX, PX);
   drawArtObj('bench');
+  ctx.restore();
+}
+
+/* ── ☁️ 구름별 추억 도착함 — 녹음·편지가 쌓이는 곳 ── */
+function archiveCounts() {
+  let voices = [];
+  try { const raw = load('gureum.garden.v1.voices', []); voices = Array.isArray(raw) ? raw : []; } catch (e) { voices = []; }
+  const letters = memorials.filter(function (m) { return m.kind === 'grave' && m.letter; });
+  return { voices: voices.length, letters: letters.length };
+}
+function drawArchive() {
+  const x = OBJ.archive.x, y = OBJ.archive.y;
+  const cnt = archiveCounts();
+  const n = Math.min(18, cnt.voices + Math.min(6, cnt.letters));
+  const fl = 0.8 + 0.2 * Math.sin(tick * 0.06);
+  const glow = ctx.createRadialGradient(x, y - 52, 2, x, y - 52, 54);
+  glow.addColorStop(0, 'rgba(246,194,91,' + (0.16 * fl).toFixed(3) + ')');
+  glow.addColorStop(1, 'rgba(246,194,91,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(x, y - 52, 54, 0, 6.2832); ctx.fill();
+
+  ctx.save(); ctx.translate(x, y); ctx.scale(PX, PX);
+  const px = 1;
+  const g = function (dx, dy, w, h, c) { ctx.fillStyle = c; ctx.fillRect(dx, dy, w, h); };
+  /* 받침 구름 */
+  g(-34, -12, 68, 12, '#f3dfc0');
+  g(-30, -16, 60, 6, '#fdeed5');
+  g(-34, -2, 68, 2, '#dfc09e');
+  /* 우체국 상자 */
+  g(-26, -54, 52, 40, '#fdeed5');
+  g(-26, -54, 52, 3, '#fffaef');
+  g(-26, -18, 52, 4, '#ebcbae');
+  g(-30, -58, 60, 6, '#f6c25b');           /* 지붕 */
+  g(-30, -58, 60, 2, '#ffeaa8');
+  g(-24, -52, 48, 2, '#dfc09e');
+  /* 투입구 */
+  g(-12, -44, 24, 5, '#2a1b22');
+  g(-11, -43, 22, 3, '#4a3550');
+  /* 별 표시 */
+  g(-2, -34, 4, 4, '#f6c25b');
+  g(-1, -35, 2, 6, '#ffeaa8');
+  /* 유리창 불빛 */
+  g(-20, -28, 10, 8, '#ffeaa8');
+  g(10, -28, 10, 8, '#ffeaa8');
+  /* 쌓여 있는 편지·음성 캡슐 */
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(i / 6), col = i % 6;
+    const bx = -22 + col * 8 + (row % 2) * 3;
+    const by = -14 - row * 5;
+    if (i % 3 === 2) {                       /* 음성 캡슐 */
+      g(bx, by - 4, 4, 5, '#b8abdc');
+      g(bx, by - 5, 4, 1, '#e4e0ea');
+    } else {                                 /* 편지 봉투 */
+      g(bx, by - 3, 6, 4, '#fff6e8');
+      g(bx, by - 3, 6, 1, '#ff9cac');
+      g(bx + 2, by - 2, 2, 1, '#c99b80');
+    }
+  }
+  ctx.restore();
+  labelChip(x, y - 72, '☁️ 추억 도착함');
+}
+function openArchive() {
+  const c = archiveCounts();
+  let voices = [];
+  try { const raw = load('gureum.garden.v1.voices', []); voices = Array.isArray(raw) ? raw : []; } catch (e) { voices = []; }
+  const list = voices.slice(-4).reverse().map(function (v) {
+    return '<div style="border:1px solid var(--line);border-radius:9px;padding:9px;margin-bottom:7px;background:#0f1622;font-size:11.5px;color:#dbe6f3;">' +
+      '🎙️ <b style="color:#f6c25b;">' + esc(v.name || '이름 없는 목소리') + '</b> · ' + (v.dur ? Math.round(v.dur) + '초' : '녹음') +
+      '<div style="font-size:10.5px;color:#93a3b8;margin-top:3px;">' + esc(v.at ? new Date(v.at).toLocaleString('ko-KR') : '') + '</div></div>';
+  }).join('');
+  openInfo('☁️ 구름나라에 도착한 마음',
+    '편지 ' + c.letters + '통 · 목소리 ' + c.voices + '건이 모여 있어요',
+    (c.voices || c.letters ?
+      '<p style="line-height:1.7;">구름나라 우체국 앞에 도착한 마음들이 차곡차곡 쌓여 있어요.</p>' + list
+      : '<p style="line-height:1.75;">아직 도착한 마음이 없어요. ☎️ 공중전화로 목소리를 남기거나 📮 우체통에 편지를 부치면, 구름나라 이곳에 하나씩 쌓여요.</p>'),
+    '공중전화로 가기', function () {
+      closeModal('info-modal');
+      player.tx = OBJ.booth.x + 40; player.ty = OBJ.booth.y + 8;
+    });
+}
+
+/* ── ⚽ 공 그리기 (그림자 + 회전) ── */
+function drawBall(b) {
+  const sy = b.y - b.z;
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.beginPath(); ctx.ellipse(b.x, b.y + 1, Math.max(2.6, 6.6 - b.z * 0.14), 2.2, 0, 0, 6.2832); ctx.fill();
+  ctx.save(); ctx.translate(b.x, sy); ctx.rotate(b.spin);
+  const r = b.r;
+  ctx.fillStyle = b.kind === 'tennis' ? '#ffe965' : '#ff9cac';
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = 'rgba(42,27,34,0.85)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,252,240,0.95)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.66, -0.85, 0.85); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.66, Math.PI - 0.85, Math.PI + 0.85); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.beginPath(); ctx.arc(-r * 0.3, -r * 0.32, r * 0.3, 0, 6.2832); ctx.fill();
   ctx.restore();
 }
 
@@ -2083,11 +2208,9 @@ function drawGrave(m) {
   /* 비석 몸체 — 내가 깎은 비석이 있으면 그것, 없으면 도트 아트 */
   if (!drawGraveArt(m)) drawArtObj('grave');
 
-  /* 등급 표시 — 퍼피: 곁에서 조는 아이 */
-  if (m.tier === 'puppy') {
-    const hop = Math.abs(Math.sin(tick * 0.09 + x)) * 2.2;
-    drawMiniDog(34, -hop, '#fff7e6');
-  }
+  /* 묘비 곁 천사링 유령 — 품종 색 얼굴이 둥둥 떠다닌다 */
+  const ghostSide = (s.col % 2 === 0) ? 1 : -1;
+  drawGraveGhost(m, ghostSide);
 
   /* 생일 꼬깔모자 · 케이크 — 도트 아트 */
   const carved = !!m.graveArt;
@@ -2106,16 +2229,8 @@ function drawGrave(m) {
   ctx.textAlign = 'center';
   ctx.fillText(m.name, 0, labY + 10);
 
-  /* 24시간 선물 */
-  const gifts = activeGifts(m);
-  if (gifts.length) {
-    const show = gifts.slice(-5);
-    show.forEach(function (g, i) {
-      const gx = (i - (show.length - 1) / 2) * 12;
-      const gy = (carved ? -68 : -93) - (i % 2) * 3 + Math.sin(tick * 0.07 + i) * 1.2;
-      drawGiftArt(g.type, gx, gy, 11);
-    });
-  }
+  /* 24시간 선물 — 묘비 앞 바닥에 차곡차곡 쌓인다 */
+  drawGiftPile(m);
 
   /* 폴라로이드가 있으면 묘비 옆에 기대 놓기 */
   if (m.photo) {
@@ -2134,6 +2249,95 @@ function drawGrave(m) {
     }
     ctx.restore();
   }
+  ctx.restore();
+}
+
+/* ── 선물 더미 — 묘비·쉼터 앞 바닥에 줄 맞춰 쌓기 ── */
+function drawGiftPile(m) {
+  const gifts = activeGifts(m);
+  if (!gifts.length) return;
+  const show = gifts.slice(-45);
+  const cols = 6, stepX = 9, stepY = 7;
+  show.forEach(function (g, i) {
+    const row = Math.floor(i / cols), col = i % cols;
+    const gx = (col - (cols - 1) / 2) * stepX + (row % 2) * (stepX / 2);
+    const gy = -1 - row * stepY;
+    ctx.fillStyle = 'rgba(0,0,0,0.20)';
+    ctx.beginPath(); ctx.ellipse(gx, gy + 1.2, 4.4, 1.5, 0, 0, 6.2832); ctx.fill();
+    drawGiftArt(g.type, gx, gy, 10);
+  });
+}
+
+/* ── 묘비 옆 천사링 유령 — 품종 색 얼굴 + 물결 꼬리 + 둥둥 ── */
+function drawGraveGhost(m, side) {
+  const sp = SPECIES[speciesOf(m.breed) || 'mix'] || SPECIES.mix;
+  const ph = (m.slotId || '').length * 1.3 + (m.slotId || '').charCodeAt(1) * 0.7;
+  const bob = Math.sin(tick * 0.05 + ph) * 3.4;
+  const wave = Math.sin(tick * 0.085 + ph) * 1.4;
+  ctx.save();
+  /* 바닥 그림자 */
+  ctx.fillStyle = 'rgba(40,30,60,0.14)';
+  ctx.beginPath(); ctx.ellipse(side * 38, -2, 12, 3.4, 0, 0, 6.2832); ctx.fill();
+  /* 은은한 빛무리 */
+  const gl = ctx.createRadialGradient(side * 38, -26 + bob, 2, side * 38, -26 + bob, 24);
+  gl.addColorStop(0, 'rgba(226,238,255,0.22)');
+  gl.addColorStop(1, 'rgba(226,238,255,0)');
+  ctx.fillStyle = gl;
+  ctx.beginPath(); ctx.arc(side * 38, -26 + bob, 24, 0, 6.2832); ctx.fill();
+
+  ctx.translate(side * 38, -14 + bob);
+  ctx.scale(PX, PX);
+  ctx.globalAlpha = 0.96;
+  const u = 2;
+  const g = function (dx, dy, w, h, c) { ctx.fillStyle = c; ctx.fillRect(dx * u, dy * u, w * u, h * u); };
+  const BODY_W = '#eaf0fb', BODY_E = '#c9d4e8', BODY_D = '#dde5f4';
+
+  /* 천사링 */
+  g(-6, -12, 12, 1, '#f6c25b');
+  g(-5, -13, 10, 1, '#ffe965');
+  g(-5, -11, 10, 1, '#d9a24f');
+
+  /* 머리 (품종 색) */
+  g(-5, -9, 10, 8, sp.c);
+  g(-6, -8, 12, 6, sp.c);
+  g(-6, -9, 12, 1, sp.c);
+  g(-5, -9, 10, 1, '#fffaf2');
+  /* 귀 */
+  g(-8, -8, 2, 4, sp.a);
+  g(6, -8, 2, 4, sp.a);
+  g(-8, -9, 2, 1, sp.a);
+  g(6, -9, 2, 1, sp.a);
+  /* 눈 · 코 · 입 */
+  g(-4, -5, 1, 2, '#2a1b22');
+  g(3, -5, 1, 2, '#2a1b22');
+  g(-4, -5, 1, 1, '#ffffff');
+  g(3, -5, 1, 1, '#ffffff');
+  g(-2, -2, 4, 1, '#fff8ef');
+  g(-1, -2, 2, 1, '#b98a5e');
+  g(-2, -1, 1, 1, '#c99b80');
+  g(1, -1, 1, 1, '#c99b80');
+  ctx.globalAlpha = 0.45;
+  g(-6, -3, 2, 1, '#f48fb1');
+  g(4, -3, 2, 1, '#f48fb1');
+  ctx.globalAlpha = 0.96;
+
+  /* 유령 몸통 — 아래로 물결 */
+  g(-5, 0, 10, 6, BODY_W);
+  g(-5, 0, 1, 6, '#f8fbff');
+  g(4, 0, 1, 6, BODY_D);
+  g(0, 6, 5, 2, BODY_W);
+  g(-4, 6, 5, 2, BODY_W);
+  g(-4, 8, 3, 2, BODY_D);
+  g(0 + wave, 8, 3, 2, BODY_W);
+  g(0 + wave, 10, 2, 2, BODY_E);
+  g(-3, 10, 2, 1, BODY_E);
+  /* 몸통 외곽선 */
+  g(-6, 0, 1, 6, BODY_E);
+  g(5, 0, 1, 6, BODY_E);
+  g(-5, 6, 1, 1, BODY_E);
+  g(5, 6, 1, 1, BODY_E);
+  /* 작은 발그레 */
+  g(-1, 4, 2, 1, 'rgba(244,143,177,0.35)');
   ctx.restore();
 }
 
@@ -2174,15 +2378,8 @@ function drawShelter(m) {
   ctx.textAlign = 'center';
   ctx.fillText(m.name, 0, labY + 10);
 
-  const gifts = activeGifts(m);
-  if (gifts.length) {
-    const show = gifts.slice(-5);
-    show.forEach(function (g, i) {
-      const gx = (i - (show.length - 1) / 2) * 12;
-      const gy = (labY - 12) - (i % 2) * 3 + Math.sin(tick * 0.07 + i) * 1.2;
-      drawGiftArt(g.type, gx, gy, 11);
-    });
-  }
+  /* 선물 — 쉼터 앞 바닥에 차곡차곡 */
+  drawGiftPile(m);
   if (m.photo) {
     const img = photoImg(m);
     ctx.save();
@@ -2504,7 +2701,6 @@ function draw() {
   ctx.translate(0, TOP);
 
   drawGround();
-  drawBench();
 
   /* Y 정렬 엔티티 */
   const ents = [];
@@ -2520,10 +2716,13 @@ function draw() {
     if (m.deco || m.decoArt) { ents.push({ y: sm.y - 0.6, kind: 'deco', d: m }); ents.push({ y: sm.y + 1.4, kind: 'decofront', d: m }); }
   });
   shelterPets.forEach(function (p) { ents.push({ y: p.y + 0.3, kind: 'spet', d: p }); });
+  cloudPets.forEach(function (p) { ents.push({ y: p.y + 0.3, kind: 'cpet', d: p }); });
   ents.push({ y: OBJ.booth.y, kind: 'booth', d: null });
-  ents.push({ y: OBJ.restDog.y, kind: 'rest', d: null });
-  ents.push({ y: OBJ.mailbox.y, kind: 'mail', d: null });
+  ents.push({ y: OBJ.archive.y, kind: 'archive', d: null });
   ents.push({ y: OBJ.board.y, kind: 'board', d: null });
+  OBJ.mailboxes.forEach(function (mb) { ents.push({ y: mb.y, kind: 'mail', d: mb }); });
+  OBJ.benches.forEach(function (b) { ents.push({ y: b.y, kind: 'bench', d: b }); });
+  balls.forEach(function (b) { ents.push({ y: b.y + 0.5, kind: 'ball', d: b }); });
   NEIGHBORS.forEach(function (d) { ents.push({ y: d.y, kind: 'dog', d: d }); });
   remotePeers.forEach(function (p) { ents.push({ y: p.y, kind: 'peer', d: p }); });
   ents.push({ y: player.y, kind: 'player', d: null });
@@ -2534,9 +2733,12 @@ function draw() {
     if (e.kind === 'mem') { e.d.kind === 'shelter' ? drawShelter(e.d) : drawGrave(e.d); }
     else if (e.kind === 'empty') drawEmptySlot(e.d);
     else if (e.kind === 'booth') drawBooth();
-    else if (e.kind === 'rest') drawRestDog();
-    else if (e.kind === 'mail') drawMailbox();
+    else if (e.kind === 'archive') drawArchive();
+    else if (e.kind === 'mail') drawMailbox(e.d);
     else if (e.kind === 'board') drawBoardObj();
+    else if (e.kind === 'bench') drawBenchAt(e.d);
+    else if (e.kind === 'ball') drawBall(e.d);
+    else if (e.kind === 'cpet') { drawDog(e.d); drawCloudPetFX(e.d); }
     else if (e.kind === 'deco') drawCellDeco(e.d);
     else if (e.kind === 'decofront') drawCellCorners(e.d);
     else if (e.kind === 'spet') { drawDog(e.d); drawPetFX(e.d); }
@@ -2564,7 +2766,7 @@ function draw() {
     h.y += h.vy; h.a -= 0.012;
     if (h.a <= 0) hearts.splice(i, 1);
   }
-  /* 벚꽃잎 (구름 정원) */
+  /* 벚꽃잎 (추모 비석) */
   const pt = theme();
   petals.forEach(function (p) {
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
@@ -2572,8 +2774,8 @@ function draw() {
     ctx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * 0.6);
     ctx.restore();
     p.x += p.vx; p.y += p.vy; p.rot += 0.025;
-    if (p.y > R.cloud.y + R.cloud.h) { p.y = R.cloud.y; p.x = R.cloud.x + Math.random() * R.cloud.w; }
-    if (p.x < R.cloud.x) p.x = R.cloud.x + R.cloud.w;
+    if (p.y > R.grave.y + R.grave.h) { p.y = R.grave.y; p.x = R.grave.x + Math.random() * R.grave.w; }
+    if (p.x < R.grave.x) p.x = R.grave.x + R.grave.w;
   });
   /* 반딧불이 */
   if (pt.fliesA > 0) flies.forEach(function (f) {
@@ -2588,6 +2790,7 @@ function draw() {
 
 /* ───────── 11. 업데이트 ───────── */
 let approachTarget = null;
+let dtGlobal = 1;
 
 function updatePlayer() {
   let moved = false;
@@ -2624,10 +2827,19 @@ function updatePlayer() {
 
   /* 내 아이 — 보호자가 움직이면 먼저 따라오고, 인사 타이밍에만 잠깐 마주 섭니다 */
   ownDog.sp = ownPetSpecies();
+  if (ownDog.aggro) { /* ⚽ 공을 쫓는 동안은 공 코드가 위치를 움직인다 */ } else {
   if (player.moving) { ownDog.greetWith = null; ownDog.greetUntil = 0; }
   const greeting = !!(ownDog.greetWith && Date.now() < ownDog.greetUntil);
-  const sideX = player.x - player.dir * 30;
-  const sideY = player.y + 2;                 /* 보호자 발선과 같은 바닥선 — 공중부양 방지 */
+  let sideX = player.x - player.dir * 30;
+  let sideY = player.y + 2;                   /* 보호자 발선과 같은 바닥선 — 공중부양 방지 */
+  /* 살아있는 아이는 무지개다리를 넘지 못한다 — 비석 쪽 다리 어귀에서 기다린다 */
+  let ogWaiting = false;
+  if (player.y < BRIDGE_EDGE.grave.y - 10) {
+    sideX = BRIDGE_EDGE.grave.x + (player.x >= BRIDGE_EDGE.grave.x ? 18 : -18);
+    sideY = BRIDGE_EDGE.grave.y + 12;
+    ogWaiting = true;
+    ownDog.greetWith = null; ownDog.greetUntil = 0;
+  }
   const ddx = sideX - ownDog.x, ddy = sideY - ownDog.y;
   const dd = Math.hypot(ddx, ddy);
   if (greeting) {
@@ -2658,8 +2870,10 @@ function updatePlayer() {
   }
   if (!greeting) {
     if (ownDog.walking) ownDog.pose = 'walk';
-    else if (ownDog.pose === 'walk' || ownDog.pose === 'greet') ownDog.pose = 'idle';
+    else if (ogWaiting) { ownDog.pose = 'sit'; ownDog.dir = (player.x >= ownDog.x ? 1 : -1); }
+    else if (ownDog.pose === 'walk' || ownDog.pose === 'greet' || ownDog.pose === 'sit') ownDog.pose = 'idle';
   }
+  }   /* end of !ownDog.aggro */
   ownDog.cadence = 11;
   ownDog.phase = 0;
 
@@ -2712,6 +2926,7 @@ function buildShelterPets() {
       greetCool: 0, greetStart: 0, greetX: hx, greetY: hy
     });
   });
+  buildCloudPets();
 }
 
 function anyModalOpen() {
@@ -2757,6 +2972,7 @@ function petGreetCheck(p) {
 
 function updatePet(p, bounds, homeRadius, speed) {
   const now = Date.now();
+  if (p.aggro) return;                 /* 공 쟁탈 중 — chaseBall 이 위치를 움직인다 */
   p.phase += 0.05;
   if (petGreetCheck(p)) {
     if (p.state === 'greet') {
@@ -2806,9 +3022,347 @@ function updatePet(p, bounds, homeRadius, speed) {
 
 function updateDogs() {
   NEIGHBORS.forEach(function (d) {
-    updatePet(d, d.zone === 'cloud' ? WALK.cloud : WALK.meadow, 92, 0.72);
+    updatePet(d, d.zone === 'grave' ? WALK.grave : WALK.meadow, 92, 0.72);
   });
   shelterPets.forEach(function (p) { updatePet(p, WALK.meadow, 30, 0.5); });
+  updateCloudPets();
+}
+
+/* ───────── 구름나라 — 떠난 아이들 ───────── */
+const cloudPets = [];
+function buildCloudPets() {
+  const keep = {};
+  cloudPets.forEach(function (p) { keep[p.id] = p; });
+  cloudPets.length = 0;
+  const graves = memorials.filter(function (m) { return m.kind === 'grave'; });
+  const spots = [[A(250), A(430)], [A(540), A(300)], [A(830), A(430)], [A(360), A(560)],
+                 [A(720), A(560)], [A(200), A(300)], [A(880), A(300)], [A(540), A(520)],
+                 [A(450), A(250)], [A(640), A(250)], [A(300), A(520)], [A(780), A(520)]];
+  graves.forEach(function (m, i) {
+    const sp = spots[i % spots.length];
+    const hx = sp[0] + ((i % 3) - 1) * 18, hy = sp[1] + ((i % 2) ? 10 : -6);
+    const ex = keep['cp-' + m.id];
+    const base = {
+      id: 'cp-' + m.id, mem: m, sp: speciesOf(m.breed) || 'pome', zone: 'cloudland',
+      hx: hx, hy: hy, x: hx, y: hy, tx: hx, ty: hy, dir: 1, pose: 'idle',
+      act: 'idle', actUntil: 0, phase: Math.random() * 6.28, mine: !!m.mine,
+      fx: 0, fxUntil: 0
+    };
+    cloudPets.push(ex ? Object.assign(ex, base) : base);
+  });
+  if (!cloudPets.some(function (p) { return p.mine; }) && cloudPets.length) cloudPets[0].mine = true;
+}
+/* 머리 위 말풍선 표시 — 전화 받는 중 · 편지 읽는 중 */
+function drawCloudPetFX(p) {
+  if (p.fx === 'phone') {
+    const bob = Math.sin(tick * 0.18) * 1.6;
+    ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('📞', p.x - 12, p.y - 44 + bob);
+    ctx.fillStyle = 'rgba(200,220,255,0.85)';
+    ctx.font = '9px sans-serif';
+    ctx.fillText('〰', p.x - 2, p.y - 46 + bob);
+    ctx.fillText('〰', p.x + 6, p.y - 44 + bob);
+  } else if (p.fx === 'letter') {
+    const bob = Math.sin(tick * 0.12) * 1.2;
+    ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('💌', p.x + 12, p.y - 4 + bob);
+    if (Math.sin(tick * 0.09) > 0.86) {
+      ctx.fillStyle = 'rgba(244,143,177,0.9)';
+      ctx.font = '9px sans-serif';
+      ctx.fillText('♥', p.x + 16, p.y - 20 + bob);
+    }
+  }
+}
+function updateCloudPets() {
+  const inCloud = playerZone() === 'cloudland';
+  const now = Date.now();
+  cloudPets.forEach(function (p) {
+    const chasing = balls.some(function (b) { return b.zone === 'cloudland' && b.chase && !b.carrier; });
+    if (!inCloud) {
+      /* 보호자가 다리를 건너 내려가면 — 구름나라 쪽 어귀에서 기다린다 */
+      p.state = 'wait';
+      p.fx = 0;
+      const tx = BRIDGE_EDGE.cloud.x + (p.mine ? 20 : -20), ty = BRIDGE_EDGE.cloud.y - 10;
+      const dx = tx - p.x, dy = ty - p.y, dd = Math.hypot(dx, dy);
+      if (dd > 3) {
+        p.x += (dx / dd) * Math.min(1.0, dd * 0.16);
+        p.y += (dy / dd) * Math.min(1.0, dd * 0.16);
+        p.pose = 'walk'; p.dir = dx > 0 ? 1 : -1;
+      } else { p.pose = 'sit'; p.dir = 0; }
+      return;
+    }
+    if (chasing || p.carry) return;           /* 공 쟁탈 중에는 따라다니지 않는다 */
+    if (p.mine) {
+      /* 내 아이 — 보호자 곁에 딱 붙어 다닌다 */
+      p.state = 'follow';
+      const side = player.dir >= 0 ? -26 : 26;
+      const tx = clamp(player.x + side, WALK.cloudland.x + 12, WALK.cloudland.x + WALK.cloudland.w - 12);
+      const ty = clamp(player.y + 4, WALK.cloudland.y + 14, WALK.cloudland.y + WALK.cloudland.h - 10);
+      const dx = tx - p.x, dy = ty - p.y, dd = Math.hypot(dx, dy);
+      if (dd > 3) {
+        const spd = Math.min(dd, Math.max(1.6, Math.min(player.speed * 1.3, dd * 0.4)));
+        p.x += (dx / dd) * spd; p.y += (dy / dd) * spd;
+        p.pose = 'walk'; p.dir = dx > 0 ? 1 : -1;
+      } else { p.pose = 'idle'; p.dir = player.dir; }
+      p.fx = 0;
+      return;
+    }
+    /* 남의 아이 — 자기 자리 근처에서 전화·편지 놀이를 하며 산책 */
+    if (now > p.actUntil) {
+      const roll = Math.random();
+      p.act = roll < 0.22 ? 'phone' : roll < 0.44 ? 'letter' : roll < 0.72 ? 'walk' : 'idle';
+      p.actUntil = now + 2200 + Math.random() * 2600;
+      p.fx = p.act === 'phone' ? 'phone' : p.act === 'letter' ? 'letter' : 0;
+      if (p.act === 'walk') {
+        const a = Math.random() * 6.2832, rad = 40 + Math.random() * 90;
+        p.tx = clamp(p.hx + Math.cos(a) * rad, WALK.cloudland.x + 20, WALK.cloudland.x + WALK.cloudland.w - 20);
+        p.ty = clamp(p.hy + Math.sin(a) * rad * 0.6, WALK.cloudland.y + 24, WALK.cloudland.y + WALK.cloudland.h - 16);
+      } else { p.tx = p.x; p.ty = p.y; }
+    }
+    if (p.act === 'walk') {
+      const dx = p.tx - p.x, dy = p.ty - p.y, dd = Math.hypot(dx, dy);
+      if (dd > 1.6) { p.x += (dx / dd) * 0.62; p.y += (dy / dd) * 0.62; p.dir = dx > 0 ? 1 : -1; p.pose = 'walk'; }
+      else { p.pose = 'idle'; p.act = 'idle'; p.actUntil = now + 600; }
+    } else if (p.act === 'phone') { p.pose = 'sit'; }
+    else if (p.act === 'letter') { p.pose = 'sit'; }
+    else { p.pose = 'idle'; }
+  });
+}
+
+/* ───────── ⚽ 공 — 굴러가고, 차이고, 던져지고, 물려온다 ───────── */
+const BALL_R = 7;
+const balls = [];
+const ballState = { holding: null, chaseUntil: 0 };
+function makeBall(x, y, zone) {
+  return {
+    x: x, y: y, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, r: BALL_R, zone: zone,
+    carrier: null, chase: false, thrownAt: 0, holdUntil: 0, kind: Math.random() < 0.5 ? 'tennis' : 'candy'
+  };
+}
+function dropBall(b, vx, vy) {
+  b.carrier = null; b.chase = false; b.thrownAt = 0;
+  b.vx = vx || 0; b.vy = vy || 0; b.vz = 2.2;
+}
+function updateBalls(dt) {
+  const now = Date.now();
+  balls.forEach(function (b) {
+    if (b === ballState.holding) { return; }
+    if (b.carrier) {
+      /* 입에 문 동안 — 강아지 얼굴 앞에 붙어서 따라간다 */
+      const c = b.carrier;
+      b.x = c.x + (c.dir >= 0 ? 9 : -9);
+      b.y = c.y - 12;
+      b.z = 0; b.spin += 0.16 * dt;
+      if (b.holdUntil && now > b.holdUntil) {
+        if (c.isOwn) { dropBall(b, 0.6 * (player.x > b.x ? 1 : -1), 0.4); }
+        else { dropBall(b, (Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.2); }
+        c.carry = null; c.actUntil = now + 1800;
+        if (c === ownDog) { ownDog.aggro = false; ownDog.pose = 'bark'; }
+      }
+      return;
+    }
+    /* 물리 — dt 보정으로 120Hz 에서도 같은 속도 */
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.z > 0 || b.vz !== 0) {
+      b.z += b.vz * dt; b.vz -= 0.62 * dt;
+      if (b.z <= 0) {
+        b.z = 0;
+        if (Math.abs(b.vz) > 0.9) { b.vz = -b.vz * 0.45; b.vx *= 0.82; b.vy *= 0.82; }
+        else { b.vz = 0; b.vx *= 0.86; b.vy *= 0.86; }
+      }
+    }
+    const fr = Math.pow(0.94, dt);
+    b.vx *= fr; b.vy *= fr;
+    b.spin += (b.vx + b.vy) * 0.06 * dt;
+    if (Math.abs(b.vx) < 0.02) b.vx = 0;
+    if (Math.abs(b.vy) < 0.02) b.vy = 0;
+
+    /* 구역 경계 — 맵 밖으로 사라지지 않게 부드럽게 튕긴다 */
+    const rect = b.zone === 'cloudland' ? WALK.cloudland : WALK.meadow;
+    const minX = rect.x + b.r + 2, maxX = rect.x + rect.w - b.r - 2;
+    const minY = rect.y + b.r + 2, maxY = rect.y + rect.h - b.r - 2;
+    if (b.x < minX) { b.x = minX; b.vx = Math.abs(b.vx) * 0.6; }
+    if (b.x > maxX) { b.x = maxX; b.vx = -Math.abs(b.vx) * 0.6; }
+    if (b.y < minY) { b.y = minY; b.vy = Math.abs(b.vy) * 0.6; }
+    if (b.y > maxY) { b.y = maxY; b.vy = -Math.abs(b.vy) * 0.6; }
+
+    /* 보호자가 걸어가며 스치면 그 방향으로 밀린다 */
+    const dx = b.x - player.x, dy = b.y - player.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 17 && d > 0.1) {
+      const push = player.moving ? 1.9 : 0.9;
+      b.vx += (dx / d) * push * dt;
+      b.vy += (dy / d) * push * dt;
+      if (!b.thrownAt) b.chase = false;
+    }
+    /* 공 쟁탈 — 강아지들이 몰려와 물려고 한다 */
+    chaseBall(b, dt);
+  });
+}
+function ballPets(b) {
+  /* 같은 구역에 있는 강아지들 */
+  if (b.zone === 'cloudland') return cloudPets;
+  const list = shelterPets.slice();
+  return list;
+}
+function chaseBall(b, dt) {
+  if (!b.chase) return;
+  const now = Date.now();
+  if (now - b.thrownAt > 12000) {
+    b.chase = false;
+    (b.zone === 'cloudland' ? cloudPets : shelterPets).forEach(function (q) { q.aggro = false; });
+    return;
+  }
+  const pets = ballPets(b);
+  let nearest = null, nd = 1e9;
+  pets.forEach(function (p) {
+    if (p.carry) return;
+    const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy);
+    if (d < nd) { nd = d; nearest = p; }
+    if (d < 460 && d > 14) {
+      p.aggro = true;
+      const spd = Math.min(d, (p.mine ? 3.2 : p.isOwn ? 3.0 : 2.6)) * dt;
+      p.x += (dx / d) * spd;
+      p.y += (dy / d) * spd;
+      p.pose = 'walk'; p.dir = dx > 0 ? 1 : -1;
+      p.fx = 0;
+    }
+  });
+  /* 살아있는 내 아이도 이 공에 달려든다 */
+  if (b.zone === 'meadow' && playerZone() !== 'cloudland') {
+    const dx = b.x - ownDog.x, dy = b.y - ownDog.y, d = Math.hypot(dx, dy);
+    if (d < 420 && d > 13) {
+      ownDog.aggro = true;
+      const spd = Math.min(d, 2.9) * dt;
+      ownDog.x += (dx / d) * spd; ownDog.y += (dy / d) * spd;
+      ownDog.walking = true; ownDog.pose = 'walk'; ownDog.dir = dx > 0 ? 1 : -1;
+    } else if (d <= 13) {
+      ownDog.walking = false; ownDog.pose = 'idle';
+    }
+  }
+  /* 누군가 먼저 물면 쟁탈전 종료 */
+  if (nd < 15) {
+    let winner = nearest;
+    const mineDog = b.zone === 'meadow'
+      ? (Math.hypot(b.x - ownDog.x, b.y - ownDog.y) < 34 ? ownDog : null)
+      : cloudPets.filter(function (p) { return p.mine; })[0];
+    const mineR = (b.zone === 'cloudland') ? 62 : 34;
+    const mineNear = mineDog && Math.hypot(b.x - mineDog.x, b.y - mineDog.y) < mineR;
+    if (mineNear && (!nearest || nearest.isOwn || Math.random() < 0.8)) winner = mineDog;
+    if (!winner) return;
+    b.carrier = winner;
+    winner.carry = b;
+    b.chase = false;
+    b.thrownAt = 0;
+    (b.zone === 'cloudland' ? cloudPets : shelterPets).forEach(function (q) { q.aggro = false; });
+    const isMine = winner === ownDog || winner.mine;
+    if (isMine) {
+      winner.isOwn = true;
+      b.holdUntil = 0;
+      toast('성공! 🎾');
+      addHearts(b.x, b.y - 20, 3);
+    } else {
+      b.holdUntil = Date.now() + 3000;
+      toast('실패ㅠ');
+      if (b.zone === 'cloudland') winner.fx = 0;
+      ownDog.aggro = false;
+    }
+  }
+}
+/* 내 아이가 문 공은 보호자에게 물어온다 */
+function deliverBalls() {
+  balls.forEach(function (b) {
+    const c = b.carrier;
+    if (!c || !(b === ballState.holding)) {
+      if (c && (c === ownDog || c.mine)) {
+        const dx = player.x - c.x, dy = player.y - c.y, d = Math.hypot(dx, dy);
+        const near = (c === ownDog) ? 38 : 26;      /* 내 아이는 발 옆(30px)에서 이미 도착 */
+        if (d > near) {
+          c.x += (dx / d) * Math.min(d, 2.2) * (dtGlobal || 1);
+          c.y += (dy / d) * Math.min(d, 2.2) * (dtGlobal || 1);
+          if (c.walking !== undefined) c.walking = true;
+          c.pose = 'walk'; c.dir = dx > 0 ? 1 : -1;
+          b.holdUntil = 0;
+        } else {
+          /* 발 앞에 툭 — 이제 보호자가 들고 8방향으로 던질 수 있다 */
+          dropBall(b, (Math.random() - 0.5) * 0.6, 0.8);
+          c.carry = null;
+          if (c === ownDog) { c.pose = 'bark'; c.walking = false; ownDog.aggro = false; }
+          ballState.holding = b;
+          showThrowUI(b);
+        }
+      }
+    }
+  });
+}
+/* 보호자가 공을 줍는다 */
+function pickUpBall(b) {
+  if (!b || b.carrier) return;
+  balls.forEach(function (x) { if (x !== b) x.chase = false; });
+  ballState.holding = b;
+  b.vx = b.vy = b.vz = 0; b.z = 0; b.chase = false; b.thrownAt = 0;
+  showThrowUI(b);
+  toast('공을 들었어요 — 화살표를 눌러 던져 보세요 🎾');
+}
+/* 8방향 던지기 */
+let throwUI = null;
+function ensureThrowUI() {
+  if (throwUI) return throwUI;
+  throwUI = document.createElement('div');
+  throwUI.id = 'throw-ui';
+  throwUI.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:26;display:none;';
+  THROW_DIRS.forEach(function (d, i) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = d.ico;
+    btn.setAttribute('data-throw', String(i));
+    btn.style.cssText = 'position:absolute;pointer-events:auto;width:38px;height:38px;border-radius:50%;' +
+      'border:1px solid rgba(246,194,91,0.55);background:rgba(16,23,35,0.82);color:#f6c25b;' +
+      'font:800 16px Pretendard,sans-serif;transform:translate(-50%,-50%);cursor:pointer;' +
+      'box-shadow:0 2px 10px rgba(0,0,0,0.35);';
+    btn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      throwBall(THROW_DIRS[i]);
+    });
+    throwUI.appendChild(btn);
+  });
+  document.body.appendChild(throwUI);
+  return throwUI;
+}
+function showThrowUI(b) {
+  const ui = ensureThrowUI();
+  ui.style.display = 'block';
+  ui.setAttribute('data-ball', String(balls.indexOf(b)));
+}
+function hideThrowUI() {
+  if (throwUI) throwUI.style.display = 'none';
+}
+function positionThrowUI() {
+  if (!throwUI || throwUI.style.display === 'none') return;
+  const sx = (player.x - cam.x) * zoom;
+  const sy = (player.y + TOP - cam.y) * zoom;
+  const R = Math.min(96, Math.max(72, Math.min(W, H) * 0.16));
+  const btns = throwUI.querySelectorAll('[data-throw]');
+  for (let i = 0; i < btns.length; i++) {
+    const d = THROW_DIRS[i];
+    btns[i].style.left = (sx + d.dx * R) + 'px';
+    btns[i].style.top = (sy - 26 + d.dy * R) + 'px';
+  }
+}
+function throwBall(dir) {
+  const b = ballState.holding;
+  if (!b) { hideThrowUI(); return; }
+  ballState.holding = null;
+  hideThrowUI();
+  const power = 4.6;
+  b.vx = dir.dx * power;
+  b.vy = dir.dy * power * 0.85;
+  b.vz = 3.4;
+  b.z = 4;
+  b.thrownAt = Date.now();
+  b.chase = true;
+  b.carrier = null;
+  addHearts(player.x, player.y - 26, 2);
 }
 
 /* 인사할 때 머리 위 냄새 맡는 표시 */
@@ -2855,14 +3409,18 @@ function paintSnack() {
   const el = $('me-snack'); if (el) el.textContent = me.snacks;
 }
 
+const ZONE_LABEL = {
+  cloudland: '☁️ 구름나라', bridge: '🌈 무지개다리',
+  grave: '🪦 추모 비석', meadow: '🌿 꽃잔디 쉼터'
+};
+const ZONE_COLOR = { cloudland: '#f6c25b', bridge: '#9fd3ff', grave: '#cfd8e8', meadow: '#7fd8c0' };
 function updateRegion() {
-  const z = player.y < R.cloud.y + R.cloud.h ? 'cloud' : (player.y < R.meadow.y ? 'bridge' : 'meadow');
+  const z = playerZone();
   if (z !== updateRegion._z) {
     updateRegion._z = z;
     const el = $('hud-region');
-    const zoneName = z === 'cloud' ? '☁️ 구름 정원' : (z === 'bridge' ? '🌈 무지개다리' : '🌿 꽃잔디 쉼터');
-    el.textContent = roomBadge ? ('👥 ' + roomBadge) : zoneName;
-    el.style.color = z === 'cloud' ? '#f6c25b' : (z === 'bridge' ? '#9fd3ff' : '#7fd8c0');
+    el.textContent = roomBadge ? ('👥 ' + roomBadge) : ZONE_LABEL[z];
+    el.style.color = ZONE_COLOR[z];
   }
 }
 
@@ -2874,10 +3432,14 @@ function loop(now) {
     tick += dt * 0.65;
     _phaseTick++;
     if (_phaseTick % 90 === 0) resolvePhase();
+    dtGlobal = dt;
     if (!anyModalOpen()) {   /* 모달이 열려 있으면 배경 게임은 쉰다 (발열·배터리) */
       updatePlayer();
       updateCamera();
       updateDogs();
+      updateBalls(dt);
+      deliverBalls();
+      positionThrowUI();
       updatePeers();
       updateNearby();
       updateRegion();
@@ -2944,12 +3506,15 @@ function handleTap(wx, wy) {
     }
     return;
   }
-  const tx = clamp(wx, WALK.cloud.x + 6, WALK.meadow.x + WALK.meadow.w - 6);
-  const ty = clamp(wy, WALK.cloud.y + 6, WALK.meadow.y + WALK.meadow.h - 6);
+  const topZone = WALK.cloudland, lowZone = WALK.meadow;
+  const tx = clamp(wx, topZone.x + 6, lowZone.x + lowZone.w - 6);
+  const ty = clamp(wy, topZone.y + 6, lowZone.y + lowZone.h - 6);
   if (!walkable(tx, ty)) {
-    /* 다리 밖 허공을 눌렀을 때는 가장 가까운 통로로 안내 */
-    if (wy > R.cloud.y + R.cloud.h && wy < R.meadow.y) {
-      player.tx = 450; player.ty = clamp(wy, WALK.bridge.y + 8, WALK.bridge.y + WALK.bridge.h - 8);
+    /* 다리 밖 허공을 눌렀을 때는 무지개다리 통로로 안내 */
+    if (wy > R.cloudland.y + R.cloudland.h && wy < R.grave.y) {
+      player.tx = BRIDGE_EDGE.cloud.x; player.ty = clamp(wy, WALK.bridge.y + 8, WALK.bridge.y + WALK.bridge.h - 8);
+    } else if (wy > R.grave.y + R.grave.h && wy < R.meadow.y) {
+      player.tx = BRIDGE_EDGE.cloud.x; player.ty = clamp(wy, WALK.bridge.y + 8, WALK.bridge.y + WALK.bridge.h - 8);
     } else return;
   } else {
     player.tx = tx; player.ty = ty;
@@ -2977,7 +3542,7 @@ function interactables() {
     if (memorials.some(function (m) { return m.slotId === s.id })) return;
     out.push({
       kind: 'empty', ref: s, x: s.x, y: s.y - 2, stand: { x: s.x, y: s.y + 20 },
-      hitR: 22, r: 30, label: '➕ 빈자리 (' + (s.kind === 'grave' ? '구름 정원' : '꽃잔디 쉼터') + ')', action: '자리 만들기'
+      hitR: 22, r: 30, label: '➕ 빈자리 (' + (s.kind === 'grave' ? '추모 비석' : '꽃잔디 쉼터') + ')', action: '자리 만들기'
     });
   });
   NEIGHBORS.forEach(function (d) {
@@ -2986,10 +3551,22 @@ function interactables() {
       hitR: 24, r: 34, label: '🐶 ' + d.name + ' · ' + d.breed, action: '아이 정보'
     });
   });
+  balls.forEach(function (b) {
+    if (b.carrier || b === ballState.holding) return;
+    out.push({
+      kind: 'ball', ref: b, x: b.x, y: b.y - 4, stand: { x: b.x, y: b.y + 14 },
+      hitR: 22, r: 28, label: '🎾 공', action: '공 줍기'
+    });
+  });
   out.push({ kind: 'booth', ref: null, x: OBJ.booth.x, y: OBJ.booth.y - 34, stand: { x: OBJ.booth.x + 42, y: OBJ.booth.y + 8 }, hitR: 30, r: 42, label: '☎️ 구름택배 공중전화', action: '들어가 보기' });
-  out.push({ kind: 'rest', ref: null, x: OBJ.restDog.x, y: OBJ.restDog.y - 10, stand: { x: OBJ.restDog.x + 34, y: OBJ.restDog.y + 8 }, hitR: 24, r: 34, label: '🐶 엎드려 쉬는 아이', action: '가만히 보기' });
-  out.push({ kind: 'mailbox', ref: null, x: OBJ.mailbox.x, y: OBJ.mailbox.y - 26, stand: { x: OBJ.mailbox.x + 26, y: OBJ.mailbox.y + 8 }, hitR: 28, r: 34, label: '📮 구름택배 우체통', action: '편지 보기' });
-  out.push({ kind: 'board', ref: null, x: OBJ.board.x, y: OBJ.board.y - 34, stand: { x: OBJ.board.x - 34, y: OBJ.board.y + 8 }, hitR: 30, r: 42, label: '🐾 꼬순내 자랑 게시판', action: '게시판 열기' });
+  out.push({ kind: 'archive', ref: null, x: OBJ.archive.x, y: OBJ.archive.y - 44, stand: { x: OBJ.archive.x + 52, y: OBJ.archive.y + 10 }, hitR: 42, r: 52, label: '☁️ 구름별 추억 도착함', action: '열어 보기' });
+  out.push({ kind: 'board', ref: null, x: OBJ.board.x, y: OBJ.board.y - 54, stand: { x: OBJ.board.x - 46, y: OBJ.board.y + 8 }, hitR: 40, r: 54, label: '🐾 꼬순내 자랑 게시판', action: '게시판 열기' });
+  OBJ.mailboxes.forEach(function (mb) {
+    out.push({ kind: 'mailbox', ref: mb, x: mb.x, y: mb.y - 26, stand: { x: mb.x + 26, y: mb.y + 8 }, hitR: 28, r: 34, label: mb.label, action: '편지 보기' });
+  });
+  OBJ.benches.forEach(function (b) {
+    out.push({ kind: 'bench', ref: b, x: b.x, y: b.y - 12, stand: { x: b.x, y: b.y + 14 }, hitR: 24, r: 32, label: '🪑 벤치', action: '앉아 보기' });
+  });
   return out;
 }
 
@@ -3006,9 +3583,16 @@ function openByKind(o) {
   else if (o.kind === 'rest') openRestInfo();
   else if (o.kind === 'mailbox') openMailbox();
   else if (o.kind === 'board') openBoard();
+  else if (o.kind === 'ball') pickUpBall(o.ref);
+  else if (o.kind === 'archive') openArchive();
+  else if (o.kind === 'bench') {
+    addHearts(o.ref.x, o.ref.y - 18, 2);
+    toast('벤치에 잠깐 앉아 바람을 맞았어요');
+  }
 }
 
 /* ───────── 13. 시작 ───────── */
+zoom = zoomTo = idealZoom();
 cam.x = clamp(player.x - W / zoom / 2, 0, Math.max(0, WORLD.w - W / zoom));
 cam.y = clamp(player.y + TOP - H / zoom / 2, -TOP, Math.max(-TOP, WORLD.h - H / zoom));
 updateRegion();
@@ -3296,7 +3880,7 @@ function paintCreate() {
   document.querySelectorAll('#cr-zone-seg button').forEach(function (b) {
     b.classList.toggle('on', b.getAttribute('data-zone') === zone);
   });
-  $('cr-title').textContent = zone === 'cloud' ? '🪦 구름 정원에 자리 만들기' : '🌿 꽃잔디 쉼터에 자리 만들기';
+  $('cr-title').textContent = zone === 'cloud' ? '🪦 추모 비석 자리에 묘비 세우기' : '🌿 꽃잔디 쉼터 자리 꾸미기';
   $('in-dates-label').textContent = zone === 'cloud' ? '떠난 날 (선택)' : '함께하기 시작한 날 (선택)';
   $('in-dates').placeholder = zone === 'cloud' ? '예: 2024년 10월' : '예: 함께한 지 7년';
   const tierGrid = $('tier-grid');
@@ -3314,7 +3898,7 @@ function paintCreate() {
   $('btn-create').textContent = zone === 'cloud' ? '이 자리에 무료로 묘비 세우기' : '이 자리에 무료로 쉼터 꾸미기';
   paintCreateStone();
 }
-/* 비석 — 기본 / 새로 깎기 (구름 정원 묘비만) */
+/* 비석 — 기본 / 새로 깎기 (추모 비석 묘비만) */
 function paintCreateStone() {
   const grp = $('cr-stone-group');
   if (!grp) return;
@@ -3346,7 +3930,7 @@ document.querySelectorAll('#cr-zone-seg button').forEach(function (b) {
   b.addEventListener('click', function () {
     const zone = b.getAttribute('data-zone');
     const s = emptySlotOf(zone);
-    if (!s) { toast(zone === 'cloud' ? '구름 정원에 빈자리가 없어요' : '꽃잔디 쉼터에 빈자리가 없어요'); return; }
+    if (!s) { toast(zone === 'cloud' ? '추모 비석에 빈자리가 없어요' : '꽃잔디 쉼터에 빈자리가 없어요'); return; }
     createSlot = s;
     createTier = TIERS[zone][0].id;
     paintCreate();
@@ -4452,17 +5036,17 @@ function openBooth() {
   openInfo('☎️ 구름택배 공중전화 부스',
     '구름 너머 아이에게 말을 전하는 공중전화입니다',
     '<p style="line-height:1.75;">수화기를 들면, 하고 싶었던 말이 천천히 나와요.</p>' +
-    '<p style="line-height:1.75;margin-top:8px;">부스 앞에는 오늘도 아이가 엎드려 잠깐 쉬고 있어요. 깨우지 말고, 마음속으로 인사만 건네 주세요.</p>' +
-    '<p style="margin-top:12px;font-size:11px;color:#93a3b8;">* 편지 부치기는 다리 어귀의 📮 구름택배 우체통에서 하실 수 있습니다.</p>',
+    '<p style="line-height:1.75;margin-top:8px;">남긴 목소리는 ☁️ 구름나라 우체국 앞 <b>추억 도착함</b>에 하나씩 쌓여요.</p>' +
+    '<p style="margin-top:12px;font-size:11px;color:#93a3b8;">* 편지 부치기는 가까운 📮 구름택배 우체통에서 하실 수 있습니다.</p>',
     '우체통으로 가기',
     function () {
       closeModal('info-modal');
-      player.tx = OBJ.mailbox.x + 26; player.ty = OBJ.mailbox.y + 8;
+      const mb = OBJ.mailboxes[2]; player.tx = mb.x + 26; player.ty = mb.y + 8;
     });
 }
 function openRestInfo() {
   openInfo('🐶 엎드려 쉬는 아이',
-    '부스 앞 방석에서 낮잠을 자고 있어요',
+    '구름 위에서 낮잠을 자고 있어요',
     '<p style="line-height:1.75;">숨소리가 아주 작아요. 꼬리가 가끔 힘없이 한 번 흔들려요.</p>' +
     '<p style="line-height:1.75;margin-top:8px;">지금은 깨우지 않는 게 좋아요. 곁에 조용히 앉아 있으면, 아이가 꿈에서 꼬리를 흔들어 줄 거예요.</p>',
     '조용히 곁에 있기', function () { closeModal('info-modal'); toast('잠시 곁에 앉아 아이의 숨소리를 들었어요'); });
@@ -4514,13 +5098,13 @@ function openInfo(title, sub, html, actionLabel, actionFn) {
 /* ───────── 21. 목록 ───────── */
 function openList() {
   const zones = [
-    { z: 'cloud', name: '☁️ 구름 정원 · 별빛 묘비', ico: '🪦' },
+    { z: 'cloud', name: '🪦 추모 비석 · 별빛 묘비', ico: '🪦' },
     { z: 'meadow', name: '🌿 꽃잔디 쉼터', ico: '🏠' }
   ];
   let html = '';
   zones.forEach(function (zz) {
     const list = memorials.filter(function (m) { return m.zone === zz.z; });
-    const cap = zz.z === 'cloud' ? 15 : 6;
+    const cap = zz.z === 'cloud' ? GRAVE_SLOT_COUNT : SHELTER_SLOT_COUNT;
     html += '<div class="list-zone">' + zz.name + ' · ' + cap + '자리 중 ' + list.length + '곳 사용 중</div>';
     if (!list.length) html += '<div class="gb-empty">아직 자리가 없어요.</div>';
     list.forEach(function (m) {
@@ -5015,7 +5599,7 @@ const Docs = (function () {
         '<p>문의처: <b>' + CONTACT_HTML + '</b></p>' +
         '<p>답변은 보통 <b>영업일 기준 1~2일</b> 안에 드립니다. 주말·공휴일에 보내 주신 메시지는 다음 영업일에 확인해요.</p>' +
         '<h4>이렇게 보내 주시면 빨라요</h4>' +
-        '<ul><li>사연·한마디 삭제 요청: 아이 이름과 자리 위치(구름 정원/꽃잔디 쉼터), 로그인에 쓴 카카오·Google 계정</li>' +
+        '<ul><li>사연·한마디 삭제 요청: 아이 이름과 자리 위치(추모 비석/꽃잔디 쉼터), 로그인에 쓴 카카오·Google 계정</li>' +
         '<li>오류 신고: 쓰신 기기(아이폰·갤럭시·PC), 브라우저 이름, 문제가 생긴 화면</li>' +
         '<li>제휴·광고: 회사명과 담당자 연락처, 원하시는 내용</li></ul>' +
         '<h4>이런 문의도 괜찮아요</h4>' +
@@ -5540,7 +6124,16 @@ function initAds() {
   const unit = String(isPc ? (APP_CONFIG.ADFIT_PC_UNIT || '') : (APP_CONFIG.ADFIT_UNIT || '')).trim();
   const ins = $(isPc ? 'adfit-pc-ins' : 'adfit-ins');
   const ph = $(isPc ? 'ad-side-ph' : 'ad-ph');
-  if (!unit || !ins) return;
+  const wrap = isPc ? $('ad-side-left') : document.querySelector('.ad-wrap');
+  /* 광고 미승인 상태 — 자리도 여백도 만들지 않는다 */
+  if (!unit || !ins) {
+    if (wrap) wrap.classList.remove('on');
+    document.body.classList.remove('ads-top');
+    return;
+  }
+  if (wrap) wrap.classList.add('on');
+  if (!isPc) document.body.classList.add('ads-top');
+  else document.body.classList.remove('ads-top');
   ins.setAttribute('data-ad-unit', unit);
   ins.style.display = 'block';
   if (ph) ph.style.display = 'none';
@@ -5581,6 +6174,11 @@ Cloud.boot();
 
 paintMe();
 buildShelterPets();
+/* ⚽ 쉼터·구름나라에 공을 몇 개 놓아 둔다 */
+[[A(300), A(2150)], [A(560), A(2262)], [A(770), A(2140)], [A(430), A(2318)]]
+  .forEach(function (pt) { balls.push(makeBall(pt[0], pt[1], 'meadow')); });
+[[A(290), A(400)], [A(560), A(470)], [A(780), A(370)]]
+  .forEach(function (pt) { balls.push(makeBall(pt[0], pt[1], 'cloudland')); });
 
 /* 공유·설치 링크: ?room=2 (같은 방 초대), ?open=board (게시판 바로 열기) */
 (function deepLink() {
