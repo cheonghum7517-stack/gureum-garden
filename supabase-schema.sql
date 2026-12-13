@@ -346,3 +346,13 @@ insert into public.comments (memorial_id, post_id, author_nick, body, created_at
   (null, 'p4', '솜이누나', '영상 속 목소리, 저도 못 지우고 있어요.', '2026-12-10T22:08:00+09:00'::timestamptz),
   (null, 'p5', '둥이누나', '바닷가, 저도 같이 가고 싶어요.', '2026-12-09T23:41:00+09:00'::timestamptz),
   (null, 'p5', '솜이누나', '울지 않고 돌아오신 것만으로 충분해요.', '2026-12-10T08:12:00+09:00'::timestamptz);
+
+-- ── 테이블 권한(GRANT) ─────────────────────────────────────────────
+-- RLS 정책만으로는 부족하다. 아래 권한이 없으면 anon/authenticated 는
+-- "401 permission denied for table ..." 를 받고 클라우드 사연·자랑글이 통째로 안 보인다.
+-- (2026-12-14 밤 모드 작업 중 실제로 401 이 나서 추가)
+grant usage on schema public to anon, authenticated;
+grant select on public.memorials, public.posts, public.comments, public.post_likes, public.gifts
+  to anon, authenticated;
+grant insert, update, delete on public.memorials, public.posts, public.comments, public.post_likes, public.gifts
+  to authenticated;

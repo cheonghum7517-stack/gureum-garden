@@ -894,36 +894,81 @@ def compose():
 
 
 # ── 밤 ───────────────────────────────────────────────────────
+# 채도·색상은 두고 값(明度)만 달빛 아래로 내린 뒤 차가운 남색 키를 살짝 씌운다.
+# 잔디는 초록으로, 대리석은 달빛 청람으로 남아 밤에도 재질이 읽힌다.
+TINT_DEEP = np.array((0.50, 0.74, 1.02), np.float32)   # 색이 있는 면에 씌우는 밤 키
+TINT_PALE = np.array((0.78, 0.87, 1.03), np.float32)   # 구름·대리석 같은 옅은 면은 덜 물들인다
+MOON = np.array((176, 198, 236), np.float32)
+NIGHT_V = (0.045, 0.385)          # V' = a + b·V  (달빛 아래로 내린 값)
+
+
 def night_grade(day):
     arr = np.asarray(day).astype(np.float32)
-    out = np.empty_like(arr)
-    out[:, :, 0] = arr[:, :, 0] * 0.52 + 4
-    out[:, :, 1] = arr[:, :, 1] * 0.60 + 8
-    out[:, :, 2] = arr[:, :, 2] * 0.78 + 22
-    out = out * 0.95 + np.array([46, 48, 88], dtype=np.float32) * 0.05
-    im = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGB').convert('RGBA')
+    lum = (0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]) / 255.0
+    mx = arr.max(axis=2, keepdims=True)
+    mn = arr.min(axis=2, keepdims=True)
+    sat = (mx - mn) / np.maximum(mx, 1.0)
+    v = mx / 255.0
+    vn = NIGHT_V[0] + NIGHT_V[1] * v
+    out = arr * (vn / np.maximum(v, 0.004))
+    k = np.clip(sat / 0.22, 0.0, 1.0)
+    tint = TINT_PALE * (1.0 - k) + TINT_DEEP * k
+    out = out * tint
+    # 디테일(잔결·벽돌 이음새)을 살린다 — 어두워지면 뭉개지는 결을 고주파로 되살림
+    det = out - np.asarray(Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGB')
+                           .filter(ImageFilter.GaussianBlur(1.3)), np.float32)
+    out = out + det * 0.42
+    # S 커브 — 어두운 곳은 더 깊게, 밝은 곳은 뜨개
+    t = np.clip(out / 255.0, 0, 1)
+    out = 255.0 * (t * t * (3.0 - 2.0 * t) * 0.40 + t * 0.60)
+    # 무지개다리 — 밤에도 파스텔 빛깔이 하나하나 읽히도록 색상은 살리고 값만 내린다
+    br = arr[740:935]
+    bv = br.max(axis=2, keepdims=True) / 255.0
+    bo = br * ((0.13 + 0.55 * bv) / np.maximum(bv, 0.004))
+    bm = bo.mean(axis=2, keepdims=True)
+    bo = (bm + (bo - bm) * 1.62) * np.array((0.95, 0.97, 1.05), np.float32)
+    out[740:935] = bo
+    # 하늘 띠의 선명한 파랑은 밤에 혼자 튄다 — 남회색으로 가라앉힌다
+    skyish = ((arr[:, :, 2] - arr[:, :, 0] > 35) & (arr[:, :, 1] > arr[:, :, 0]) & (lum > 0.60))
+    skyish = skyish[..., None].astype(np.float32) * 0.55
+    skyish[735:940] = 0.0          # 무지개다리는 밤에도 색을 잃지 않는다
+    out = out * (1.0 - skyish) + np.array((26, 40, 68), np.float32) * skyish
+    # 달빛 — 아주 밝은 면(구름·대리석·흰 꽃)만 달빛을 받아 청람으로 뜬다
+    mk = (np.clip((lum - 0.76) / 0.24, 0.0, 1.0) ** 1.4)[..., None] * 0.42
+    out = out + (255.0 - out) * mk * (MOON / 255.0)
+    # 맵 맨 위 하늘 띠만은 앱의 밤 하늘(#070c15~#121e33)에 이어지도록 더 깊게
+    hgt = np.arange(MAPH, dtype=np.float32)[:, None, None]
+    sky = np.clip(1.0 - hgt / 150.0, 0.0, 1.0)
+    out = out * (1.0 - sky * 0.60) + np.array((8, 12, 26), np.float32) * (sky * 0.60)
 
-    glow = Image.new('RGBA', (MAPW, MAPH), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(glow)
-
-    def lamp(cx, cy, rad, a=120):
-        for i in range(rad, 0, -2):
-            t = 1 - i / float(rad)
-            gd.ellipse((cx - i, cy - i * 0.9, cx + i, cy + i * 0.9),
-                       fill=(255, 203, 116, int(a * t * t * 0.10)))
-
-    for (lx, ly) in LANTERNS:
-        lamp(lx, ly, 34, 130)
-    for (lx, ly) in [(240, 600), (840, 600), (190, 2620), (890, 2620), (150, 2200), (930, 2200)]:
-        lamp(lx, ly - 26, 28, 110)
-    im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(1.6)))
+    # 석등·가로등·공중전화 불빛 — 바닥까지 따뜻하게 번지는 빛
+    yy = np.arange(MAPH, dtype=np.float32)[:, None]
+    xx = np.arange(MAPW, dtype=np.float32)[None, :]
+    glow = np.zeros((MAPH, MAPW, 3), np.float32)
+    sources = [(lx, ly, 46, 34, 0.60) for (lx, ly) in LANTERNS]
+    sources += [(lx, ly - 26, 40, 30, 0.46) for lx, ly in
+                [(240, 600), (840, 600), (190, 2620), (890, 2620), (150, 2200), (930, 2200)]]
+    sources += [(196, 992 - 52, 34, 28, 0.52)]          # 공중전화 부스 창문
+    warm = np.array((255, 190, 104), np.float32)
+    for (cx, cy, rx, ry, inten) in sources:
+        d = np.sqrt(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2)
+        f = np.clip(1.0 - d, 0.0, 1.0)
+        glow += (f ** 2.0)[..., None] * warm * inten
+        # 불빛 아래 바닥으로 넓게 번지는 풀
+        d2 = np.sqrt(((xx - cx) / (rx * 1.9)) ** 2 + ((yy - (cy + ry * 0.55)) / (ry * 1.5)) ** 2)
+        f2 = np.clip(1.0 - d2, 0.0, 1.0)
+        glow += (f2 ** 3.0)[..., None] * warm * inten * 0.30
+    out = 255.0 - (255.0 - out) * (255.0 - np.clip(glow, 0, 255)) / 255.0
+    im = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGB')
+    im = im.filter(ImageFilter.UnsharpMask(radius=1.4, percent=24, threshold=3))
+    im = im.convert('RGBA')
 
     d = ImageDraw.Draw(im, 'RGBA')
     rnd = random.Random(777)
-    for _ in range(40):
+    for _ in range(46):
         x = rnd.randrange(90, 990); y = rnd.randrange(980, 2790)
-        a = rnd.choice([80, 110, 150])
-        d.point((x, y), fill=(255, 246, 190, a))
+        a = rnd.choice([70, 100, 150])
+        d.point((x, y), fill=(255, 240, 170, a))
     for _ in range(70):
         x = rnd.randrange(80, 1000); y = rnd.randrange(40, 300)
         d.point((x, y), fill=(255, 250, 232, rnd.choice([120, 170, 210])))
@@ -966,6 +1011,8 @@ def main():
     os.makedirs(os.path.join(BASE, 'map-assets'), exist_ok=True)
     day.save(os.path.join(BASE, 'map-assets', 'bg_day.png'), optimize=True)
     night = night_grade(day)
+    # 하위 2비트를 덜어 PNG 용량을 줄인다 (밤 색은 눈에 띄는 차이 없이 845KB → 855KB 수준)
+    night = Image.fromarray((np.asarray(night).astype(np.uint16) & 0xFC).astype(np.uint8), 'RGB')
     night.save(os.path.join(BASE, 'map-assets', 'bg_night.png'), optimize=True)
     day.resize((432, 1160), Image.NEAREST).save(os.path.join(BASE, '_study', 'new_bg_small.png'))
     night.resize((432, 1160), Image.NEAREST).save(os.path.join(BASE, '_study', 'new_bg_night_small.png'))

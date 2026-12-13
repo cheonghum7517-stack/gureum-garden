@@ -1058,11 +1058,27 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
   background: rgba(255,255,255,0.06); color: #cfe0f2; font: 700 12px Pretendard, sans-serif; cursor: pointer;
 }
 .mode-seg button.on { background: linear-gradient(180deg,#f7d383,#e8ad46); color: #3a2a12; border-color: #f6c25b; }
-.px-stage { display: flex; justify-content: center; padding: 4px 0 10px; }
+.px-stage {
+  display: flex; justify-content: center; padding: 4px 0 10px;
+  /* 화강암 작업대 — 비석을 올려놓고 깎는 느낌 */
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 80% at 50% 12%, rgba(246,240,226,0.10), rgba(0,0,0,0) 62%),
+    radial-gradient(90% 120% at 50% 100%, #1b2231, #101620 70%, #0c1119);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), inset 0 -18px 26px rgba(0,0,0,0.35);
+}
 #px-canvas {
   image-rendering: pixelated; -ms-interpolation-mode: nearest-neighbor; border-radius: 6px;
   background: #141c28; border: 1px solid var(--line); touch-action: none; cursor: crosshair;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05);
+  box-shadow: 0 6px 14px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.05);
+}
+#px-canvas.px-stone {
+  /* 돌 실루엣이 캔버스 밖으로도 이어져 보이도록 — 실제 화강암 결 */
+  background-color: #10161f;
+  background-image:
+    radial-gradient(120% 90% at 34% 8%, rgba(255,255,255,0.055), rgba(0,0,0,0) 55%),
+    radial-gradient(100% 70% at 50% 104%, rgba(0,0,0,0.55), rgba(0,0,0,0) 60%);
+  box-shadow: 0 6px 16px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.06);
 }
 .px-scope, .px-guide { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
 .px-scope button, .px-guide button {
@@ -1113,8 +1129,8 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
    (Supabase > Project Settings > API 의 Project URL 과 anon public key)
    값이 비어 있으면 자동으로 이 기기 저장(localStorage) 모드로 동작합니다. */
 const APP_CONFIG = {
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
+  SUPABASE_URL: 'https://ivvundckgwbxvavypbuv.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_-CYcw2l_dgzMEZFBBRnilg_uV7V38nn',
   ADFIT_UNIT: '',                                  /* 모바일 카카오 애드핏 광고 단위 ID (320x50) */
   ADFIT_PC_UNIT: '',                               /* PC 왼쪽 세로 카카오 애드핏 단위 ID (160x600) */
   CONTACT_EMAIL: 'https://ig.me/m/gureum.taekbae', /* 이용약관·개인정보·문의에 표시되는 연락처 (인스타 DM) */
@@ -1125,7 +1141,7 @@ const APP_CONFIG = {
 /* ───────── 0. 상수 ───────── */
 const PX = 1.25;                     // ★ 원본 도트 픽셀을 1.25배로 키운 배율
 /* 에셋 캐시 버스팅 — 배포 때마다 이 값을 올리면 옛 브라우저 캐시를 건너뛴다 */
-const ASSET_VER = '20261213-8';
+const ASSET_VER = '20261213-9';
 function AV(u) { return u + (u.indexOf('?') > -1 ? '&' : '?') + 'v=' + ASSET_VER; }
 const TOP = 120;                     // 상단 HUD 아래로 정원이 시작되도록 두는 하늘 여백
 const MAPART = { w: 1080, h: 2900 };  // 배경 도트 원본 크기 (map-assets/bg_day.png) — 비석존 확장판
@@ -1832,6 +1848,7 @@ const player = {
   route: null, goalX: A(540), goalY: A(2170), sitting: null   /* sitting = 앉은 벤치 */
 };
 const ownDog = { x: A(500), y: A(2190), dir: 1, walk: 0, sp: 'pome', pose: 'idle', phase: 0, greetWith: null, greetUntil: 0 };
+let cloudEnteredAt = 0;      /* 보호자가 구름나라에 들어선 시각 — 떠난 아이의 마중 연출 */
 function ownPetSpecies() {
   if (settings.dogBreed && SPRITES[settings.dogBreed]) return settings.dogBreed;
   const mine = myMemorials()[0];
@@ -1840,10 +1857,11 @@ function ownPetSpecies() {
 function hasGraveMemorial() {
   return memorials.some(function (m) { return m.kind === 'grave'; });
 }
-/* 아래 구역은 '살아있는 아이 ON' 일 때만, 구름나라는 세운 비석(떠난 아이)이 마중한다 */
+/* 살아있는 아이는 무지개다리 아래(비석존·쉼터)에서만 걷는다.
+   구름나라에 올라간 보호자를 기다리는 것은 비석에 잠든 떠난 아이(cloudPets)의 몫. */
 function ownDogVisible() {
+  if (playerZone() === 'cloudland') return false;
   if (ownDog.aggro) return true;
-  if (playerZone() === 'cloudland') return hasGraveMemorial();
   return !!settings.dogAlive;
 }
 
@@ -1873,8 +1891,15 @@ const petals = Array.from({ length: 38 }, function () {
     s: 2.4 + Math.random() * 2.2, rot: Math.random() * 6.28
   };
 });
-const flies = Array.from({ length: 24 }, function () {
-  return { x: Math.random() * WORLD.w, y: Math.random() * WORLD.h, ph: Math.random() * 6.28, sp: 0.015 + Math.random() * 0.02 };
+/* 반딧불이 — 밤 공기를 천천히 떠다니는 금빛·연둣빛 입자 (월드 좌표) */
+const flies = Array.from({ length: 26 }, function () {
+  return {
+    x: Math.random() * WORLD.w, y: WORLD.h * (0.12 + Math.random() * 0.8),
+    ph: Math.random() * 6.28, sp: 0.008 + Math.random() * 0.013, o: Math.random() * 6.28,
+    vx: (Math.random() - 0.5) * 0.26, vy: (Math.random() - 0.5) * 0.18,
+    s: 1.1 + Math.random() * 1.0,
+    c: Math.random() < 0.74 ? '255,224,138' : '196,252,168'
+  };
 });
 const stars = Array.from({ length: 230 }, function () {
   return { x: Math.random(), y: Math.random(), s: Math.random() < 0.82 ? 1 : 2, a: 0.18 + Math.random() * 0.5, p: Math.random() * 6.28 };
@@ -1983,10 +2008,10 @@ const THEMES = {
     petals: '255,196,172', petalA: 0.62, fliesA: 0.55
   },
   night: {
-    sky: [['#070c15', 0], ['#0a1220', 0.50], ['#0c1626', 0.78], ['#121e33', 1]],
-    starA: 1, skyCloud: '146,175,208', skyCloudA: 0.06,
-    orb: { x: 0.085, y: 0.26, r: 78, c: '226,238,255', a: 0.36, moon: true },
-    cloud: { top: '#d6e2f2', body: '#b4c5dd', shade: '#8194ae', edge: '#eef5ff', dotA: '#c8d7ea', dotB: '#9aabc6', rim: 'rgba(214,230,250,0.70)', shadow: 'rgba(0,0,0,0.42)' },
+    sky: [['#080a1e', 0], ['#0b1029', 0.46], ['#101a38', 0.76], ['#16213f', 1]],
+    starA: 1, skyCloud: '150,170,214', skyCloudA: 0.055,
+    orb: { x: 0.085, y: 0.24, r: 92, c: '232,241,255', a: 0.40, moon: true },
+    cloud: { top: '#dfe9fb', body: '#b8cae6', shade: '#7f93b4', edge: '#f2f8ff', dotA: '#cddcf2', dotB: '#98aac8', rim: 'rgba(222,236,255,0.74)', shadow: 'rgba(0,0,0,0.44)' },
     plot: 'rgba(255,255,255,0.06)', plotEdge: 'rgba(246,194,91,0.22)', plotLabel: 'rgba(246,194,91,0.46)',
     cell: 'rgba(255,255,255,0.07)', cellEdge: 'rgba(255,255,255,0.10)',
     path: ['#90a5c5', '#c6d4e8'], pathEdge: 'rgba(255,255,255,0.22)',
@@ -2153,9 +2178,96 @@ function drawSign(x, y, title, sub) {
   ctx.restore();
 }
 
+/* ───────── 밤의 불빛 ─────────
+   석등·가로등·공중전화 창문·쉼터 랜턴·비석 촛불이 바닥(대리석·잔디)까지 따뜻하게 번진다.
+   그라디언트 객체는 한 번만 만들어 캐시하고, 밝기 변화는 globalAlpha 로만 준다(모바일 60fps). */
+const NIGHT_GRAD = {};
+function nightGrad(col, r) {
+  const k = col + '|' + r;
+  let g = NIGHT_GRAD[k];
+  if (!g) {
+    g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, 'rgba(' + col + ',1)');
+    g.addColorStop(0.26, 'rgba(' + col + ',0.62)');
+    g.addColorStop(0.55, 'rgba(' + col + ',0.26)');
+    g.addColorStop(0.78, 'rgba(' + col + ',0.08)');
+    g.addColorStop(1, 'rgba(' + col + ',0)');
+    NIGHT_GRAD[k] = g;
+  }
+  return g;
+}
+function nightGlow(x, y, r, a, col, squash) {
+  if (a <= 0.002) return;
+  ctx.save();
+  ctx.translate(x, y);
+  if (squash && squash !== 1) ctx.scale(1, squash);
+  ctx.globalAlpha = a;
+  ctx.fillStyle = nightGrad(col, r);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832); ctx.fill();
+  ctx.restore();
+}
+/* 불꽃 숨결 — 두 개의 느린 사인을 겹쳐 과하게 깜빡이지 않게 */
+function flicker(ph) {
+  return 0.90 + 0.055 * Math.sin(tick * 0.047 + ph) + 0.035 * Math.sin(tick * 0.121 + ph * 1.73);
+}
+const STONE_LANTERNS = [];
+[1126, 1366, 1606, 1846].forEach(function (y) {
+  [236, 726].forEach(function (x) { STONE_LANTERNS.push({ x: x, y: y }); });
+});
+const STREET_LAMPS = [
+  { x: 240, y: 600 }, { x: 840, y: 600 },
+  { x: 150, y: 2200 }, { x: 930, y: 2200 },
+  { x: 190, y: 2620 }, { x: 890, y: 2620 }
+];
+function drawNightLights() {
+  const k = 1 - dayMix;                 /* 낮에는 0, 밤에는 1 — 전환도 자연스럽게 */
+  if (k <= 0.02) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  /* 석등 — 비석존 통로 8개 */
+  STONE_LANTERNS.forEach(function (p, i) {
+    const f = flicker(i * 1.73) * k;
+    nightGlow(A(p.x), A(p.y + 40), A(120), 0.13 * f, '255,166,84', 0.40);   /* 멀리 번지는 빛 */
+    nightGlow(A(p.x), A(p.y + 34), A(72), 0.42 * f, '255,170,86', 0.44);    /* 바닥에 내려앉은 빛 */
+    nightGlow(A(p.x), A(p.y), A(24), 0.42 * f, '255,198,124', 1);           /* 불꽃 주변 */
+  });
+  /* 가로등 — 구름나라·쉼터 산책로 */
+  STREET_LAMPS.forEach(function (p, i) {
+    const f = flicker(i * 2.31 + 0.7) * k;
+    nightGlow(A(p.x), A(p.y + 4), A(100), 0.11 * f, '255,168,90', 0.42);
+    nightGlow(A(p.x), A(p.y - 2), A(60), 0.36 * f, '255,172,92', 0.46);
+    nightGlow(A(p.x), A(p.y - 26), A(19), 0.38 * f, '255,202,130', 1);
+  });
+  /* 공중전화 부스 창문 */
+  const bf = flicker(3.1) * k;
+  nightGlow(OBJ.booth.x, OBJ.booth.y - A(2), A(88), 0.12 * bf, '255,170,90', 0.42);
+  nightGlow(OBJ.booth.x, OBJ.booth.y - A(6), A(52), 0.38 * bf, '255,174,92', 0.44);
+  nightGlow(OBJ.booth.x, OBJ.booth.y - A(52), A(20), 0.40 * bf, '255,208,140', 1);
+  /* 쉼터 집·텐트 랜턴 · 비석 촛불 */
+  memorials.forEach(function (m, i) {
+    const s = slot(m.slotId); if (!s) return;
+    const ph = (i + 1) * 1.37;
+    if (m.kind === 'shelter' && m.tier !== 'cushion') {
+      const f = flicker(ph) * k;
+      nightGlow(s.x, s.y - A(1), A(74), 0.13 * f, '255,168,92', 0.40);
+      nightGlow(s.x, s.y - A(3), A(46), 0.34 * f, '255,170,92', 0.46);
+      nightGlow(s.x + A(m.tier === 'house' ? 8 : -9), s.y - A(20), A(14), 0.40 * f, '255,206,138', 1);
+    }
+    if (m.kind === 'grave' && m.candles > 0) {
+      const f = flicker(ph + 0.9) * k;
+      const rr = A(30 + Math.min(18, m.candles * 3));
+      nightGlow(s.x - A(19), s.y - A(20), rr * 1.7, 0.11 * f, '255,156,74', 0.42);
+      nightGlow(s.x - A(19), s.y - A(2), rr, 0.34 * f, '255,158,74', 0.44);
+      nightGlow(s.x - A(19), s.y - A(25), A(11), 0.42 * f, '255,208,142', 1);
+    }
+  });
+  ctx.restore();
+}
+
 /* ── 지면 — 배경 아트 위에 안내판·가로등만 얹는다 ── */
 function drawGround() {
   drawMapArt();
+  drawNightLights();
   /* 네 구역 표지판 */
   drawSign(A(700), A(690), '구름나라', '떠난 아이들의 구름 놀이터');
   drawSign(A(742), A(1058), '추모 비석', '별빛 묘비 · ' + GRAVE_SLOT_COUNT + '자리');
@@ -2325,31 +2437,93 @@ function drawBall(b) {
   ctx.restore();
 }
 
-/* ── 손으로 깎은 비석 — 32×38 을 기존 아트(56×66) 자리 크기에 맞춰 그린다 ── */
-/* 가이드 실루엣(스톤 26/32)이 기존 묘비 돌(35 art px)과 같아지도록 */
-const GRAVE_ART_K = 1.35;
+/* ── 손으로 깎은 비석 — 기본 비석(obj_grave.png)을 받침·화강암 베이스로 깔고
+   그 중앙 상단 면(stone face)에만 내가 그린 그림을 '돌에 새긴' 질감으로 얹는다.
+   기본 비석과 같은 돌·꽃·외곽선을 함께 쓰므로 나란히 세워도 다른 게임처럼 보이지 않는다.
+   graveArt 데이터 포맷(32×38 data URL)은 그대로다 — 하위 호환 유지. ── */
+/* 촛불 불꽃 — 위로 살짝 흔들리는 작은 불씨 (비석 로컬 아트 px) */
+function drawCandleFlame(x, y, ph) {
+  const sway = Math.sin(tick * 0.085 + ph) * 0.75;
+  const hgt = 3.0 + Math.sin(tick * 0.16 + ph) * 0.45;
+  ctx.save();
+  ctx.translate(x + sway * 0.6, y);
+  ctx.fillStyle = 'rgba(255,190,86,0.95)';
+  ctx.beginPath(); ctx.ellipse(0, -hgt * 0.5, 1.15, hgt * 0.62, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = 'rgba(255,247,218,0.98)';
+  ctx.beginPath(); ctx.ellipse(0, -hgt * 0.42, 0.55, hgt * 0.36, 0, 0, 6.2832); ctx.fill();
+  ctx.restore();
+}
+const GRAVE_FACE = { x0: -15, x1: 15, y0: -57, y1: -21 };   /* 아트 px — 기본 비석 56×64 의 돌 앞면 */
+const CARVE_CACHE = {};
+
+/* 돌에 새긴 질감 캐시 — 색을 회갈색 돌에 스며들게 하고, 안쪽 가장자리에
+   녹은 듯한 음각 그늘/하이라이트를 준다 */
+function carvedCanvas(key, url, im, night) {
+  const ck = key + '|' + (night ? 'n' : 'd');
+  const rec = CARVE_CACHE[ck];
+  if (rec && rec._src === url) return rec;
+  const w = im.width, h = im.height;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c._src = url;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.drawImage(im, 0, 0);
+  /* 1) 화강암 톤을 살짝 섞어 '칠한 잉크'가 아니라 '스민 안료'처럼 */
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = night ? 'rgba(64,70,100,0.20)' : 'rgba(96,92,86,0.13)';
+  g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'source-over';
+  try {
+    const imgData = g.getImageData(0, 0, w, h);
+    const px = imgData.data;
+    const out = new Uint8ClampedArray(px);
+    const at = function (x, y) {
+      return (x < 0 || y < 0 || x >= w || y >= h) ? 0 : px[(y * w + x) * 4 + 3];
+    };
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        if (!px[i + 3]) continue;
+        const dark = !at(x + 1, y) || !at(x, y + 1);     /* 오른·아래 가장자리 → 그늘 */
+        const lite = !at(x - 1, y) || !at(x, y - 1);     /* 왼·위 가장자리 → 빛 */
+        let r = px[i], gg = px[i + 1], b = px[i + 2];
+        if (dark) { r *= 0.50; gg *= 0.50; b *= 0.56; }
+        else if (lite) { r = r * 1.18 + 24; gg = gg * 1.18 + 22; b = b * 1.16 + 20; }
+        out[i] = r; out[i + 1] = gg; out[i + 2] = b;
+        out[i + 3] = Math.min(255, px[i + 3] * 0.97);
+      }
+    }
+    g.putImageData(new ImageData(out, w, h), 0, 0);
+  } catch (err) { /* 구형 WebView — 원본 그대로라도 그린다 */ }
+  CARVE_CACHE[ck] = c;
+  return c;
+}
 function drawGraveArt(m) {
+  if (!m.graveArt) return false;
   const im = customImg(m.id + '|grave', m.graveArt);
-  if (!im) return false;
-  const w = im.width * GRAVE_ART_K, h = im.height * GRAVE_ART_K;
-  /* 바닥 그림자 — 아트에 부족한 부분을 추가 */
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  ctx.beginPath(); ctx.ellipse(0, 1, w * 0.42, 4.4, 0, 0, 6.2832); ctx.fill();
-  const prev = ctx.imageSmoothingEnabled;
-  ctx.imageSmoothingEnabled = false;
-  const night = customImgNight(m.id + '|grave', m.graveArt);
-  if (night && night !== im) {
-    ctx.drawImage(night, -w / 2, -h, w, h);
+  if (!im) return false;                       /* 아직 로딩 중이면 베이스만 보인다 */
+  const night = dayMix < 0.999;
+  const dayC = carvedCanvas(m.id + '|grave', m.graveArt, im, false);
+  const nightC = night ? carvedCanvas(m.id + '|grave', m.graveArt, im, true) : null;
+  const fw = GRAVE_FACE.x1 - GRAVE_FACE.x0, fh = GRAVE_FACE.y1 - GRAVE_FACE.y0;
+  const k = Math.min(fw / im.width, fh / im.height);
+  const w = im.width * k, h = im.height * k;
+  const dx = (GRAVE_FACE.x0 + GRAVE_FACE.x1) / 2 - w / 2;
+  const dy = (GRAVE_FACE.y0 + GRAVE_FACE.y1) / 2 - h / 2;
+  /* 돌 앞면에 살짝 스며든 느낌 — 돌 그림자/하이라이트가 살아 있게 alpha 0.94 */
+  ctx.save();
+  ctx.globalAlpha = 0.94;
+  if (nightC) {
+    ctx.drawImage(nightC, dx, dy, w, h);
     if (dayMix > 0.001) {
-      const a = ctx.globalAlpha;
-      ctx.globalAlpha = a * dayMix;
-      ctx.drawImage(im, -w / 2, -h, w, h);
-      ctx.globalAlpha = a;
+      ctx.globalAlpha = 0.94 * dayMix;
+      ctx.drawImage(dayC, dx, dy, w, h);
     }
   } else {
-    ctx.drawImage(im, -w / 2, -h, w, h);
+    ctx.drawImage(dayC, dx, dy, w, h);
   }
-  ctx.imageSmoothingEnabled = prev;
+  ctx.restore();
   return true;
 }
 
@@ -2361,30 +2535,32 @@ function drawGrave(m) {
   const bday = isBirthdayToday(m.birthday);
   ctx.save(); ctx.translate(x, y); ctx.scale(PX, PX);
 
-  /* 촛불이 살아 있는 느낌 — 그림 뒤로 은은한 불빛 */
-  const fl = 0.8 + 0.2 * Math.sin(tick * 0.13 + x);
+  /* 촛불이 살아 있는 느낌 — 그림 뒤로 은은하고 천천히 일렁이는 불빛 */
+  const fl = flicker(x * 0.013) * (1 - dayMix * 0.55);
   const cg = ctx.createRadialGradient(-19, -24, 1, -19, -24, 22);
-  cg.addColorStop(0, 'rgba(251,191,36,' + (0.18 * fl).toFixed(3) + ')');
+  cg.addColorStop(0, 'rgba(251,191,36,' + (0.20 * fl).toFixed(3) + ')');
   cg.addColorStop(1, 'rgba(251,191,36,0)');
   ctx.fillStyle = cg;
   ctx.beginPath(); ctx.arc(-19, -24, 22, 0, 6.2832); ctx.fill();
 
-  /* 비석 몸체 — 내가 깎은 비석이 있으면 그것, 없으면 도트 아트 */
-  if (!drawGraveArt(m)) drawArtObj('grave');
+  /* 비석 몸체 — 기본 화강암 비석이 언제나 베이스,
+     내가 깎은 그림은 그 앞면에 새긴 질감으로 얹힌다 */
+  drawArtObj('grave');
+  drawGraveArt(m);
+  if (m.candles > 0) drawCandleFlame(-19, -26, x * 0.017);
 
   /* 묘비 곁 천사링 유령 — 품종 색 얼굴이 둥둥 떠다닌다 */
   const ghostSide = (s.col % 2 === 0) ? 1 : -1;
   drawGraveGhost(m, ghostSide);
 
   /* 생일 꼬깔모자 · 케이크 — 도트 아트 */
-  const carved = !!m.graveArt;
   if (bday) {
-    drawArtObj('bdayHat', 0, carved ? -44 : -62);
+    drawArtObj('bdayHat', 0, -62);
     drawArtObj('bdayCake', -28, 0);
   }
 
-  /* 이름표 — 아트 꼭대기(−66) 위 · 손으로 깎은 비석은 그 위치에 */
-  const labY = carved ? -61 : -80;
+  /* 이름표 — 아트 꼭대기(−64) 위 */
+  const labY = -80;
   ctx.font = '9px Galmuri11, Pretendard, sans-serif';
   const tw = Math.max(26, ctx.measureText(m.name).width + 10);
   ctx.fillStyle = 'rgba(10,17,27,0.82)';
@@ -2437,7 +2613,7 @@ function drawGiftPile(m) {
    살짝 밝힌 톤 + globalAlpha 0.72 로 sin 둥둥 띄운다. */
 const GHOST_K = 0.86;                          /* 48px 셀을 살짝 줄여 예전 크기감 */
 const GHOST_CELL = 48;
-const GHOST_ALPHA = 0.62;
+const GHOST_ALPHA = 0.80;      /* 너무 투명하면 호러 — 은은하지만 또렷하게 */
 const GHOST_CACHE = {};                        /* key|frame → 하늘빛으로 밝힌 캔버스 */
 const GHOST_HEAD = {};                         /* key → 머리 꼭대기(셀 좌표) */
 function ghostFrame(key, fr) {
@@ -2484,7 +2660,7 @@ function drawGraveGhost(m, side) {
   if (!im) return;                              /* 스프라이트 로딩 전에는 그리지 않는다 */
   const sb = String(m.slotId || '');
   const ph = sb.length * 1.3 + (sb.charCodeAt(1) || 0) * 0.7;
-  const bob = Math.sin(tick * 0.05 + ph) * 4.2;
+  const bob = Math.sin(tick * 0.042 + ph) * 1.9;   /* 작게 떠받치기만 — 과한 둥둥 금지 */
   const gx = side * 38;
   const gy = -8 + bob;
 
@@ -2810,6 +2986,29 @@ function drawDogScarf(c, key, fr) {
   c.restore();
 }
 
+/* 구름나라의 떠난 아이 — 머리 위에 작은 금빛 천사링만 포근하게 띄운다.
+   반투명·상하 부유 없음: 불투명한 본모습으로 구름 바닥을 또박또박 걷는다. */
+function drawAngelHalo(c, key) {
+  var m = dogMetric(key, SPRITE_FR.stand);
+  if (!m) return;
+  c.save();
+  c.translate(-24, -46);
+  var hx = m.head.x, hy = m.head.y;
+  c.globalAlpha = 0.42;
+  var g = c.createRadialGradient(hx, hy - 3, 0, hx, hy - 3, 9);
+  g.addColorStop(0, 'rgba(255,226,150,0.85)');
+  g.addColorStop(1, 'rgba(255,226,150,0)');
+  c.fillStyle = g;
+  c.beginPath(); c.arc(hx, hy - 3, 9, 0, 6.2832); c.fill();
+  c.globalAlpha = 0.96;
+  c.strokeStyle = '#E3AC46'; c.lineWidth = 1.3;
+  c.beginPath(); c.ellipse(hx, hy - 3.0, 5.0, 1.8, 0, 0, 6.2832); c.stroke();
+  c.strokeStyle = '#FFF0A8'; c.lineWidth = 0.7;
+  c.beginPath(); c.ellipse(hx, hy - 3.5, 4.3, 1.4, 0, 0, 6.2832); c.stroke();
+  c.globalAlpha = 1;
+  c.restore();
+}
+
 /* 유령 강아지의 날개·천사링·별빛.
    스프라이트 원본은 머리가 왼쪽 · 꼬리가 오른쪽이므로 등 뒤는 +x(오른쪽)다.
    어깨에서 꼬리 쪽으로 깃털 4장이 부채꼴로 뻗는다 (코·주둥이 쪽으로는 절대 가지 않는다). */
@@ -2932,6 +3131,7 @@ function drawDog(o) {
   } else {
     if (img) c.drawImage(img, 0, 0, SPRITE_CELL, SPRITE_CELL, -24, -46, SPRITE_CELL, SPRITE_CELL);
     if (o.scarf) drawDogScarf(c, key, fr);
+    if (o.angel) drawAngelHalo(c, key);
   }
   c.imageSmoothingEnabled = prevSmooth;
 
@@ -3236,7 +3436,7 @@ function draw() {
     else if (e.kind === 'board') drawBoardObj();
     else if (e.kind === 'bench') drawBenchAt(e.d);
     else if (e.kind === 'ball') drawBall(e.d);
-    else if (e.kind === 'cpet') { drawDog(e.d); drawCloudPetFX(e.d); }
+    else if (e.kind === 'cpet') { drawDog(e.d); drawCloudPetFX(e.d); }   /* 떠난 아이 — 불투명 본모습 + 작은 천사링 */
     else if (e.kind === 'deco') drawCellDeco(e.d);
     else if (e.kind === 'decofront') drawCellCorners(e.d);
     else if (e.kind === 'spet') { drawDog(e.d); drawPetFX(e.d); }
@@ -3244,9 +3444,9 @@ function draw() {
     else if (e.kind === 'peer') drawPeer(e.d);
     else if (e.kind === 'player') drawGuardian(player);
     else if (e.kind === 'own') {
-      const inCloud = playerZone() === 'cloudland';
-      ownDog.ghost = inCloud;
-      ownDog.scarf = !inCloud;
+      /* 살아있는 내 아이는 어떤 경우에도 유령(천사날개·반투명)이 되지 않는다 */
+      ownDog.ghost = false;
+      ownDog.scarf = true;
       ownDog.fur = 'base';
       drawDog(ownDog);
     }
@@ -3281,13 +3481,29 @@ function draw() {
     if (p.y > R.grave.y + R.grave.h) { p.y = R.grave.y; p.x = R.grave.x + Math.random() * R.grave.w; }
     if (p.x < R.grave.x) p.x = R.grave.x + R.grave.w;
   });
-  /* 반딧불이 */
-  if (pt.fliesA > 0) flies.forEach(function (f) {
-    f.ph += f.sp;
-    const a = (0.22 + 0.42 * Math.sin(f.ph)) * pt.fliesA;
-    ctx.fillStyle = 'rgba(246,210,100,' + a.toFixed(3) + ')';
-    ctx.beginPath(); ctx.arc(f.x + Math.sin(f.ph) * 7, f.y + Math.cos(f.ph) * 5, 1.8, 0, 6.2832); ctx.fill();
-  });
+  /* 반딧불이 — 천천히 떠다니며 은은하게 깜빡인다 (과하게 깜빡이지 않게) */
+  if (pt.fliesA > 0) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    flies.forEach(function (f) {
+      f.ph += f.sp;
+      f.vx += (Math.random() - 0.5) * 0.010;
+      f.vy += (Math.random() - 0.5) * 0.010 - 0.0016;
+      f.vx = clamp(f.vx, -0.34, 0.34); f.vy = clamp(f.vy, -0.28, 0.28);
+      f.x += f.vx; f.y += f.vy;
+      if (f.x < 30) f.x += WORLD.w - 60; else if (f.x > WORLD.w - 30) f.x -= WORLD.w - 60;
+      if (f.y < 30) f.y += WORLD.h - 60; else if (f.y > WORLD.h - 30) f.y -= WORLD.h - 60;
+      const fx = f.x + Math.sin(f.ph) * 6, fy = f.y + Math.cos(f.ph * 0.8) * 4;
+      const pulse = 0.35 + 0.65 * Math.max(0, Math.sin(f.ph * 1.7 + f.o));
+      const a = pulse * pt.fliesA;
+      nightGlow(fx, fy, 15, a * 0.22, f.c, 1);
+      ctx.globalAlpha = Math.min(1, a * 0.95);
+      ctx.fillStyle = 'rgba(' + f.c + ',1)';
+      ctx.beginPath(); ctx.arc(fx, fy, f.s, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = 1;
+    });
+    ctx.restore();
+  }
 
   ctx.restore();
 }
@@ -3361,22 +3577,21 @@ function updatePlayer() {
   /* 내 아이 — 살아있는 아이(아래)와 떠난 아이(구름나라)가 다르게 움직인다 */
   ownDog.sp = ownPetSpecies();
   const zoneNow = playerZone();
-  if (zoneNow === 'cloudland' && ownDog.lastZone !== 'cloudland') {
-    /* 무지개다리를 다 넘어 구름나라에 들어서면, 세운 비석의 아이가 다리 어귀에서 마중한다 */
-    ownDog.x = BRIDGE_EDGE.cloud.x;
-    ownDog.y = BRIDGE_EDGE.cloud.y - 6;
-    ownDog.dir = 1;
-    ownDog.greetWith = { x: player.x, y: player.y };
-    ownDog.greetTx = player.x - player.dir * 26;
-    ownDog.greetTy = player.y + 2;
-    ownDog.greetUntil = Date.now() + 3000;
-    if (hasGraveMemorial()) addHearts(ownDog.x, ownDog.y - 30, 4);
-  }
+  if (zoneNow === 'cloudland' && ownDog.lastZone !== 'cloudland') cloudEnteredAt = Date.now();   /* 떠난 아이가 마중한다 */
   ownDog.lastZone = zoneNow;
   if (ownDog.aggro) { /* ⚽ 공을 쫓는 동안은 공 코드가 위치를 움직인다 */ } else if (!ownDogVisible()) {
-    /* 아래 구역에서 '살아있는 아이'가 꺼져 있으면 보호자는 혼자 산책한다 */
-    ownDog.pose = 'idle';
+    /* 살아있는 아이가 꺼졌거나, 보호자가 구름나라에 올라간 상태 */
     ownDog.walking = false;
+    ownDog.greetWith = null; ownDog.greetUntil = 0;
+    if (zoneNow === 'cloudland') {
+      /* 무지개다리 아래 비석존 어귀에서 앉아 기다린다 — 구름나라로는 넘지 않는다 */
+      const wx = BRIDGE_EDGE.grave.x + (ownDog.x >= BRIDGE_EDGE.grave.x ? 22 : -22);
+      const wy = BRIDGE_EDGE.grave.y + 18;
+      ownDog.x += (wx - ownDog.x) * 0.14;
+      ownDog.y += (wy - ownDog.y) * 0.14;
+      ownDog.pose = 'sit';
+      ownDog.dir = ownDog.x < BRIDGE_EDGE.grave.x ? 1 : -1;
+    } else ownDog.pose = 'idle';
   } else {
   if (player.moving) { ownDog.greetWith = null; ownDog.greetUntil = 0; }
   const greeting = !!(ownDog.greetWith && Date.now() < ownDog.greetUntil);
@@ -3431,6 +3646,22 @@ function updatePlayer() {
     else if (ownDog.pose === 'walk' || ownDog.pose === 'greet' || ownDog.pose === 'sit') ownDog.pose = 'idle';
   }
   }   /* end of !ownDog.aggro */
+  /* 비석곁 천사 영혼과 같은 자리에 겹치지 않게 — 살아있는 아이를 살짝 비켜 세운다 */
+  if (zoneNow === 'grave') {
+    for (let mi = 0; mi < memorials.length; mi++) {
+      const mm = memorials[mi];
+      if (mm.kind !== 'grave') continue;
+      const ss = slot(mm.slotId); if (!ss) continue;
+      const gx = ss.x + ((ss.col % 2 === 0) ? 1 : -1) * 38 * PX;
+      const gy = ss.y - 8 * PX;
+      const ddx2 = ownDog.x - gx, ddy2 = ownDog.y - gy;
+      const dd2 = Math.hypot(ddx2, ddy2);
+      if (dd2 > 0.1 && dd2 < 26) {
+        ownDog.x += (ddx2 / dd2) * (26 - dd2) * 0.55;
+        ownDog.y += (ddy2 / dd2) * (26 - dd2) * 0.55;
+      }
+    }
+  }
   ownDog.cadence = 11;
   ownDog.phase = 0;
 
@@ -3599,7 +3830,7 @@ function buildCloudPets() {
       id: 'cp-' + m.id, mem: m, sp: speciesOf(m.breed) || 'pome', zone: 'cloudland',
       hx: hx, hy: hy, x: hx, y: hy, tx: hx, ty: hy, dir: 1, pose: 'idle',
       act: 'idle', actUntil: 0, phase: Math.random() * 6.28, mine: !!m.mine,
-      fx: 0, fxUntil: 0
+      fx: 0, fxUntil: 0, angel: true, greetUntil: 0    /* 불투명 본모습 + 작은 금빛 천사링 */
     };
     cloudPets.push(ex ? Object.assign(ex, base) : base);
   });
@@ -3629,6 +3860,15 @@ function drawCloudPetFX(p) {
 function updateCloudPets() {
   const inCloud = playerZone() === 'cloudland';
   const now = Date.now();
+  /* 다리를 다 건너 구름나라에 들어서면 — 내 떠난 아이가 어귀에서 반겨준다 */
+  if (inCloud && cloudEnteredAt && now - cloudEnteredAt < 3000) {
+    cloudPets.forEach(function (p) {
+      if (!p.mine || p.greetAt === cloudEnteredAt) return;
+      p.greetAt = cloudEnteredAt;
+      p.greetUntil = now + 2600;
+      addHearts(p.x, p.y - 30, 3);
+    });
+  }
   cloudPets.forEach(function (p) {
     const chasing = balls.some(function (b) { return b.zone === 'cloudland' && b.chase && !b.carrier; });
     if (!inCloud) {
@@ -3646,7 +3886,18 @@ function updateCloudPets() {
     }
     if (chasing || p.carry) return;           /* 공 쟁탈 중에는 따라다니지 않는다 */
     if (p.mine) {
-      /* 내 아이 — 보호자 곁에 딱 붙어 다닌다 */
+      /* 내 아이 — 마중하는 순간엔 보호자 앞으로 달려가 인사하고, 그 뒤론 곁에 붙어 다닌다 */
+      if (now < (p.greetUntil || 0)) {
+        const gx = player.x - player.dir * 24, gy = player.y + 2;
+        const gdx = gx - p.x, gdy = gy - p.y, gd = Math.hypot(gdx, gdy);
+        p.dir = player.x > p.x ? 1 : -1;
+        if (Math.random() < 0.06) addHearts(p.x, p.y - 28, 1);
+        if (gd > 2) { p.x += (gdx / gd) * Math.min(gd, 1.9); p.y += (gdy / gd) * Math.min(gd, 1.9); p.pose = 'walk'; }
+        else p.pose = 'greet';
+        p.state = 'greet';
+        p.fx = 0;
+        return;
+      }
       p.state = 'follow';
       const side = player.dir >= 0 ? -26 : 26;
       const tx = clamp(player.x + side, WALK.cloudland.x + 12, WALK.cloudland.x + WALK.cloudland.w - 12);
@@ -5125,6 +5376,36 @@ function pxBackModal() {
   return null;
 }
 
+/* 화강암 원석 뒤판 — 깎지 않은 부분은 어두운 돌, 깎은 부분(가이드)은 밝은 돌로 보인다 */
+let PX_STONE_BG = null;
+function stoneBackdrop() {
+  if (PX_STONE_BG) return PX_STONE_BG;
+  const w = PX_GRAVE_SIZE.w, h = PX_GRAVE_SIZE.h;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  const m = pxMask('stone', w, h);
+  const at = function (x, y) { return (x < 0 || y < 0 || x >= w || y >= h) ? 0 : m[y * w + x]; };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const v = Math.sin((x + 1) * 12.9898 + (y + 1) * 78.233) * 43758.5453;
+      const r = v - Math.floor(v);
+      let q;
+      if (m[y * w + x]) {
+        q = 74 - (y / h) * 14 + (r - 0.5) * 12;
+        if (!at(x - 1, y) || !at(x + 1, y)) q *= 0.74;
+      } else {
+        q = 30 + (r - 0.5) * 8;
+      }
+      const qq = Math.max(0, Math.min(255, q));
+      g.fillStyle = 'rgb(' + Math.round(qq) + ',' + Math.round(qq * 0.96) + ',' + Math.round(qq * 1.04) + ')';
+      g.fillRect(x, y, 1, 1);
+    }
+  }
+  PX_STONE_BG = c.toDataURL();
+  return PX_STONE_BG;
+}
+
 function pxSetup(w, h) {
   const cv = $('px-canvas');
   cv.width = w; cv.height = h;
@@ -5140,6 +5421,14 @@ function pxSetup(w, h) {
   px.seq++;                 /* 이전에 걸어 둔 이미지 로딩 콜백을 무효로 만든다 */
   px.tool = 'pen';          /* 새로 열면 항상 펜부터 (지우개 상태로 들어가 그림을 지우지 않게) */
   px.mirror = false;
+  cv.classList.toggle('px-stone', px.mode === 'grave');   /* 돌을 깎을 땐 화강암 작업대 */
+  if (px.mode === 'grave') {
+    cv.style.backgroundImage = 'url(' + stoneBackdrop() + ')';
+    cv.style.backgroundSize = '100% 100%';
+    cv.style.backgroundRepeat = 'no-repeat';
+  } else {
+    cv.style.backgroundImage = '';
+  }
   const maxW = Math.min(320, Math.floor(window.innerWidth * 0.80));
   const k = Math.max(2, Math.min(10, Math.floor(Math.min(maxW / w, 330 / h))));
   cv.style.width = (w * k) + 'px';
@@ -5322,11 +5611,15 @@ function pxMask(kind, w, h) {
     for (let x = 0; x < w; x++) {
       let on = false;
       if (kind === 'stone') {
+        /* 기본 비석과 같은 아치형 묘비 실루엣 — 위는 둥글고 아래는 평평 */
         const left = 3, right = w - 4, top = 2, bot = h - 1;
+        const r = (right - left) / 2;
         if (x >= left && x <= right && y >= top && y <= bot) {
-          on = true;
-          const near = Math.min(x - left, right - x) + (y - top);
-          if (y < top + 4 && near < 3) on = false;
+          const dy = y - top;
+          if (dy <= r) {
+            const dx = x - (left + right) / 2;
+            on = (dx * dx + (r - dy) * (r - dy)) <= r * r;
+          } else on = true;
         }
       } else if (kind === 'arch') {
         const r = w / 2 - 2, top = 2, bot = h - 1;
@@ -5367,14 +5660,30 @@ function pxApplyGuide(kind) {
     for (let i = 1; i <= n; i++) if (!at(x + dx * i, y + dy * i)) return true;
     return false;
   };
+  /* 화강암 알갱이용 결정적 난수 — 다시 열어도 같은 결이 나온다 */
+  const grain = function (x, y, s) {
+    const v = Math.sin((x + 1) * 12.9898 + (y + 1) * 78.233 + s * 3.71) * 43758.5453;
+    return v - Math.floor(v);
+  };
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       if (!m[y * w + x]) continue;
       const edge = !at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1);
-      let col = '#aaa5ae';
-      if (edge) col = '#2a1b22';
-      else if (near(x, y, 0, -1, 3) || near(x, y, -1, 0, 3)) col = '#d2ccc4';
-      else if (near(x, y, 0, 1, 3) || near(x, y, 1, 0, 3)) col = '#8b8692';
+      let col;
+      if (kind === 'stone') {
+        /* 실제 화강암처럼: 위·왼쪽은 빛을 받고 아래·오른쪽은 깔리고,
+           잔 알갱이가 박혀 있다 */
+        let q = 201 - (y / h) * 26 - (x / w) * 12;
+        q += (grain(x, y, 1) - 0.5) * 11 + (grain(x >> 1, y >> 1, 5) - 0.5) * 9;
+        if (near(x, y, 0, -1, 2) || near(x, y, -1, 0, 2)) q += 11;
+        if (edge) col = '#4a4144';
+        else col = 'rgb(' + Math.round(q) + ',' + Math.round(q - 4) + ',' + Math.round(q - 9) + ')';
+      } else {
+        col = '#aaa5ae';
+        if (edge) col = '#2a1b22';
+        else if (near(x, y, 0, -1, 3) || near(x, y, -1, 0, 3)) col = '#d2ccc4';
+        else if (near(x, y, 0, 1, 3) || near(x, y, 1, 0, 3)) col = '#8b8692';
+      }
       g.fillStyle = col;
       g.fillRect(x, y, 1, 1);
     }
