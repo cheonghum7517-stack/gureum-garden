@@ -327,6 +327,11 @@ insert into public.posts (id, user_id, author_nick, title, body, photo_url, like
 콩이 자리 옆에 앉아서 한참 듣다 왔어요. 울지는 않았어요. 그냥 같이 있는 기분이었어요.', null, 72, '콩이', 'corgi', '2026-12-09T22:15:00+09:00'::timestamptz)
 on conflict (id) do nothing;
 
+-- 다시 실행해도 예시 한마디가 쌓이지 않게 (author_id가 NULL인 예시 댓글만 정리)
+delete from public.comments
+ where author_id is null
+   and (memorial_id like 'seed-%' or post_id in ('p1', 'p2', 'p3', 'p4', 'p5'));
+
 insert into public.comments (memorial_id, post_id, author_nick, body, created_at) values
   ('seed-haneul', null, '지나가던 보호자', '약 먹이던 손 기억나요. 하늘이는 이제 아프지 않아요.', '2026-12-11T21:12:00+09:00'::timestamptz),
   ('seed-haneul', null, '초롱맘', '하늘아, 구름 위에서 신나게 뛰어.', '2026-12-12T09:40:00+09:00'::timestamptz),
