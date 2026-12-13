@@ -1724,6 +1724,8 @@ function photoImg(m) {
 
 /* ───────── 9. 월드 그리기 ───────── */
 let tick = 0;
+let _lastLoopNow = 0;
+let _phaseTick = 0;
 function dot(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
 
 /* ───────── 9-0. 시간대 테마 — 서울 실제 일출·일몰 추적 ───────── */
@@ -2255,8 +2257,8 @@ function drawDog(o) {
   var sz = o.big ? 1.12 : 1.02;
   var walking = pose === 'walk';
 
-  /* 걷기 2프레임 교대 + 1px 바운스 — cadence 로 템포 조절(기본 9틱 ≈ 초당 3.3발) */
-  var step = Math.floor((tick + ph * 14) / (o.cadence || 9)) % 2;
+  /* 걷기 2프레임 교대 + 1px 바운스 — 120Hz에서도 60fps 시간 보정으로 잔잔한 산책 템포 */
+  var step = Math.floor((tick + ph * 14) / (o.cadence || 16)) % 2;
   var fr = SPRITE_FR.stand;
   if (walking) fr = step ? SPRITE_FR.walkB : SPRITE_FR.walkA;
   else if (pose === 'sit') fr = SPRITE_FR.sit;
@@ -2441,8 +2443,8 @@ function guardCanvas() {
 function drawGuardian(p) {
   var sheet = guardCanvas();
   var moving = p.moving;
-  /* 걷기: 11틱마다 두 프레임 교대 (초당 약 2.7걸음) */
-  var step = Math.floor(tick / 11) % 2;
+  /* 걷기: 18틱마다 두 프레임 교대 (잔잔한 산책 보폭) */
+  var step = Math.floor(tick / 18) % 2;
   var fr = moving ? (step ? 2 : 1) : 0;
   var breathe = (!moving && Math.sin(tick * 0.045) > 0.55) ? -1 : 0;
   var bob = moving ? (step ? -1 : 0) : breathe;
@@ -2864,11 +2866,14 @@ function updateRegion() {
   }
 }
 
-function loop() {
+function loop(now) {
   requestAnimationFrame(loop);   /* 먼저 예약 — 한 프레임 예외가 생겨도 루프가 멈추지 않는다 */
   try {
-    tick++;
-    if (tick % 90 === 0) resolvePhase();
+    const dt = (now && _lastLoopNow) ? Math.min(2.5, Math.max(0.2, (now - _lastLoopNow) / 16.6667)) : 1;
+    if (now) _lastLoopNow = now;
+    tick += dt * 0.65;
+    _phaseTick++;
+    if (_phaseTick % 90 === 0) resolvePhase();
     if (!anyModalOpen()) {   /* 모달이 열려 있으면 배경 게임은 쉰다 (발열·배터리) */
       updatePlayer();
       updateCamera();
