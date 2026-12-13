@@ -1049,7 +1049,7 @@ const APP_CONFIG = {
   SUPABASE_URL: '',
   SUPABASE_ANON_KEY: '',
   ADFIT_UNIT: '',                                  /* 카카오 애드핏 광고 단위 ID (없으면 초대 문구 유지) */
-  CONTACT_EMAIL: 'cheonghum7517@gmail.com',        /* 이용약관·개인정보·문의에 표시되는 연락처 */
+  CONTACT_EMAIL: 'https://ig.me/m/gureum.taekbae', /* 이용약관·개인정보·문의에 표시되는 연락처 (인스타 DM) */
   SITE_URL: 'https://gureum-garden.pages.dev'      /* 배포 후 실제 주소로 바꾸세요 */
 };
 
@@ -4902,7 +4902,10 @@ const Booth = (function () {
 
 /* ───────── B. 이용약관 · 개인정보처리방침 · 문의 ───────── */
 const Docs = (function () {
-  const MAIL = String(APP_CONFIG.CONTACT_EMAIL || '').trim();
+  const CONTACT = String(APP_CONFIG.CONTACT_EMAIL || 'https://ig.me/m/gureum.taekbae').trim();
+  const CONTACT_HTML = CONTACT.indexOf('@') > -1
+    ? '<a href="mailto:' + CONTACT + '">' + CONTACT + '</a>'
+    : '<a href="' + CONTACT + '" target="_blank" rel="noopener">인스타그램 @gureum.taekbae DM</a>';
   const SINCE = '2026년 12월 13일';
   const docs = {
     terms: {
@@ -4932,7 +4935,7 @@ const Docs = (function () {
         '<li>많이 힘든 날에는 자살예방상담전화 <b>109</b>, 정신건강상담전화 <b>1577-0199</b>에 연락해 주세요. 혼자 견디지 않아도 됩니다.</li>' +
         '<li>천재지변·통신 장애 등 정원이 통제할 수 없는 사유로 생긴 불편에 대해서는 책임을 지지 않습니다.</li></ul>' +
         '<h4>7. 준거법과 문의</h4>' +
-        '<p>이 약관은 대한민국 법령에 따릅니다. 문의: <a href="mailto:' + MAIL + '">' + MAIL + '</a></p>'
+        '<p>이 약관은 대한민국 법령에 따릅니다. 문의: ' + CONTACT_HTML + '</p>'
     },
     privacy: {
       title: '🔒 개인정보처리방침',
@@ -4968,14 +4971,14 @@ const Docs = (function () {
         '<h4>8. 안전하게 보관하기 위한 노력</h4>' +
         '<p>전송 구간 암호화(HTTPS)를 사용하고, 클라우드 데이터베이스에는 행 수준 보안(RLS)을 적용해 작성자만 자기 글을 고칠 수 있게 합니다. 다만 인터넷 서비스 특성상 절대적인 안전을 보장할 수는 없습니다.</p>' +
         '<h4>9. 방침의 변경과 문의</h4>' +
-        '<p>방침이 바뀌면 시행 7일 전에 화면으로 알립니다. 개인정보 관련 문의·삭제 요청: <a href="mailto:' + MAIL + '">' + MAIL + '</a></p>'
+        '<p>방침이 바뀌면 시행 7일 전에 화면으로 알립니다. 개인정보 관련 문의·삭제 요청: ' + CONTACT_HTML + '</p>'
     },
     contact: {
       title: '✉️ 문의',
       sub: '정원에 대해 궁금한 점, 삭제 요청, 제휴 문의를 받습니다.',
       body:
-        '<p>이메일: <b><a href="mailto:' + MAIL + '?subject=' + encodeURIComponent('[구름별 정원] 문의') + '">' + MAIL + '</a></b></p>' +
-        '<p>답변은 보통 <b>영업일 기준 1~2일</b> 안에 드립니다. 주말·공휴일에 보내 주신 메일은 다음 영업일에 확인해요.</p>' +
+        '<p>문의처: <b>' + CONTACT_HTML + '</b></p>' +
+        '<p>답변은 보통 <b>영업일 기준 1~2일</b> 안에 드립니다. 주말·공휴일에 보내 주신 메시지는 다음 영업일에 확인해요.</p>' +
         '<h4>이렇게 보내 주시면 빨라요</h4>' +
         '<ul><li>사연·한마디 삭제 요청: 아이 이름과 자리 위치(구름 정원/꽃잔디 쉼터), 로그인에 쓴 카카오·Google 계정</li>' +
         '<li>오류 신고: 쓰신 기기(아이폰·갤럭시·PC), 브라우저 이름, 문제가 생긴 화면</li>' +
