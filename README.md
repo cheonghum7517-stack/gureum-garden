@@ -25,7 +25,7 @@ icons/                파비콘·홈 화면 아이콘 (32/180/192/512)
 og-cover.png          공유 미리보기 1200×630
 bgm.mp3               배경 음악
 map-assets/           정원 배경(bg_day/bg_night 1080×2900)·오브젝트 도트 아트 35점
-tools/                배경 생성기(make_map_art.py)·검증 스크립트
+tools/                배경 생성기(build_map_v5.py = 현행, build_map_v4.py = 이전)·검증 스크립트(verify_v6.py)
 sprites/              반려동물 12종·보호자 스프라이트 16점
 _headers              Cloudflare Pages 보안·캐시 헤더
 ```
