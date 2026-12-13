@@ -972,8 +972,6 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
         <div class="me-guard-right">
           <div class="swlabel">품종 12종</div>
           <div class="dogrow" id="dog-breed"></div>
-          <div class="swlabel">털색</div>
-          <div class="swrow" id="dog-fur"></div>
           <div class="swlabel">목 스카프</div>
           <div class="swrow" id="dog-scarf"></div>
         </div>
@@ -3249,7 +3247,7 @@ function draw() {
       const inCloud = playerZone() === 'cloudland';
       ownDog.ghost = inCloud;
       ownDog.scarf = !inCloud;
-      ownDog.fur = settings.dogFur || 'base';
+      ownDog.fur = 'base';
       drawDog(ownDog);
     }
   });
@@ -5868,17 +5866,6 @@ function paintDogUI() {
       bh.appendChild(b);
     });
   }
-  const fh = $('dog-fur');
-  if (fh) {
-    fh.innerHTML = '';
-    Object.keys(FUR_SWATCH).forEach(function (k) {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'sw' + (settings.dogFur === k ? ' on' : '');
-      b.style.background = FUR_SWATCH[k]; b.title = k;
-      b.addEventListener('click', function () { settings.dogFur = k; saveSet(); paintDogUI(); paintDogCard(); });
-      fh.appendChild(b);
-    });
-  }
   const sh = $('dog-scarf');
   if (sh) {
     sh.innerHTML = '';
@@ -5899,7 +5886,7 @@ function paintDogCard() {
   g.clearRect(0, 0, cv.width, cv.height);
   g.fillStyle = '#243044'; g.fillRect(0, 0, cv.width, cv.height);
   const key = ownPetSpecies();
-  const fr = dogFurFrame(key, SPRITE_FR.stand, settings.dogFur || 'base');
+  const fr = dogSourceFrame(key, SPRITE_FR.stand);
   if (!fr) return;
   g.imageSmoothingEnabled = false;
   g.setTransform(2, 0, 0, 2, 0, 0);
