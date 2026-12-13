@@ -1,0 +1,114 @@
+# 구름별 정원 (gureum-garden)
+
+떠난 반려동물과 곁에 있는 아이를 위한 **온라인 추모 정원**의 정적 웹 출시본입니다.
+미니앱(`work/gureum-cheondo/`)과는 별도의 폴더이며, 이 폴더만 배포하면 됩니다.
+
+- 화면: 도트 정원(구름 정원 · 무지개다리 · 꽃잔디 쉼터), 비석·쉼터, 꾸미기(스티커/도트 직접 그리기)
+- 사연: 편지·폴라로이드·촛불/꽃/케이크/개껌 선물·따뜻한 한마디
+- 공중전화 부스: **실제 마이크 녹음 → 미리듣기 → 편지함 저장**(브라우저에만 저장)
+- 게시판: 꼬순내 자랑 글·좋아요·댓글
+- 계정: 카카오 / Google OAuth (Supabase 설정 시) · 미설정 시 체험(로컬) 로그인
+- 실시간: 같은 방(최대 10명) 보호자·아이가 정원을 함께 걷습니다
+- 수익: 상단 320×50 카카오 애드핏 슬롯 + 이용약관·개인정보처리방침·문의
+
+## 파일 구조
+
+```
+index.html            앱 전체(HTML/CSS/JS 단일 파일)
+supabase-schema.sql   테이블·RLS·함수·예시 사연 INSERT
+manifest.json         PWA 매니페스트
+icons/                파비콘·홈 화면 아이콘 (32/180/192/512)
+og-cover.png          공유 미리보기 1200×630
+bgm.mp3               배경 음악
+map-assets/           정원 배경·오브젝트 도트 아트 35점
+sprites/              반려동물 12종·보호자 스프라이트 16점
+_headers              Cloudflare Pages 보안·캐시 헤더
+```
+
+## 1. 로컬에서 보기
+
+마이크 녹음은 `https` 또는 `localhost`에서만 동작합니다(파일 직접 열기 `file://`는 브라우저에 따라 차단).
+
+```bash
+cd work/gureum-garden-web
+python3 -m http.server 8766
+# 브라우저에서 http://localhost:8766 접속
+```
+
+## 2. 설정 (index.html 상단 `APP_CONFIG`)
+
+```js
+const APP_CONFIG = {
+  SUPABASE_URL: '',        // 예: https://abcdwxyz.supabase.co
+  SUPABASE_ANON_KEY: '',   // Supabase > Settings > API > anon public
+  ADFIT_UNIT: '',          // 카카오 애드핏 광고 단위 ID (DAN-...)
+  CONTACT_EMAIL: 'cheonghum7517@gmail.com',
+  SITE_URL: 'https://gureum-garden.pages.dev'
+};
+```
+
+- 값이 **비어 있으면 자동으로 이 기기 저장(localStorage) 모드**로 동작합니다. 화면은 그대로이고, 로그인 버튼은 체험용으로 즉시 로그인됩니다.
+- SDK·네트워크가 없거나 Supabase가 응답하지 않아도 앱은 로컬 모드로 계속 동작합니다(오류 토스트 1회).
+
+### Supabase 연결 순서
+
+1. https://supabase.com 에서 무료 프로젝트 생성 (리전: Northeast Asia(Seoul) 권장)
+2. **SQL Editor** 에 `supabase-schema.sql` 전체를 붙여 실행
+3. **Authentication > Providers** 에서 Kakao / Google 사용 설정
+   - Kakao: Developers 앱의 REST API 키·Client Secret, Redirect URI `https://<supabase-ref>.supabase.co/auth/v1/callback`
+   - Google: OAuth 클라이언트 ID/Secret, 같은 Redirect URI
+4. **Authentication > URL Configuration**
+   - Site URL: `https://gureum-garden.pages.dev`
+   - Redirect URLs: `https://gureum-garden.pages.dev/**`, 로컬 테스트용 `http://localhost:8766/**`
+5. `APP_CONFIG.SUPABASE_URL` / `SUPABASE_ANON_KEY` 입력 후 다시 배포
+
+## 3. Cloudflare Pages 배포
+
+1. Cloudflare Dashboard > Workers & Pages > Create > Pages > **Connect to Git**
+2. 저장소 `cheonghum7517-stack/gureum-garden` 선택
+3. Build command: **없음(비워 두기)** / Build output directory: **`/`** (저장소 루트가 정적 루트)
+4. 배포 후 주소가 `https://gureum-garden.pages.dev` 가 아니면
+   - `index.html` 의 `og:image`·`og:url`·`twitter:image`, `APP_CONFIG.SITE_URL` 을 실제 주소로 교체
+   - Supabase Authentication 의 Site URL / Redirect URLs 도 같은 주소로 수정
+
+## 4. 광고 (카카오 애드핏)
+
+1. https://adfit.kakao.com 에서 매체 등록(사이트 URL) 후 **320×50 배너 단위** 생성
+2. `APP_CONFIG.ADFIT_UNIT` 에 `DAN-...` ID 입력
+3. 그러면 `#adfit-ins`(`<ins class="kakao_ad_area">`)가 보이고 `ba.min.js`가 자동 로드됩니다.
+   단위 ID가 없으면 초대 문구가 그대로 보입니다(빈 광고 영역 없음).
+
+애드센스로 갈 경우 같은 자리의 `<ins class="kakao_ad_area">` 를
+`<ins class="adsbygoogle" style="display:inline-block;width:320px;height:50px" data-ad-client="ca-pub-..." data-ad-slot="...">`
+로 바꾸고 `adsbygoogle.js` 를 넣으면 됩니다.
+
+## 5. 예시 사연 바꾸기
+
+- 앱 안의 `SEED_MEMORIALS` / `SEED_POSTS` (index.html) 와 `supabase-schema.sql` 8번 블록이 같은 내용입니다.
+- 구름택배 릴스의 실제 주제(아픈 약 · 비가 오는 구름 너머 · 다시 태어나도 엄마에게로 · 공중전화 · 첫눈 · 빈 현관 · 임종 못 지킨 한)를 모티브로 쓴 **가상의 사연**이며, 실존 인물·연락처는 들어 있지 않습니다.
+- 예시를 없애려면 두 곳을 비우면 됩니다. 클라우드에 없는 예시는 화면에서 자동으로 채워집니다(정원이 비지 않게).
+
+## 6. 데이터·개인정보 원칙
+
+- **목소리 녹음은 어느 모드에서도 서버로 전송되지 않습니다.** `localStorage`(최대 5통)에만 저장됩니다.
+- 클라우드 모드의 사연·사진·한마디·자랑 글은 Supabase에 저장되어 다른 보호자에게 보입니다. 사진은 MVP에서 data URL(≤320KB)로 `photo_url`에 저장합니다.
+- RLS: 읽기는 공개, 쓰기는 작성자 본인만. 예시 사연(`user_id = null`)은 수정 불가.
+- 선물·좋아요는 `security definer` 함수(`send_gift`, `like_post`)로만 기록해 카운터 조작을 막습니다.
+- 이용약관 / 개인정보처리방침 / 문의는 하단 푸터에서 열립니다. 문의 이메일은 `APP_CONFIG.CONTACT_EMAIL` 한 곳에서 바꿀 수 있습니다.
+
+## 7. 알려진 한계 (다음 단계 후보)
+
+- PWA 설치를 브라우저가 적극 권장하려면 서비스 워커(오프라인 캐시)가 필요합니다. 지금은 매니페스트만 있어 “홈 화면에 추가”가 됩니다.
+- 사진을 Supabase Storage로 옮기면 DB 용량·전송량을 줄일 수 있습니다.
+- 신고·차단, 사연 검색, 방 초대 링크 UI는 아직 없습니다(`?room=2`로 같은 방 입장은 가능).
+- OG 이미지 주소는 `https://gureum-garden.pages.dev/og-cover.png` 를 전제로 넣어 두었습니다.
+
+## 8. 이번 출시본에서 검증한 것 (2026-12-13, Chromium 390×844)
+
+- 콘솔 오류 0건, `window.__G` QA 훅 제거 확인
+- 예시 사연 10개(구름 7 · 꽃잔디 3)와 자랑 글 5개 로드·저장
+- 공중전화: 마이크 권한 허용 시 녹음→정지→미리듣기→저장, 권한 거부 시 안내+파일 업로드 폴백
+- 이용약관·개인정보처리방침·문의 모달, 하단 푸터 링크
+- 사연 상세·로그인 게이트·선물·게시판·자리 만들기·꾸미기
+- 캔버스 렌더(픽셀 변화), 광고 슬롯 320×50, manifest·아이콘·OG 응답
+- Supabase 설정 시 동작은 모의 클라이언트로 확인(방 배정·데이터 매핑·폴백). 실제 프로젝트 연결은 위 2번 단계 후 확인 필요.
