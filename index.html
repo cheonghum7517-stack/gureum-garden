@@ -13,9 +13,9 @@
 <meta name="apple-mobile-web-app-title" content="구름별 정원">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261213-3">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261213-3">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=20261213-3">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261213-7">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261213-7">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=20261213-7">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2161576972498421" crossorigin="anonymous"></script>
 
 <!-- ── 공유 미리보기 (배포 후 도메인이 바뀌면 아래 URL만 실제 주소로 바꾸면 됩니다) ── -->
@@ -600,6 +600,15 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
 }
 .cloud-note b { color: #c9d6e6; }
 .cloud-note.on { border-color: rgba(127,216,192,0.32); color: #9fd8c8; }
+
+/* iOS Safari·인앱 브라우저는 16px 미만 입력칸에 포커스하면 화면을 확대한다 — 모바일 입력칸만 16px */
+@media (max-width: 760px), (pointer: coarse) {
+  .fg input, .fg textarea, .fg select,
+  .pc-write input, #gb-input, #me-nick, .write-box textarea, .write-box input {
+    font-size: 16px;
+  }
+  #post-text { font-size: 16px !important; }
+}
 </style>
 </head>
 <body>
@@ -696,10 +705,10 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
       <div class="c">개껌<b id="c-bone">0</b></div>
     </div>
     <div class="gift-row" id="gift-row">
-      <button class="gift-btn" type="button" data-gift="flower"><img class="doticon" src="map-assets/gift_flower.png?v=20261213-3" alt="">꽃<span class="p">간식 1</span></button>
-      <button class="gift-btn" type="button" data-gift="bone"><img class="doticon" src="map-assets/gift_bone.png?v=20261213-3" alt="">개껌<span class="p">간식 1</span></button>
-      <button class="gift-btn" type="button" data-gift="candle"><img class="doticon" src="map-assets/gift_candle.png?v=20261213-3" alt="">촛불<span class="p">간식 1</span></button>
-      <button class="gift-btn" type="button" data-gift="cake"><img class="doticon" src="map-assets/gift_cake.png?v=20261213-3" alt="">케이크<span class="p">간식 1</span></button>
+      <button class="gift-btn" type="button" data-gift="flower"><img class="doticon" src="map-assets/gift_flower.png?v=20261213-7" alt="">꽃<span class="p">간식 1</span></button>
+      <button class="gift-btn" type="button" data-gift="bone"><img class="doticon" src="map-assets/gift_bone.png?v=20261213-7" alt="">개껌<span class="p">간식 1</span></button>
+      <button class="gift-btn" type="button" data-gift="candle"><img class="doticon" src="map-assets/gift_candle.png?v=20261213-7" alt="">촛불<span class="p">간식 1</span></button>
+      <button class="gift-btn" type="button" data-gift="cake"><img class="doticon" src="map-assets/gift_cake.png?v=20261213-7" alt="">케이크<span class="p">간식 1</span></button>
     </div>
     <div class="gift-note" id="gift-note">선물은 24시간 동안 아이 곁에 머물다 사라지고, 마음은 오래 남아요</div>
     <div class="sub-head"><h4>따뜻한 한마디</h4><span>댓글 50자 · 나쁜 말은 자동으로 걸러져요</span></div>
@@ -981,6 +990,8 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
     </div>
     <button class="deco-link" type="button" id="me-mine" style="display:none;">🪦 내 아이 자리로 걸어가기</button>
     <button class="deco-link" type="button" id="me-logout" style="display:none;">로그아웃</button>
+    <button class="deco-link" type="button" id="me-reset" style="display:block;margin-top:2px;color:#e7a1a9;border-color:rgba(231,161,169,0.35);">🧹 이 기기에 저장된 테스트 데이터 지우기</button>
+    <div class="help" style="margin-top:6px;">내가 만든 자리·게시글·목소리를 지우고 예시 사연 3+3으로 되돌려요. 보호자·강아지 꾸미기는 그대로 남습니다.</div>
   </div>
 </div>
 
@@ -1116,7 +1127,7 @@ const APP_CONFIG = {
 /* ───────── 0. 상수 ───────── */
 const PX = 1.25;                     // ★ 원본 도트 픽셀을 1.25배로 키운 배율
 /* 에셋 캐시 버스팅 — 배포 때마다 이 값을 올리면 옛 브라우저 캐시를 건너뛴다 */
-const ASSET_VER = '20261213-6';
+const ASSET_VER = '20261213-7';
 function AV(u) { return u + (u.indexOf('?') > -1 ? '&' : '?') + 'v=' + ASSET_VER; }
 const TOP = 120;                     // 상단 HUD 아래로 정원이 시작되도록 두는 하늘 여백
 const MAPART = { w: 1080, h: 2900 };  // 배경 도트 원본 크기 (map-assets/bg_day.png) — 비석존 확장판
@@ -1402,9 +1413,9 @@ function load(key, fallback) {
 }
 function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } }
 
-/* ───────── 2. 예시 사연 (실제 보호자 정보가 아닌 분위기용 예시) ───────── */
-/* ───────── 2. 예시 사연 — 구름택배 릴스에서 온 테스트 묘비 3기 + 쉼터 아이 3마리 ─────────
-   나머지 자리는 모두 '빈자리'로 비워 둡니다. (명당 자리 = 가운데·앞줄은 전부 비움) */
+/* ───────── 2. 예시 사연 — 구름택배 릴스에서 온 예시 사연 3기 + 곁에 있는 아이 3마리 ─────────
+   비석은 모서리 3칸(g0·g5·g42)에만 두고, 가운데·앞줄 명당은 모두 '빈자리'로 비워 둡니다.
+   쉼터도 가장자리 3칸(s0·s3·s8)만 채웁니다. 실존 인물·연락처는 들어 있지 않습니다. */
 const SEED_MEMORIALS = [
   {
     id: 'seed-haneul', slotId: 'g0', zone: 'cloud', kind: 'grave', tier: 'stone',
@@ -1452,7 +1463,7 @@ const SEED_MEMORIALS = [
   },
   {
     id: 'seed-mungchi', slotId: 's8', zone: 'meadow', kind: 'shelter', tier: 'tent',
-    name: '뭉치', breed: '비글', guardian: '뭉치아빠', dates: '함께한 2년', birthday: '01-23',
+    name: '뭉치', breed: '비글', guardian: '뭉치아빠', dates: '함께한 지 2년', birthday: '01-23',
     letter: '뭉치야, 텐트 안에서 자는 걸 제일 좋아했지.\n오늘은 간식 찾는다고 이불을 다 파헤쳐 놨어. 네가 하던 짓 그대로 해 봤어.\n그러다 문득 웃음이 났어. 이 집엔 아직 네 냄새가 남아 있더라.',
     candles: 0, flowers: 22, cakes: 2, bones: 17, cheers: 61,
     messages: []
@@ -1462,10 +1473,10 @@ const SEED_MEMORIALS = [
 const SEED_POSTS = [
   {
     id: 'p1', name: '하늘엄마', petName: '하늘', species: 'pome', likes: 63, liked: false,
-    text: '하늘 약 봉투를 오늘 처음 버렸어. 반쯤 남은 걸 보면서도 한참을 들여다봤어.\n약 먹이던 손을 뿌리치던 게 미안해서, 마지막 날 스스로 코를 대 준 게 자꾸 떠올라.\n이제는 아프지 않은 곳에 있으니까, 약은 필요 없다고 생각하기로 했어.',
+    text: '하늘이랑 매일 걷던 골목 끝에 작은 카페가 생겼어.\n오늘 처음으로 그 앞을 혼자 지나갔는데, 생각보다 아무 일도 안 일어나더라.\n돌아오는 길에 하늘이 간식 하나 사 왔어. 아직 책상 위에 그대로 있어.',
     comments: [
-      { n: '초롱맘', t: '그 마음 알아요. 저도 아직 약통을 못 버렸어요.', at: '2026-12-11T21:02:00+09:00' },
-      { n: '솜이누나', t: '하늘이는 이제 마음껏 뛰고 있을 거예요.', at: '2026-12-12T09:14:00+09:00' }
+      { n: '지나가던 보호자', t: '골목 끝 카페, 저도 혼자 지나가기가 제일 어렵더라고요.', at: '2026-12-12T09:14:00+09:00' },
+      { n: '초롱맘', t: '한 걸음 내딛는 게 제일 큰일이죠. 잘하셨어요.', at: '2026-12-12T10:02:00+09:00' }
     ],
     at: '2026-12-11T20:40:00+09:00'
   },
@@ -1476,23 +1487,23 @@ const SEED_POSTS = [
     at: '2026-12-11T11:20:00+09:00'
   },
   {
-    id: 'p3', name: '이바비언니', petName: '이바비', species: 'bichon', likes: 55, liked: false,
-    text: '올해 첫눈. 이바비 자리에 작은 눈강아지 하나 만들어 놨어.\n코만 빼꼼 내밀던 그 모습 그대로. 만들다가 웃다가 울었어.',
-    comments: [],
+    id: 'p3', name: '뭉치아빠', petName: '뭉치', species: 'beagle', likes: 55, liked: false,
+    text: '뭉치랑 늘 돌던 산책길을 오늘은 혼자 걸었어.\n다른 강아지가 인사하려고 다가오는데, 뭉치가 없으니까 인사를 건넬 사람도 없더라.\n그래도 한 바퀴는 다 돌고 왔어. 내일도 걸어 볼게.',
+    comments: [{ n: '옆집 보호자', t: '저도 산책길에서 자꾸 발이 멈추더라고요.', at: '2026-12-12T08:31:00+09:00' }],
     at: '2026-12-12T07:05:00+09:00'
   },
   {
     id: 'p4', name: '초롱맘', petName: '초롱이', species: 'shih', likes: 38, liked: false,
-    text: '정원 공중전화 부스에서 처음으로 목소리를 남겼어요.\n수화기를 들고 "초롱아" 하고 부르는데, 목소리가 생각보다 많이 떨리더라고요.\n그래도 남기고 나니 마음이 조금 가벼워졌어요.',
-    comments: [{ n: '몽이보호자', t: '저도 용기 내서 남겨 볼게요.', at: '2026-12-10T22:08:00+09:00' }],
+    text: '초롱이 사진을 정리하다가 3년 전 영상이 나왔어요.\n제 목소리로 "초롱아" 하고 부르는 소리에, 영상 속 초롱이가 고개를 딱 돌리더라고요.\n영상인 걸 알면서도 대답할 뻔했어요. 그 영상은 지우지 않고 바탕화면에 뒀어요.',
+    comments: [{ n: '솜이누나', t: '영상 속 목소리, 저도 못 지우고 있어요.', at: '2026-12-10T22:08:00+09:00' }],
     at: '2026-12-10T21:30:00+09:00'
   },
   {
     id: 'p5', name: '콩이아빠', petName: '콩이', species: 'corgi', likes: 72, liked: false,
-    text: '어제 꿈에 콩이가 나왔어. 다음 생엔 우리 집 현관으로 온다고 했어.\n꿈에서 깨고 나서 한참 웃었어요. 그 말 하나로 오늘 하루가 달라졌어요.',
+    text: '콩이랑 마지막으로 갔던 바닷가에 어제 다녀왔어요.\n모래는 여전히 발목까지 들어오고, 파도 소리도 그대로였어요.\n콩이 자리 옆에 앉아서 한참 듣다 왔어요. 울지는 않았어요. 그냥 같이 있는 기분이었어요.',
     comments: [
-      { n: '둥이누나', t: '현관 3초, 저도 그 말 기다리고 있어요.', at: '2026-12-09T23:41:00+09:00' },
-      { n: '솜이누나', t: '꿈에서라도 만나면 참 좋죠.', at: '2026-12-10T08:12:00+09:00' }
+      { n: '둥이누나', t: '바닷가, 저도 같이 가고 싶어요.', at: '2026-12-09T23:41:00+09:00' },
+      { n: '솜이누나', t: '울지 않고 돌아오신 것만으로 충분해요.', at: '2026-12-10T08:12:00+09:00' }
     ],
     at: '2026-12-09T22:15:00+09:00'
   }
@@ -1502,27 +1513,48 @@ const SEED_POSTS = [
 loadCorrupt = false;
 let memorials = load(KEY.mem, null);
 if (!Array.isArray(memorials)) {
-  memorials = SEED_MEMORIALS.map(function (m) {
-    return Object.assign({ gifts: [], photo: null, frame: 'cream', stickers: [], mine: false, at: 0 }, m);
-  });
+  memorials = freshSeeds();
   if (!loadCorrupt) save(KEY.mem, memorials);   /* 저장값이 깨졌으면 시드로 덮어쓰지 않는다 */
 }
 /* 예전/손상 저장값 정규화 — 필드가 빠진 항목 하나로 스크립트가 멈추지 않게 */
 memorials = memorials.filter(function (m) {
   return m && typeof m === 'object' && m.id != null && m.slotId != null;
 });
-/* 예전 3단 맵 시절의 테스트 묘비만 있던 저장값은 새 4단 시드로 갈아 끼운다.
-   내가 만든 자리(mine)가 하나라도 있으면 손대지 않는다. */
-const SEED_VER = 3;
+/* 데이터 정리 (SEED_VER 4) — 로그인·실시간 방을 붙이기 전 한 번만:
+   이 브라우저에 남아 있는 내가 만든 자리(mine)·테스트 사연·테스트 목소리를 지우고
+   공식 예시 사연(비석 3 + 쉼터 3)만 남긴다. 보호자·강아지 커마(settings)와 닉네임은 그대로 둔다.
+   PURGE_VER 는 '딱 한 번' 지우는 표식이라, 앞으로 SEED_VER 를 올려도 사용자 기록은 지우지 않는다. */
+const SEED_VER = 4;
+const PURGE_VER = 4;
+const LEGACY_VOICE_KEY = 'gureum.garden.v1.voices';
+let purgeLocal = false;
 const seedSet = load(KEY.set, {}) || {};
-const onlySeeds = memorials.length > 0 && memorials.every(function (m) { return !m.mine && String(m.id).indexOf('seed-') === 0; });
-if (onlySeeds && seedSet.seedVer !== SEED_VER) {
-  memorials = SEED_MEMORIALS.map(function (m) {
-    return Object.assign({ gifts: [], photo: null, frame: 'cream', stickers: [], mine: false, at: 0 }, m);
+if ((seedSet.purgeVer || 0) !== PURGE_VER) {
+  memorials = freshSeeds();
+  purgeLocal = true;
+  seedSet.seedVer = SEED_VER;
+  seedSet.purgeVer = PURGE_VER;
+  save(KEY.mem, memorials);
+  save(KEY.set, seedSet);
+  [LEGACY_VOICE_KEY, KEY.mem + '.corrupt', KEY.posts + '.corrupt'].forEach(function (k) {
+    try { localStorage.removeItem(k); } catch (e) {}
   });
+  try { localStorage.removeItem(KEY.posts); } catch (e) {}
+} else if (seedSet.seedVer !== SEED_VER) {
+  /* 이후 시드가 바뀌면 예시 사연만 갈아 끼우고, 내가 만든 자리는 그대로 남긴다 */
+  const keep = memorials.filter(function (m) {
+    return m && (m.mine || String(m.id).indexOf('seed-') !== 0);
+  });
+  memorials = freshSeeds().concat(keep);
   seedSet.seedVer = SEED_VER;
   save(KEY.mem, memorials);
   save(KEY.set, seedSet);
+}
+function freshSeeds() {
+  return SEED_MEMORIALS.map(function (m) {
+    var copy = JSON.parse(JSON.stringify(m));
+    return Object.assign({ gifts: [], photo: null, frame: 'cream', stickers: [], mine: false, at: 0 }, copy);
+  });
 }
 memorials = memorials.map(function (m) {
   const o = Object.assign({ gifts: [], photo: null, frame: 'cream', stickers: [], mine: false, at: 0, messages: [], deco: null }, m);
@@ -1533,9 +1565,9 @@ memorials = memorials.map(function (m) {
 });
 loadCorrupt = false;
 let posts = load(KEY.posts, null);
-if (!Array.isArray(posts)) {
-  posts = SEED_POSTS.slice();
-  if (!loadCorrupt) save(KEY.posts, posts);
+if (purgeLocal || !Array.isArray(posts)) {
+  posts = SEED_POSTS.map(function (p) { return JSON.parse(JSON.stringify(p)); });
+  save(KEY.posts, posts);
 }
 posts = posts.filter(function (p) { return p && typeof p === 'object' && p.id != null; }).map(function (p) {
   if (!Array.isArray(p.comments)) p.comments = [];
@@ -1582,8 +1614,27 @@ function storageFail() {
   _storageFailAt = now;
   toast('저장 공간이 부족해 저장하지 못했어요.\n사진을 줄이거나 지운 뒤 다시 시도해 주세요.', 5000);
 }
-function saveMem() { const ok = save(KEY.mem, memorials); if (!ok) storageFail(); return ok; }
-function savePosts() { const ok = save(KEY.posts, posts); if (!ok) storageFail(); return ok; }
+function saveMem(slim) {
+  /* slim: 클라우드에서 받은 남의 사연은 사진·그림(data URL)을 빼고 저장해 브라우저 용량을 지킨다 */
+  let v = memorials;
+  if (slim) {
+    v = memorials.map(function (m) {
+      if (!m || m.mine) return m;
+      return Object.assign({}, m, { photo: null, graveArt: null, decoArt: null });
+    });
+  }
+  const ok = save(KEY.mem, v); if (!ok) storageFail(); return ok;
+}
+function savePosts(slim) {
+  let v = posts;
+  if (slim) {
+    v = posts.map(function (p) {
+      if (!p || p.mine) return p;
+      return Object.assign({}, p, { photo: null });
+    });
+  }
+  const ok = save(KEY.posts, v); if (!ok) storageFail(); return ok;
+}
 function saveMe() { const ok = save(KEY.me, me); if (!ok) storageFail(); return ok; }
 function saveSet() { const ok = save(KEY.set, settings); if (!ok) storageFail(); return ok; }
 
@@ -1593,6 +1644,11 @@ function esc(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+/* DB에서 온 id는 HTML 속성·querySelector에 그대로 들어가므로 형식을 제한한다 */
+function safeId(v) {
+  const s = String(v == null ? '' : v);
+  return /^[A-Za-z0-9_-]{1,64}$/.test(s) ? s : '';
 }
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function inRect(x, y, r) { return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; }
@@ -3432,10 +3488,6 @@ function buildShelterPets() {
   buildCloudPets();
 }
 
-function anyModalOpen() {
-  return !!document.querySelector('.modal-overlay[style*="flex"]');
-}
-
 /* 가까이 오면 마주 서서 냄새 맡기 — 2초 뒤 쿨다운 18초 */
 function petGreetCheck(p) {
   const now = Date.now();
@@ -4007,8 +4059,8 @@ window.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') {
     closeTopModal();
   }
-  if (e.key === '+' || e.key === '=') { zoomTo = clamp(zoomTo + 0.15, 0.45, 1.6); }
-  if (e.key === '-' || e.key === '_') { zoomTo = clamp(zoomTo - 0.15, 0.45, 1.6); }
+  if (e.key === '+' || e.key === '=') { if (!typing && !anyModalOpen()) zoomTo = clamp(zoomTo + 0.15, 0.45, 1.6); }
+  if (e.key === '-' || e.key === '_') { if (!typing && !anyModalOpen()) zoomTo = clamp(zoomTo - 0.15, 0.45, 1.6); }
 });
 window.addEventListener('keyup', function (e) {
   const k = KEYMAP[e.key];
@@ -4020,6 +4072,7 @@ function screenToWorld(sx, sy) {
 }
 
 canvas.addEventListener('pointerdown', function (e) {
+  if (anyModalOpen()) return;   /* 모달이 열려 있으면 배경 캔버스는 건드리지 않는다 */
   const rect = canvas.getBoundingClientRect();
   const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
   const w = screenToWorld(sx, sy);
@@ -4194,13 +4247,17 @@ function openModal(id) {
   ['stone-modal', 'create-modal', 'login-modal', 'board-modal', 'deco-modal', 'pixel-modal', 'list-modal', 'info-modal', 'me-modal', 'booth-modal', 'doc-modal']
     .forEach(function (x) { const el = $(x); if (el && x !== id) el.style.display = 'none'; });
   target.style.display = 'flex';
+  target._openedAt = Date.now();
   const np = $('nearby-prompt');
   if (np) np.style.display = 'none';
 }
 /* 바깥 어두운 영역을 눌러도 닫히지 않는 모달 — 쓰던 편지·그림이 날아가지 않게 */
 const KEEP_OPEN = { 'create-modal': 1, 'pixel-modal': 1, 'deco-modal': 1, 'booth-modal': 1 };
 document.querySelectorAll('.modal-overlay').forEach(function (ov) {
-  ov.addEventListener('click', function (e) { if (e.target === ov && !KEEP_OPEN[ov.id]) closeModal(ov.id); });
+  ov.addEventListener('click', function (e) {
+    /* iOS는 터치 직후 합성 click을 보낸다 — 방금 열린 모달이 그 클릭에 바로 닫히지 않게 0.45초 유예 */
+    if (e.target === ov && !KEEP_OPEN[ov.id] && Date.now() - (ov._openedAt || 0) > 450) closeModal(ov.id);
+  });
 });
 
 /* 로그인 게이트 — 닉네임 입력 없이 카카오 · Google 두 버튼만 */
@@ -4221,6 +4278,7 @@ function requireLogin(reason, next) {
 document.querySelectorAll('#login-modal .btn-social').forEach(function (b) {
   b.addEventListener('click', function () {
     const provider = b.getAttribute('data-provider');
+    if (Cloud.busy()) { toast('클라우드에 연결 중이에요. 잠시 후 다시 눌러 주세요.'); return; }
     /* 클라우드 설정이 있으면 진짜 카카오/Google OAuth 창으로 이동한다 */
     if (Cloud.signIn(provider)) return;
     me.loggedIn = true;
@@ -4350,7 +4408,11 @@ function doSendGuestbook() {
   if (!v.trim()) { toast('한마디를 남겨 주세요'); return; }
   curStone.messages = curStone.messages || [];
   curStone.messages.push({ n: myNick(), t: v, at: new Date().toISOString() });
-  saveMem();
+  if (!saveMem()) {
+    curStone.messages.pop();
+    toast('저장 공간이 부족해 한마디를 남기지 못했어요.', 4000);
+    return;
+  }
   Cloud.onComment(curStone.id, v);
   $('gb-input').value = '';
   $('gb-count').textContent = '0/50';
@@ -4368,6 +4430,13 @@ document.querySelectorAll('#gift-row .gift-btn').forEach(function (b) {
 function giveGift(type) {
   if (!curStone) return;
   if (me.snacks < 1) { toast('간식이 모자라요. 정원을 조금 더 거닐면 1분마다 1개씩 모여요.'); return; }
+  /* 저장에 실패하면 선물·간식·카운터를 모두 되돌린다 */
+  const snap = {
+    snacks: me.snacks,
+    gifts: (curStone.gifts || []).slice(),
+    flowers: curStone.flowers || 0, bones: curStone.bones || 0,
+    cakes: curStone.cakes || 0, candles: curStone.candles || 0, cheers: curStone.cheers || 0
+  };
   me.snacks -= 1;
   saveMe(); paintSnack();
   curStone.gifts = activeGifts(curStone);
@@ -4379,7 +4448,15 @@ function giveGift(type) {
     if (curStone.kind === 'shelter') curStone.cheers = (curStone.cheers || 0) + 1;
     else curStone.candles = (curStone.candles || 0) + 1;
   }
-  saveMem();
+  if (!saveMem()) {
+    me.snacks = snap.snacks;
+    curStone.gifts = snap.gifts;
+    curStone.flowers = snap.flowers; curStone.bones = snap.bones;
+    curStone.cakes = snap.cakes; curStone.candles = snap.candles; curStone.cheers = snap.cheers;
+    saveMe(); paintSnack(); renderCounts(curStone);
+    toast('저장 공간이 부족해 선물을 보내지 못했어요.', 4000);
+    return;
+  }
   Cloud.onGift(curStone.id, type);
   renderCounts(curStone);
   const s = slot(curStone.slotId);
@@ -4506,6 +4583,13 @@ $('create-form').addEventListener('submit', function (e) {
 });
 function submitCreate() {
   if (!createSlot) return;
+  /* 그 사이 다른 보호자가 같은 자리를 먼저 채웠으면 빈 옆자리로 옮긴다 */
+  if (memorials.some(function (m) { return m.slotId === createSlot.id; })) {
+    const alt = emptySlotOf(createSlot.zone);
+    if (!alt) { toast('그 사이 자리가 찼어요. 빈자리가 나면 다시 알려 드릴게요.'); return; }
+    createSlot = alt;
+    toast('그 사이 자리가 차서 옆 자리로 옮겼어요.');
+  }
   const name = clean($('in-name').value, 10).trim();
   const breed = clean($('in-breed').value, 14).trim();
   const dates = clean($('in-dates').value, 18).trim();
@@ -4531,7 +4615,11 @@ function submitCreate() {
     mine: true, at: Date.now()
   };
   memorials.push(m);
-  saveMem();
+  if (!saveMem()) {
+    memorials.pop();
+    toast('저장 공간이 부족해 자리를 만들지 못했어요.\n사진을 줄이거나 오래된 사진을 지운 뒤 다시 시도해 주세요.', 5000);
+    return;
+  }
   Cloud.onMemorialCreated(m);
   buildShelterPets();
   closeModal('create-modal');
@@ -4566,7 +4654,26 @@ function readPhoto(file, cb) {
       const w = img.width * k, h = img.height * k;
       g.drawImage(img, (PHOTO_MAX - w) / 2, (PHOTO_MAX - h) / 2, w, h);
       let data = c.toDataURL('image/jpeg', 0.9);
-      if (data.length > 320000) data = c.toDataURL('image/jpeg', 0.72);   /* 저장 공간 보호 */
+      /* 저장 공간 보호 — 320,000자(≈320KB) 밑으로 떨어질 때까지 단계적으로 줄인다 */
+      let q = 0.9;
+      while (data.length > 320000 && q > 0.46) {
+        q -= 0.12;
+        data = c.toDataURL('image/jpeg', q);
+      }
+      if (data.length > 320000) {
+        /* 품질을 낮춰도 크면 해상도를 절반으로 줄여 한 번 더 */
+        const s = document.createElement('canvas');
+        s.width = PHOTO_MAX / 2; s.height = PHOTO_MAX / 2;
+        const sg = s.getContext('2d');
+        sg.imageSmoothingEnabled = true;
+        sg.imageSmoothingQuality = 'high';
+        sg.drawImage(c, 0, 0, s.width, s.height);
+        data = s.toDataURL('image/jpeg', 0.72);
+      }
+      if (data.length > 320000) {
+        toast('사진 용량이 너무 커요. 조금 작은 사진으로 다시 골라 주세요.', 4000);
+        return;
+      }
       cb(data);
     };
     img.onerror = function () { toast('사진을 불러오지 못했어요. 다른 사진으로 다시 골라 주세요.'); };
@@ -4805,18 +4912,21 @@ function renderGraveRow() {
   host.innerHTML =
     '<button type="button" class="deco-opt' + (carved ? '' : ' on') + '" data-grave="default"><span class="e">🪦</span><span>기본 비석</span></button>' +
     '<button type="button" class="deco-opt' + (carved ? ' on' : '') + '" data-grave="carve">' +
-      (carved ? '<img class="px-thumb" src="' + decoTarget.graveArt + '" alt="">' : '<span class="e">✏️</span>') +
+      (carved ? '<img class="px-thumb" src="' + safeImgUrl(decoTarget.graveArt) + '" alt="">' : '<span class="e">✏️</span>') +
       '<span>새로 깎기</span></button>';
   host.querySelectorAll('[data-grave]').forEach(function (b) {
     b.addEventListener('click', function () {
       if (b.getAttribute('data-grave') === 'default') {
         decoTarget.graveArt = null;
-        saveMem(); renderGraveRow(); paintDecoPreview();
+        if (!saveMem()) { toast('저장 공간이 부족해 바꾸지 못했어요.'); return; }
+        Cloud.onMemorialUpdated(decoTarget);
+        renderGraveRow(); paintDecoPreview();
         toast('기본 비석으로 되돌렸어요');
       } else {
         openPixelGrave(decoTarget, function (url) {
           decoTarget.graveArt = url;
-          saveMem();
+          if (!saveMem()) { toast('저장 공간이 부족해 비석을 저장하지 못했어요.'); return; }
+          Cloud.onMemorialUpdated(decoTarget);
           renderGraveRow();
           paintDecoPreview();
           openModal('deco-modal');
@@ -4978,7 +5088,8 @@ $('dc-draw-open').addEventListener('click', function () {
   openPixelDeco(decoTarget, decoSector, function (url) {
     if (!decoTarget.decoArt) decoTarget.decoArt = {};
     decoTarget.decoArt[decoSector] = url;
-    saveMem();
+    if (!saveMem()) { toast('저장 공간이 부족해 그림을 저장하지 못했어요.'); return; }
+    Cloud.onMemorialUpdated(decoTarget);
     paintDecoSector();
     paintDecoPreview();
     openModal('deco-modal');
@@ -4988,7 +5099,8 @@ $('dc-draw-open').addEventListener('click', function () {
 $('dc-draw-clear').addEventListener('click', function () {
   if (!decoTarget || !decoTarget.decoArt || !decoTarget.decoArt[decoSector]) { toast('지울 그림이 없어요'); return; }
   decoTarget.decoArt[decoSector] = null;
-  saveMem();
+  if (!saveMem()) { toast('저장 공간이 부족해 지우지 못했어요.'); return; }
+  Cloud.onMemorialUpdated(decoTarget);
   paintDecoSector();
   paintDecoPreview();
   toast(DECO_SECTORS[decoSector].n + ' 칸을 지웠어요');
@@ -5399,10 +5511,9 @@ document.querySelectorAll('.board-tabs button').forEach(function (b) {
   });
 });
 $('board-more').addEventListener('click', function () {
-  requireLogin('자랑 글은 로그인하면 더 볼 수 있어요.', function () {
-    boardVisible = 99;
-    renderBoard();
-  });
+  /* 구경만 하는 사람도 글을 더 볼 수 있어야 한다 (더보기에 로그인 벽을 두지 않음) */
+  boardVisible += 3;
+  renderBoard();
 });
 
 function renderBoard() {
@@ -5444,11 +5555,11 @@ function renderBoard() {
   let list = posts.slice();
   if (boardTab === 'mine') list = list.filter(function (p) { return p.mine; });
   const total = list.length;
-  const show = isLogged() ? list.slice(0, boardVisible) : list.slice(0, 2);
+  const show = isLogged() ? list.slice(0, boardVisible) : list.slice(0, Math.max(2, boardVisible));
   $('board-list').innerHTML = show.map(postHTML).join('') ||
     '<div class="gb-empty">아직 자랑 글이 없어요. 첫 자랑을 남겨 주세요.</div>';
-  $('board-more').style.display = (!isLogged() && total > 2) || (isLogged() && total > boardVisible) ? 'block' : 'none';
-  if (!isLogged() && total > 2) $('board-more').textContent = '더보기';
+  $('board-more').style.display = total > show.length ? 'block' : 'none';
+  if (total > show.length) $('board-more').textContent = '더보기 (' + (total - show.length) + '개)';
 
   /* 썸네일 · 좋아요 · 댓글 연결 */
   document.querySelectorAll('#board-list canvas.thumb').forEach(function (cv) {
@@ -5482,7 +5593,7 @@ function renderBoard() {
   document.querySelectorAll('#board-list [data-cmt-btn]').forEach(function (b) {
     b.addEventListener('click', function () {
       const id = b.getAttribute('data-cmt-btn');
-      const inp = document.querySelector('#board-list [data-cmt="' + id + '"]');
+      const inp = document.querySelector('#board-list [data-cmt="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
       addComment(id, inp);
     });
   });
@@ -5502,17 +5613,17 @@ function postHTML(p) {
     ? '<img src="' + photo + '" alt="">'
     : '<canvas class="thumb" width="40" height="40" data-sp="' + esc(p.species || 'mix') + '"></canvas>';
   const cmtBox = isLogged()
-    ? '<div class="pc-write"><input type="text" maxlength="50" data-cmt="' + p.id + '" placeholder="따뜻한 댓글 (50자)">' +
-      '<span class="cnt" style="display:none;">0/50</span><button type="button" data-cmt-btn="' + p.id + '">남기기</button></div>'
+    ? '<div class="pc-write"><input type="text" maxlength="50" data-cmt="' + esc(p.id) + '" placeholder="따뜻한 댓글 (50자)">' +
+      '<span class="cnt" style="display:none;">0/50</span><button type="button" data-cmt-btn="' + esc(p.id) + '">남기기</button></div>'
     : '';
-  return '<div class="post" data-post="' + p.id + '">' +
+  return '<div class="post" data-post="' + esc(p.id) + '">' +
     '<div class="post-head">' + thumb +
     '<div class="who"><b>' + esc(p.name) + '</b><span>' + esc(p.petName) + ' 자랑 · ' + esc(timeAgo(p.at)) + '</span></div>' +
     '</div>' +
     '<p class="post-text">' + esc(p.text) + '</p>' +
     (photo ? '<img class="post-photo" src="' + photo + '" alt="">' : '') +
     '<div class="post-foot">' +
-    '<button type="button" data-like="' + p.id + '" class="' + (p.liked ? 'liked' : '') + '">♥ ' + (p.likes || 0) + '</button>' +
+    '<button type="button" data-like="' + esc(p.id) + '" class="' + (p.liked ? 'liked' : '') + '">♥ ' + (p.likes || 0) + '</button>' +
     '<button type="button" data-open-cmt="' + p.id + '" style="pointer-events:none;opacity:.75;">💬 ' + (p.comments || []).length + '</button>' +
     '</div>' +
     (((p.comments || []).length || isLogged()) ? '<ul class="pc-list">' + comments + '</ul>' + cmtBox : '') +
@@ -5525,7 +5636,14 @@ function toggleLike(id) {
   p.likes = Math.max(0, (p.likes || 0) + (p.liked ? 1 : -1));
   savePosts();
   Cloud.onPostLike(id, p.liked);
-  renderBoard();
+  /* 좋아요만 바뀌었을 때는 목록을 통째로 다시 그리지 않는다 (댓글 입력 중 포커스·한글 조합 끊김 방지) */
+  const btn = document.querySelector('[data-like="' + id + '"]');
+  if (btn) {
+    btn.classList.toggle('liked', !!p.liked);
+    btn.textContent = '♥ ' + (p.likes || 0);
+  } else {
+    renderBoard();
+  }
 }
 function addComment(id, inp) {
   if (!isLogged()) { requireLogin('댓글을 남기려면 가볍게 로그인해 주세요.', function () { renderBoard(); }); return; }
@@ -5559,7 +5677,11 @@ function submitPost() {
     at: new Date().toISOString()
   };
   posts.unshift(p);
-  savePosts();
+  if (!savePosts()) {
+    posts.shift();
+    toast('저장 공간이 부족해 글을 올리지 못했어요.\n사진을 줄인 뒤 다시 시도해 주세요.', 5000);
+    return;
+  }
   Cloud.onPostCreated(p);
   if ($('post-text')) $('post-text').value = '';
   postPhoto = null;
@@ -5614,7 +5736,7 @@ function openMailbox() {
       '<b style="color:#f6c25b;font-size:11.5px;">' + esc(m.name) + ' · ' + esc(m.guardian || '') + '</b><span>' + esc(m.dates || '') + '</span></div>' +
       '<p style="font-size:11.5px;line-height:1.6;color:#dbe6f3;margin-top:6px;white-space:pre-wrap;">' +
       esc(open ? m.letter : first + ' …') + '</p>' +
-      (open ? '' : '<button type="button" data-letter="' + m.id + '" style="margin-top:6px;background:rgba(246,194,91,.1);border:1px dashed var(--gold-dim);color:var(--gold);border-radius:7px;padding:6px 9px;font-size:10.5px;font-weight:700;cursor:pointer;">' + '전문 보기' + '</button>') +
+      (open ? '' : '<button type="button" data-letter="' + esc(m.id) + '" style="margin-top:6px;background:rgba(246,194,91,.1);border:1px dashed var(--gold-dim);color:var(--gold);border-radius:7px;padding:6px 9px;font-size:10.5px;font-weight:700;cursor:pointer;">' + '전문 보기' + '</button>') +
       '</div>';
   }).join('');
   openInfo('📮 구름택배 우체통', '아이들에게 부친 편지들이 모여 있어요', body,
@@ -5659,7 +5781,7 @@ function openList() {
     html += '<div class="list-zone">' + zz.name + ' · ' + cap + '자리 중 ' + list.length + '곳 사용 중</div>';
     if (!list.length) html += '<div class="gb-empty">아직 자리가 없어요.</div>';
     list.forEach(function (m) {
-      html += '<div class="list-row" data-go="' + m.id + '">' +
+      html += '<div class="list-row" data-go="' + esc(m.id) + '">' +
         '<span class="zi">' + (m.kind === 'shelter' ? '🏠' : '🪦') + '</span>' +
         '<div class="who"><b>' + esc(m.name) + (m.mine ? ' · 내 아이' : '') + '</b><span>' + esc(m.breed || '') + ' · ' + esc(m.guardian || '') + '</span></div>' +
         '<span class="n">' + (m.kind === 'shelter' ? '응원 ' + (m.cheers || 0) : '🕯️ ' + (m.candles || 0)) + '</span></div>';
@@ -5835,6 +5957,15 @@ $('me-logout').addEventListener('click', function () {
   else { me.loggedIn = false; me.provider = ''; saveMe(); paintMe(); }
   toast('로그아웃했어요. 구경과 미리보기는 계속 할 수 있어요.');
 });
+/* 이 기기 테스트 데이터 초기화 — 지우기 전에 한 번 더 묻는다 */
+$('me-reset').addEventListener('click', function () {
+  if (!window.confirm('이 브라우저에 저장된 내가 만든 자리·게시글·목소리를 모두 지우고, 예시 사연 3+3으로 되돌릴까요?\n\n보호자·강아지 꾸미기 설정은 그대로 남습니다.\n클라우드에 이미 올라간 사연은 지워지지 않아요.')) return;
+  ['mem', 'posts'].forEach(function (k) { try { localStorage.removeItem(KEY[k]); } catch (e) {} });
+  try { localStorage.removeItem(LEGACY_VOICE_KEY); } catch (e) {}
+  try { localStorage.removeItem(KEY.mem + '.corrupt'); localStorage.removeItem(KEY.posts + '.corrupt'); } catch (e) {}
+  try { const s = load(KEY.set, {}) || {}; s.seedVer = SEED_VER; save(KEY.set, s); } catch (e) {}
+  location.reload();
+});
 $('me-mine').addEventListener('click', function () {
   const mine = myMemorials()[0];
   if (!mine) return;
@@ -5898,6 +6029,7 @@ const Booth = (function () {
   let stream = null, rec = null, chunks = [], timer = null, t0 = 0;
   let blob = null, objUrl = '', mime = '', pendingData = '', pendingDur = 0;
   let delArm = null;
+  let starting = false;
 
   function supported() {
     return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
@@ -5942,8 +6074,11 @@ const Booth = (function () {
 
   async function start() {
     if (rec && rec.state !== 'inactive') return;
+    if (starting) return;   /* 권한 창이 떠 있는 동안 버튼을 두 번 눌러 스트림이 새는 것을 막는다 */
+    starting = true;
     hideWarn();
     if (!supported()) {
+      starting = false;
       showWarn('이 브라우저에서는 마이크 녹음을 지원하지 않아요. 아래에서 음성 파일을 올려 주세요.');
       return;
     }
@@ -5952,10 +6087,17 @@ const Booth = (function () {
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
       });
     } catch (err) {
+      starting = false;
       const name = err && err.name;
       showWarn(name === 'NotAllowedError' || name === 'SecurityError'
         ? '마이크 권한이 꺼져 있어요. 주소창의 자물쇠(사이트 설정)에서 마이크를 허용한 뒤 다시 눌러 주세요. 아래에서 음성 파일을 올려도 돼요.'
         : '마이크를 켜지 못했어요. 다른 앱이 마이크를 쓰고 있거나, 이 브라우저가 막고 있을 수 있어요. 아래에서 음성 파일을 올려 주세요.');
+      stopStream();
+      return;
+    }
+    starting = false;
+    /* 권한을 기다리는 사이 모달을 닫았으면 마이크를 바로 끈다 */
+    if (!document.getElementById('booth-modal') || document.getElementById('booth-modal').style.display !== 'flex') {
       stopStream();
       return;
     }
@@ -6046,16 +6188,13 @@ const Booth = (function () {
 
   function save(data, dur) {
     const item = { id: 'v-' + Date.now(), at: new Date().toISOString(), by: myNick(), dur: dur || 0, data: data };
+    const prev = letters.slice();
     letters.unshift(item);
     letters = letters.slice(0, 5);
-    let ok = false;
-    for (let i = 0; i < 3 && !ok; i++) {
-      ok = save_(VKEY, letters);
-      if (!ok && letters.length > 1) letters = letters.slice(0, letters.length - 1);   /* 오래된 것부터 비운다 */
-    }
-    if (!ok) {
-      letters = letters.filter(function (x) { return x.id !== item.id; });
-      showWarn('저장 공간이 부족해 목소리를 담지 못했어요. 다른 목소리를 지운 뒤 다시 시도해 주세요.');
+    /* 저장 실패 시 기존 목소리는 절대 지우지 않고, 새 목소리만 취소한다 */
+    if (!save_(VKEY, letters)) {
+      letters = prev;
+      showWarn('저장 공간이 부족해 이 목소리를 담지 못했어요. 다른 목소리를 지운 뒤 다시 시도해 주세요.');
       return;
     }
     reset();
@@ -6263,6 +6402,8 @@ const Cloud = (function () {
   let warnAt = 0;
   let failed = false;
   let trying = false;
+  let _ck = '';
+  let joinedAt = Date.now();
 
   function cfgUrl() { return String(APP_CONFIG.SUPABASE_URL || '').trim(); }
   function cfgKey() { return String(APP_CONFIG.SUPABASE_ANON_KEY || '').trim(); }
@@ -6270,6 +6411,7 @@ const Cloud = (function () {
     return /^https:\/\/[a-z0-9-]+\.supabase\.(co|in)$/i.test(cfgUrl()) && cfgKey().length > 30;
   }
   function online() { return ready && dataReady; }
+  function busy() { return trying && !ready && !failed; }
   function inRoom() { return !!(channel && room); }
   function warn(msg) {
     if (Date.now() - warnAt < 12000) return;
@@ -6277,12 +6419,14 @@ const Cloud = (function () {
     toast(msg, 5000);
   }
   function clientKey() {
+    if (_ck) return _ck;   /* 저장소 쓰기가 막혀도 한 번 만든 키를 계속 쓴다 (내 캐릭터가 두 명으로 보이던 문제) */
     let k = '';
     try { k = localStorage.getItem(CKEY) || ''; } catch (e) {}
     if (!k) {
       k = 'c-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
       try { localStorage.setItem(CKEY, k); } catch (e) {}
     }
+    _ck = k;
     return k;
   }
 
@@ -6329,9 +6473,12 @@ const Cloud = (function () {
       setTimeout(function () {
         if (session) {
           setSession(session);
-          if (event === 'SIGNED_IN') { resumeIntent(); loadData(); }
+          if (event === 'SIGNED_IN') { resumeIntent(); loadData(true); }
         } else {
           user = null;
+          /* 세션이 끝나면 클라우드에서 온 '내 자리/내 글' 표시를 현재 로그인 기준으로 다시 계산 */
+          memorials.forEach(function (m) { if (m && m.userId) m.mine = false; });
+          posts.forEach(function (p) { if (p && p.userId) p.mine = false; });
           clearLocalLogin();
           paintMe();
           applyModeUI();
@@ -6339,6 +6486,7 @@ const Cloud = (function () {
       }, 0);
     });
     startPresence();
+    window.addEventListener('online', function () { if (ready && client) startPresence(); });
   }
   function setSession(s) {
     user = s.user || null;
@@ -6359,8 +6507,11 @@ const Cloud = (function () {
   }
 
   /* ── 읽기 ── */
-  function loadData() {
+  function loadData(force) {
     if (!ready || !client) return;
+    /* 세션 이벤트가 짧은 사이에 여러 번 와도 클라우드 읽기를 한 번으로 제한 (로그인 시에는 강제로 한 번 더) */
+    if (!force && Date.now() - (loadData._last || 0) < 5000) return;
+    loadData._last = Date.now();
     const p1 = client.from('memorials').select('*').order('created_at', { ascending: true });
     const p2 = client.from('posts').select('*').order('created_at', { ascending: false }).limit(60);
     Promise.all([p1, p2]).then(function (res) {
@@ -6369,25 +6520,37 @@ const Cloud = (function () {
       dataReady = true;
       const rows = Array.isArray(memRes.data) ? memRes.data : [];
       if (rows.length) {
-        const cloud = rows.map(rowToMem);
+        let cloud = rows.map(rowToMem).filter(Boolean);
         const ids = {};
         cloud.forEach(function (m) { ids[m.id] = 1; });
+        /* 로그인 전에 이 기기에서 만든 자리는 클라우드에 없어도 지우지 않는다.
+           (빈 슬롯이 이미 클라우드에서 찼으면 겹치지 않게만 제외) */
+        const taken = {};
+        cloud.forEach(function (m) { taken[m.slotId] = 1; });
+        const keptLocal = memorials.filter(function (m) {
+          return m && m.mine && !ids[m.id] && !taken[m.slotId];
+        });
+        if (keptLocal.length) cloud = cloud.concat(keptLocal);
         /* 클라우드에 아직 없는 예시 사연은 화면에서 채워 정원이 비지 않게 한다 */
         SEED_MEMORIALS.forEach(function (s) {
           if (!ids[s.id]) {
-            cloud.push(Object.assign({ gifts: [], photo: null, frame: 'cream', stickers: [], mine: false, at: 0, messages: [], deco: null, decoArt: null }, s));
+            cloud.push(Object.assign({ gifts: [], photo: null, frame: 'cream', stickers: [], mine: false, at: 0, messages: [], deco: null, decoArt: null }, JSON.parse(JSON.stringify(s))));
           }
         });
         memorials = cloud;
-        saveMem();
+        if (curStone) curStone = memorials.filter(function (x) { return x.id === curStone.id; })[0] || curStone;
+        if (decoTarget) decoTarget = memorials.filter(function (x) { return x.id === decoTarget.id; })[0] || decoTarget;
+        saveMem(true);
         buildShelterPets();
       }
-      const postRows = Array.isArray(postRes.data) ? postRes.data.map(rowToPost) : [];
+      const postRows = Array.isArray(postRes.data) ? postRes.data.map(rowToPost).filter(Boolean) : [];
       if (postRows.length) {
         const pids = {}; postRows.forEach(function (p) { pids[p.id] = 1; });
-        SEED_POSTS.forEach(function (s) { if (!pids[s.id]) postRows.push(Object.assign({ liked: false }, s)); });
-        posts = postRows;
-        savePosts();
+        const keptPosts = posts.filter(function (p) { return p && p.mine && !pids[p.id]; });
+        const mergedPosts = keptPosts.length ? postRows.concat(keptPosts) : postRows;
+        SEED_POSTS.forEach(function (s) { if (!pids[s.id]) mergedPosts.push(Object.assign({ liked: false }, JSON.parse(JSON.stringify(s)))); });
+        posts = mergedPosts;
+        savePosts(true);
       }
       loadComments();
       loadGifts();
@@ -6410,7 +6573,7 @@ const Cloud = (function () {
         const list = byPost[p.id];
         if (list && list.length) p.comments = list.map(function (c) { return { n: c.author_nick || '어떤 보호자', t: c.body || '', at: c.created_at }; });
       });
-      saveMem(); savePosts();
+      saveMem(true); savePosts(true);
       if (curStone) { renderGuestbook(curStone); }
     }).catch(function () {});
   }
@@ -6429,17 +6592,22 @@ const Cloud = (function () {
 
   /* ── 매핑 ── */
   function rowToMem(r) {
+    const id = safeId(r.id);
+    const sid = (typeof r.slot_id === 'string') ? r.slot_id : '';
+    if (!id || !slot(sid)) return null;   /* 모르는 자리·깨진 id는 그리지 않는다 */
     const deco = (r.deco && typeof r.deco === 'object') ? r.deco : null;
     const art = (r.deco_art && typeof r.deco_art === 'object') ? r.deco_art : null;
     return {
-      id: r.id, slotId: r.slot_id, zone: r.zone, kind: r.kind, tier: r.tier || 'stone',
+      id: id, slotId: sid,
+      zone: (r.zone === 'meadow' ? 'meadow' : 'cloud'),
+      kind: (r.kind === 'shelter' ? 'shelter' : 'grave'), tier: r.tier || 'stone',
       name: r.name || '아이', breed: r.breed || '', guardian: r.guardian_nick || '보호자',
       dates: r.dates || '', birthday: r.birthday || '', letter: r.letter || '',
       candles: Number(r.candles) || 0, flowers: Number(r.flowers) || 0, cakes: Number(r.cakes) || 0,
       bones: Number(r.bones) || 0, cheers: Number(r.cheers) || 0,
-      messages: [], gifts: [], photo: r.photo_url || null, frame: 'cream', stickers: [],
+      messages: [], gifts: [], photo: safeImgUrl(r.photo_url) || null, frame: 'cream', stickers: [],
       graveArt: r.grave_art || null, decoArt: art, deco: deco,
-      mine: !!(user && r.user_id === user.id), at: Date.parse(r.created_at) || 0
+      mine: !!(user && r.user_id === user.id), userId: r.user_id || null, at: Date.parse(r.created_at) || 0
     };
   }
   function memToRow(m) {
@@ -6456,11 +6624,13 @@ const Cloud = (function () {
     };
   }
   function rowToPost(r) {
+    const id = safeId(r.id);
+    if (!id) return null;
     return {
-      id: r.id, name: r.author_nick || '보호자', petName: r.pet_name || r.title || '내 아이',
+      id: id, name: r.author_nick || '보호자', petName: r.pet_name || r.title || '내 아이',
       species: r.species || 'pome', likes: Number(r.likes) || 0, liked: false,
-      text: r.body || '', comments: [], photo: r.photo_url || null,
-      mine: !!(user && r.user_id === user.id), at: r.created_at
+      text: r.body || '', comments: [], photo: safeImgUrl(r.photo_url) || null,
+      mine: !!(user && r.user_id === user.id), userId: r.user_id || null, at: r.created_at
     };
   }
 
@@ -6520,6 +6690,11 @@ const Cloud = (function () {
   function signIn(provider) {
     if (!ready || !client) return false;
     if (provider !== 'kakao' && provider !== 'google') return false;
+    /* 인스타·카카오 인앱 브라우저는 구글 로그인을 disallowed_useragent로 막는다 */
+    if (provider === 'google' && /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp/i.test(navigator.userAgent)) {
+      toast('인앱 브라우저에서는 Google 로그인이 막혀요.\n오른쪽 위 ⋮ → 다른 브라우저로 열기 후 다시 시도해 주세요.', 6000);
+      return true;
+    }
     rememberIntent();
     const redirectTo = location.origin + location.pathname;
     try {
@@ -6588,6 +6763,7 @@ const Cloud = (function () {
     return 'room-' + Math.min(99, Math.max(1, parseInt(n, 10)));
   }
   function startPresence() {
+    if (channel) { try { client.removeChannel(channel); } catch (e) {} channel = null; }
     try {
       channel = client.channel('garden:presence', { config: { presence: { key: clientKey() } } });
     } catch (e) { return; }
@@ -6596,7 +6772,14 @@ const Cloud = (function () {
       .on('presence', { event: 'join' }, onChange)
       .on('presence', { event: 'leave' }, onChange);
     channel.subscribe(function (status) {
-      if (status !== 'SUBSCRIBED') return;
+      if (status !== 'SUBSCRIBED') {
+        /* 끊기면 유령 피어·방 배지가 남지 않게 정리하고, 재연결되면 아래에서 다시 시작한다 */
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          clearInterval(trackTimer); trackTimer = null;
+          remotePeers = []; roomBadge = ''; updateRegion._z = null;
+        }
+        return;
+      }
       room = chooseRoom();
       track();
       setTimeout(handleSync, 220);   /* 혼자 있어도 방 배지가 바로 보이게 */
@@ -6606,8 +6789,6 @@ const Cloud = (function () {
   }
   /* 현재 인원이 10명 미만인 첫 방에 배정한다 (?room= 초대 링크가 있으면 그 방) */
   function chooseRoom() {
-    const forced = forcedRoom();
-    if (forced) return forced;
     let st = {};
     try { st = channel.presenceState() || {}; } catch (e) { st = {}; }
     const counts = {};
@@ -6617,6 +6798,12 @@ const Cloud = (function () {
       if (!s || !s.room) return;
       counts[s.room] = (counts[s.room] || 0) + 1;
     });
+    const forced = forcedRoom();
+    if (forced) {
+      if ((counts[forced] || 0) < CAP) return forced;
+      /* 초대한 방이 이미 10명이면 다른 빈 방으로 들어간다 */
+      warn('초대한 방이 가득 차서 다른 방으로 들어갔어요.');
+    }
     for (let i = 1; i <= 99; i++) {
       if ((counts['room-' + i] || 0) < CAP) return 'room-' + i;
     }
@@ -6629,7 +6816,7 @@ const Cloud = (function () {
     try {
       channel.track({
         room: room, nick: myNick(), x: Math.round(player.x), y: Math.round(player.y),
-        dir: player.dir || 1,
+        dir: player.dir || 1, t: joinedAt,
         pet: { name: mine ? String(mine.name).slice(0, 10) : '내 아이', sp: ownPetSpecies() }
       });
     } catch (e) {}
@@ -6648,14 +6835,29 @@ const Cloud = (function () {
     count = counts[room] || 0;
     if (!st[clientKey()]) count += 1;   /* 내가 아직 track 목록에 없으면 나를 더한다 */
     if (!forcedRoom() && count > CAP) {
-      for (let i = 1; i <= 99; i++) {
-        if ((counts['room-' + i] || 0) < CAP) {
-          if (room !== 'room-' + i) {
-            room = 'room-' + i;
-            track();
-            toast('방이 가득 차서 ' + roomLabel() + '으로 옮겼어요. 같은 방 보호자들과 함께 걸어요.');
+      /* 10명이 넘으면 '가장 늦게 들어온 사람'만 새 방으로 옮긴다 (전원이 같이 흔들리지 않게) */
+      const myT = Number((st[clientKey()] && st[clientKey()][0] && st[clientKey()][0].t) || joinedAt);
+      const meIn = !!st[clientKey()];
+      let rank = 0;
+      Object.keys(st).forEach(function (k) {
+        if (k === clientKey()) return;
+        const list = st[k] || [];
+        const s = list[list.length - 1];
+        if (!s || s.room !== room) return;
+        const t = Number(s.t) || 0;
+        if (t < myT || (t === myT && k < clientKey())) rank += 1;
+      });
+      if (!meIn) rank = count - 1;
+      if (rank >= CAP) {
+        for (let i = 1; i <= 99; i++) {
+          if ((counts['room-' + i] || 0) < CAP) {
+            if (room !== 'room-' + i) {
+              room = 'room-' + i;
+              track();
+              toast('방이 가득 차서 ' + roomLabel() + '으로 옮겼어요. 같은 방 보호자들과 함께 걸어요.');
+            }
+            break;
           }
-          break;
         }
       }
     }
@@ -6728,6 +6930,7 @@ const Cloud = (function () {
   return {
     boot: boot,
     online: online,
+    busy: busy,
     inRoom: inRoom,
     roomLabel: roomLabel,
     signIn: signIn,
