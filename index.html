@@ -1116,7 +1116,7 @@ const APP_CONFIG = {
 /* ───────── 0. 상수 ───────── */
 const PX = 1.25;                     // ★ 원본 도트 픽셀을 1.25배로 키운 배율
 /* 에셋 캐시 버스팅 — 배포 때마다 이 값을 올리면 옛 브라우저 캐시를 건너뛴다 */
-const ASSET_VER = '20261213-4';
+const ASSET_VER = '20261213-5';
 function AV(u) { return u + (u.indexOf('?') > -1 ? '&' : '?') + 'v=' + ASSET_VER; }
 const TOP = 120;                     // 상단 HUD 아래로 정원이 시작되도록 두는 하늘 여백
 const MAPART = { w: 1080, h: 2900 };  // 배경 도트 원본 크기 (map-assets/bg_day.png) — 비석존 확장판
@@ -1126,17 +1126,18 @@ const WORLD = { w: MAPART.w * PX, h: MAPART.h * PX };   // 1350 × 3625
 /* 4단 구역 — 위에서부터 ☁️ 구름나라 · 🌈 무지개다리 · 🪦 추모 비석 · 🌿 꽃잔디 쉼터 */
 const R = {
   cloudland: { x: A(58),  y: A(100),  w: A(964), h: A(658) },
-  bridge:    { x: A(452), y: A(758),  w: A(176), h: A(142) },
+  bridge:    { x: A(58),  y: A(752),  w: A(964), h: A(152) },
   grave:     { x: A(60),  y: A(900),  w: A(960), h: A(1140) },
   meadow:    { x: A(60),  y: A(2080), w: A(960), h: A(760) }
 };
+/* 무지개다리 = 바닥에 깔린 한 장의 무지개 길 — 좌우 어디서나 걸어서 건널 수 있다 */
 const WALK = {
   cloudland: { x: A(114), y: A(154),  w: A(852), h: A(552) },
-  bridge:    { x: A(514), y: A(700),  w: A(52),  h: A(250) },
+  bridge:    { x: A(90),  y: A(700),  w: A(900), h: A(250) },
   grave:     { x: A(96),  y: A(936),  w: A(888), h: A(1104) },
   meadow:    { x: A(96),  y: A(2116), w: A(888), h: A(700) }
 };
-const POND = { x: A(124), y: A(2738), w: A(162), h: A(94) };
+const POND = { x: A(124), y: A(2696), w: A(162), h: A(96) };
 /* 비석 정원 ↔ 쉼터를 잇는 중앙 통로 (두 구역 사이 빈 땅) */
 const WALK_GATE = { x: A(500), y: A(1980), w: A(80), h: A(180) };
 
@@ -1177,11 +1178,13 @@ const OBJ = {
     { x: A(816), y: A(2562) },
     { x: A(392), y: A(566) }             // 구름나라 쉼터
   ],
+  /* 우체통은 구역마다 하나 — 무지개다리 것은 다리 오른쪽 끝, 비석존 것은 입구 왼쪽.
+     꼬순내 게시판(902,1002)과 겹쳐 '우체통 2개'처럼 보이던 자리를 2026-12-13에 정리 */
   mailboxes: [
     { id: 'mb-cloud', zone: 'cloudland', x: A(736), y: A(668), label: '☁️ 구름나라 우체통' },
-    { id: 'mb-bridge', zone: 'bridge',   x: A(622), y: A(946), label: '🌈 무지개다리 우체통' },
+    { id: 'mb-bridge', zone: 'bridge',   x: A(806), y: A(866), label: '🌈 무지개다리 우체통' },
     { id: 'mb-grave', zone: 'grave',     x: A(300), y: A(1006), label: '🪦 추모 비석 우체통' },
-    { id: 'mb-meadow', zone: 'meadow',   x: A(646), y: A(2142), label: '🌿 꽃잔디 우체통' }
+    { id: 'mb-meadow', zone: 'meadow',   x: A(620), y: A(2140), label: '🌿 꽃잔디 우체통' }
   ]
 };
 
@@ -1605,6 +1608,37 @@ function playerZone() {
   if (player.y < A(2040)) return 'grave';
   return 'meadow';
 }
+function zoneAtPt(x, y) {
+  if (y < A(712)) return 'cloudland';
+  if (y < A(936)) return 'bridge';
+  if (y < A(2040)) return 'grave';
+  return 'meadow';
+}
+const ZONE_RANK = { cloudland: 0, bridge: 1, grave: 2, meadow: 3 };
+/* 자동 이동 — 구역이 다르면 중앙 게이트(비석↔쉼터)를 거쳐 간다.
+   무지개다리는 바닥 전체가 걸을 수 있어 x축이 막히지 않는다. */
+function buildRoute(tx, ty) {
+  const from = zoneAtPt(player.x, player.y), to = zoneAtPt(tx, ty);
+  const pts = [];
+  if (from === to) return pts;
+  const gate = (ZONE_RANK[from] < 3 && ZONE_RANK[to] > 2) || (ZONE_RANK[from] > 2 && ZONE_RANK[to] < 3);
+  if (gate) {
+    pts.push({ x: A(540), y: A(2004) });
+    pts.push({ x: A(540), y: A(2136) });
+  }
+  const down = (ty > player.y);
+  pts.sort(function (a, b) { return down ? a.y - b.y : b.y - a.y; });
+  return pts;
+}
+/* 목적지 설정 — 경유지가 있으면 경유지부터 걷는다 */
+function setDestination(tx, ty) {
+  deSit();
+  const route = buildRoute(tx, ty);
+  player.route = route.length ? route : null;
+  player.goalX = tx; player.goalY = ty;
+  const first = player.route ? player.route[0] : { x: tx, y: ty };
+  player.tx = first.x; player.ty = first.y;
+}
 function maskPII(s) {
   return String(s || '')
     .replace(/01[016789][-\s]?\d{3,4}[-\s]?\d{4}/g, '***-****-****')
@@ -1740,7 +1774,8 @@ function viewH() { return H / zoom; }
 /* ───────── 6. 플레이어 · 아이 ───────── */
 const player = {
   x: A(540), y: A(2170), tx: A(540), ty: A(2170),   /* 처음엔 꽃잔디 쉼터 앞에서 시작 */
-  dir: 1, walk: 0, speed: 2.9, moving: false, mode: 'guardian'
+  dir: 1, walk: 0, speed: 2.9, moving: false, mode: 'guardian',
+  route: null, goalX: A(540), goalY: A(2170), sitting: null   /* sitting = 앉은 벤치 */
 };
 const ownDog = { x: A(500), y: A(2190), dir: 1, walk: 0, sp: 'pome', pose: 'idle', phase: 0, greetWith: null, greetUntil: 0 };
 function ownPetSpecies() {
@@ -2071,9 +2106,9 @@ function drawGround() {
   drawSign(A(700), A(690), '구름나라', '떠난 아이들의 구름 놀이터');
   drawSign(A(742), A(1058), '추모 비석', '별빛 묘비 · ' + GRAVE_SLOT_COUNT + '자리');
   drawSign(A(452), A(2132), '꽃잔디 쉼터', '곁에 있는 아이 · ' + SHELTER_SLOT_COUNT + '자리');
-  /* 가로등 — 구름나라 · 비석 정원 · 산책존 */
+  /* 가로등 — 구름나라 · 비석 정원 · 산책존 (벤치와 겹치지 않게 좌우로 비켜 배치) */
   [A(240), A(840)].forEach(function (x) { drawLamp(x, A(600)); });
-  [A(268), A(812)].forEach(function (x) { drawLamp(x, A(2550)); });
+  [A(190), A(890)].forEach(function (x) { drawLamp(x, A(2620)); });
   [A(150), A(930)].forEach(function (x) { drawLamp(x, A(2200)); });
 }
 
@@ -2119,6 +2154,39 @@ function drawBenchAt(b) {
   drawArtObj('bench');
   ctx.restore();
 }
+
+/* 벤치 앉기 — 좌석에 걸터앉고, 따라오던 아이는 곁에 나란히 앉는다 */
+const BENCH_SEAT_ART = 13;        /* 아트 px — 벤치 좌석 높이 */
+function benchSeat(b) { return { x: b.x, y: b.y - BENCH_SEAT_ART * PX }; }
+function sitOnBench(b) {
+  approachTarget = null;
+  player.route = null;
+  player.sitting = b;
+  player.sitT = Date.now();
+  player.dir = -1;
+  const s = benchSeat(b);
+  /* y 정렬: 벤치보다 살짝 앞(아래)에 두어 앉은 다리가 벤치 위로 보이게 */
+  player.x = s.x; player.y = b.y + 10;
+  player.tx = player.x; player.ty = player.y;
+  ownDog.sitBench = b;
+  ownDog.greetWith = null; ownDog.greetUntil = 0;
+  addHearts(b.x, b.y - 30, 2);
+  toast('벤치에 앉아 바람을 맞아요 · 다른 곳을 누르면 일어나요');
+}
+function standUp() {
+  const b = player.sitting;
+  if (!b) return;
+  player.sitting = null;
+  player.sitT = 0;
+  player.route = null;
+  const sy = b.y + 22;
+  player.x = b.x;
+  player.y = walkable(b.x, sy) ? sy : b.y;
+  player.tx = player.x; player.ty = player.y;
+  ownDog.sitBench = null;
+  if (ownDogVisible()) ownDog.pose = 'idle';
+}
+function deSit() { if (player.sitting) standUp(); }
 
 /* ── ☁️ 구름별 추억 도착함 — 녹음·편지가 쌓이는 곳 ── */
 function archiveCounts() {
@@ -2180,7 +2248,7 @@ function openArchive() {
       : '<p style="line-height:1.75;">아직 도착한 마음이 없어요. ☎️ 공중전화로 목소리를 남기거나 📮 우체통에 편지를 부치면, 구름나라 이곳에 하나씩 쌓여요.</p>'),
     '공중전화로 가기', function () {
       closeModal('info-modal');
-      player.tx = OBJ.booth.x + 40; player.ty = OBJ.booth.y + 8;
+      setDestination(OBJ.booth.x + 40, OBJ.booth.y + 8);
     });
 }
 
@@ -2557,10 +2625,12 @@ function dogFurFrame(key, fr, fur) {
   return src;
 }
 
-/* 머리 꼭대기·몸통 경계 — 천사링·스카프 위치 계산용 */
-function dogMetric(key) {
-  if (DOG_METRIC[key]) return DOG_METRIC[key];
-  var src = dogSourceFrame(key, SPRITE_FR.stand);
+/* 머리 꼭대기·몸통 경계 — 천사링·스카프 위치 계산용 (프레임별) */
+function dogMetric(key, fr) {
+  fr = fr || 0;
+  var ck = key + '|' + fr;
+  if (DOG_METRIC[ck]) return DOG_METRIC[ck];
+  var src = dogSourceFrame(key, fr);
   var m = { head: { x: 30, y: 8 }, box: { x: 8, y: 6, w: 32, h: 36 } };
   if (src) {
     try {
@@ -2581,42 +2651,62 @@ function dogMetric(key) {
       }
     } catch (e) {}
   }
-  DOG_METRIC[key] = m;
+  if (src) DOG_METRIC[ck] = m;      /* 스프라이트 로딩 전 기본값을 캐시하지 않는다 */
   return m;
 }
-
-function drawDogScarf(c, key) {
+/* 목줄 스카프 — 원본 도트는 왼쪽을 본다. 머리는 상자의 왼쪽, 꼬리는 오른쪽.
+   목은 머리 바로 뒤(상자 폭의 0.44 지점) · 앉기 프레임은 목이 더 높다(0.57). */
+function drawDogScarf(c, key, fr) {
   var cfg = SCARF_COLORS[settings.dogScarf || 'red'] || SCARF_COLORS.red;
-  var m = dogMetric(key);
+  var m = dogMetric(key, fr);
+  var sitting = (fr === SPRITE_FR.sit || fr === SPRITE_FR.down);
   c.save();
   c.translate(-24, -46);                        /* 48셀 좌표 → 스프라이트 좌표 */
-  var nx = m.head.x - 6;                        /* 머리 바로 뒤 목 */
-  var ny = m.head.y + m.box.h * 0.40;
-  var bw = Math.max(8, Math.round(m.box.w * 0.36));
+  var nx = m.box.x + m.box.w * 0.44;            /* 머리 뒤 · 어깨 시작점 = 목 */
+  var ny = m.box.y + m.box.h * (sitting ? 0.57 : 0.455);
+  var bw = Math.max(7, Math.round(m.box.w * 0.27));
   c.fillStyle = cfg.top;
   c.fillRect(nx - bw / 2, ny, bw, 3);
   c.fillStyle = cfg.bot;
   c.fillRect(nx - bw / 2, ny + 2, bw, 1);
-  c.fillRect(nx - bw / 2 + 1, ny + 3, 2, 2);     /* 매듭 꼬리 */
+  c.fillRect(nx + bw / 2 - 3, ny + 3, 2, 2);     /* 뒤쪽 매듭 꼬리 */
   c.fillStyle = '#FFF7E4';
-  c.fillRect(nx, ny + 1, 2, 2);                  /* 이름표 */
+  c.fillRect(nx - 1, ny + 1, 2, 2);              /* 이름표 */
   c.restore();
 }
 
+/* 유령 강아지의 등 날개·천사링·별빛 — 얼굴이 아니라 등 뒤(오른쪽)에 붙인다 */
 function drawDogGhostBits(c, key) {
-  var m = dogMetric(key);
-  /* 등 위 작은 날개 */
+  var m = dogMetric(key, SPRITE_FR.stand);
+  var bx = m.box.x + m.box.w;                    /* 엉덩이·꼬리 쪽 끝 */
+  var x0 = m.box.x + m.box.w * 0.46;             /* 어깨 */
+  var x1 = m.box.x + m.box.w * 0.99;             /* 등 뒤로 뻗친 날개 끝 */
+  var yt = m.box.y + m.box.h * 0.12;             /* 날개 끝 높이 */
+  var yb = m.box.y + m.box.h * 0.50;             /* 어깨 높이 */
   c.save();
   c.translate(-24, -46);
-  c.globalAlpha = 0.86;
-  c.fillStyle = '#F7F3FF';
+  c.globalAlpha = 0.92;
+  c.fillStyle = '#F8F5FF';
+  c.strokeStyle = 'rgba(150,126,196,0.9)';
+  c.lineWidth = 0.8;
+  /* 1단 — 어깨에서 등 위로 뻗어 오르는 긴 깃털 */
   c.beginPath();
-  c.moveTo(m.box.x + m.box.w * 0.46, m.box.y + m.box.h * 0.40);
-  c.quadraticCurveTo(m.box.x + m.box.w * 0.06, m.box.y + m.box.h * 0.14, m.box.x - 2, m.box.y + m.box.h * 0.46);
-  c.quadraticCurveTo(m.box.x + m.box.w * 0.14, m.box.y + m.box.h * 0.48, m.box.x + m.box.w * 0.20, m.box.y + m.box.h * 0.64);
-  c.quadraticCurveTo(m.box.x + m.box.w * 0.34, m.box.y + m.box.h * 0.54, m.box.x + m.box.w * 0.46, m.box.y + m.box.h * 0.40);
-  c.fill();
-  c.strokeStyle = 'rgba(158,135,200,0.8)'; c.lineWidth = 1; c.stroke();
+  c.moveTo(x0, yb);
+  c.quadraticCurveTo(x0 + (x1 - x0) * 0.5, yt - 1.5, x1, yt);
+  c.quadraticCurveTo(x1 - 1.2, yt + (yb - yt) * 0.44, m.box.x + m.box.w * 0.80, yt + (yb - yt) * 0.60);
+  c.quadraticCurveTo(m.box.x + m.box.w * 0.66, yt + (yb - yt) * 0.66, x0, yb);
+  c.closePath(); c.fill(); c.stroke();
+  /* 2단 — 아래짧은 깃털 */
+  var yb2 = m.box.y + m.box.h * 0.62;
+  c.beginPath();
+  c.moveTo(m.box.x + m.box.w * 0.62, yb2);
+  c.quadraticCurveTo(bx - 2, yb2 - 6, bx + 1, yb2 - 1);
+  c.quadraticCurveTo(bx - 3, yb2 + 4, m.box.x + m.box.w * 0.70, yb2 + 3);
+  c.closePath(); c.fill(); c.stroke();
+  /* 깃털 결 */
+  c.strokeStyle = 'rgba(198,182,232,0.8)'; c.lineWidth = 0.55;
+  c.beginPath(); c.moveTo(x0 + 2, yb - 2); c.lineTo(x1 - 3, yt + 2.5); c.stroke();
+  c.beginPath(); c.moveTo(x0 + 4, yb - 1); c.lineTo(m.box.x + m.box.w * 0.86, yt + (yb - yt) * 0.7); c.stroke();
   c.restore();
   /* 금빛 천사링 */
   c.save();
@@ -2702,7 +2792,7 @@ function drawDog(o) {
     drawDogGhostBits(c, key);
   } else {
     if (img) c.drawImage(img, 0, 0, SPRITE_CELL, SPRITE_CELL, -24, -46, SPRITE_CELL, SPRITE_CELL);
-    if (o.scarf) drawDogScarf(c, key);
+    if (o.scarf) drawDogScarf(c, key, fr);
   }
   c.imageSmoothingEnabled = prevSmooth;
 
@@ -2869,6 +2959,7 @@ function drawGuardian(p) {
   ctx.beginPath(); ctx.ellipse(0, 0, 10, 3.4, 0, 0, 6.2832); ctx.fill();
   ctx.scale((p.dir < 0 ? 1 : -1) * PX, PX);
   ctx.translate(0, bob);
+  if (p.sitting && sheet) { drawGuardianSitting(sheet, p); ctx.restore(); return; }
   if (sheet) {
     var prev = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
@@ -2877,6 +2968,54 @@ function drawGuardian(p) {
     ctx.imageSmoothingEnabled = prev;
   }
   ctx.restore();
+}
+
+/* ── 벤치에 걸터앉은 자세 ──
+   보호자 도트는 정면 2등신(32×56)이다. 허리 위는 서기 프레임을 그대로 쓰고,
+   허벽지·종아리·발만 이어 그려서 무릎을 모으고 발을 땅에 둔 앉은 모습을 만든다. */
+function drawGuardianSitting(sheet, p) {
+  var top = 39;                                   /* 서기 프레임에서 허리까지 */
+  var b = p.sitting;
+  /* 앉은 사람은 벤치보다 앞에 그려지도록(y 정렬) 서 있지만, 그림은 좌석 높이에 맞춘다 */
+  var dy = b ? (benchSeat(b).y - p.y) / PX : 0;
+  ctx.save();
+  ctx.translate(0, dy);
+  var bot = hexToRgb(GUARD_BOTTOM[settings.guardian.bottom] || GUARD_BOTTOM.plum);
+  var legL = 'rgb(' + bot[0] + ',' + bot[1] + ',' + bot[2] + ')';
+  var legD = 'rgb(' + Math.round(bot[0] * 0.76) + ',' + Math.round(bot[1] * 0.76) + ',' + Math.round(bot[2] * 0.76) + ')';
+  var sway = Math.sin(tick * 0.05) * 0.5;
+  var prev = ctx.imageSmoothingEnabled;
+  /* 발밑 그림자 — 벤치 아래 바닥 */
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.16)';
+  ctx.beginPath(); ctx.ellipse(0, 11, 10, 3, 0, 0, 6.2832); ctx.fill();
+  ctx.restore();
+  /* 허벽지 — 좌석 위로 나란히 */
+  ctx.fillStyle = legL;
+  ctx.beginPath(); ctx.moveTo(-8, -2 + sway); ctx.lineTo(8, -2 + sway);
+  ctx.lineTo(7, 5 + sway); ctx.lineTo(-7, 5 + sway); ctx.closePath(); ctx.fill();
+  /* 종아리 — 무릎에서 아래로 */
+  ctx.fillStyle = legD;
+  ctx.fillRect(-7, 4 + sway, 5.2, 5.4);
+  ctx.fillRect(1.8, 4 + sway, 5.2, 5.4);
+  /* 발 */
+  ctx.fillStyle = '#6B4A34';
+  ctx.fillRect(-8, 9 + sway, 6.4, 2.6);
+  ctx.fillRect(1.6, 9 + sway, 6.4, 2.6);
+  /* 허리 위 몸통 — 서기 프레임 상단 */
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(sheet, 0, 0, GUARD_CELL_W, top, -GUARD_CELL_W / 2, -top - 1 + sway, GUARD_CELL_W, top);
+  ctx.imageSmoothingEnabled = prev;
+  /* 무릎 앞 잔잔한 하이라이트 */
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fillRect(-6, -1 + sway, 12, 1.6);
+  ctx.restore();
+}
+function hexToRgb(h) {
+  var s = String(h || '').replace('#', '');
+  if (s.length === 3) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
+  var n = parseInt(s, 16) || 0;
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
 /* ── 격자 빈자리 ── */
@@ -3020,9 +3159,27 @@ let dtGlobal = 1;
 
 function updatePlayer() {
   let moved = false;
+  /* 어떤 이유로 걸을 수 없는 자리에 있으면(리사이즈·좌표 변경 등) 가장 가까운 길로 되돌린다 */
+  if (!walkable(player.x, player.y)) {
+    let best = null, bd = 1e9;
+    [WALK.cloudland, WALK.bridge, WALK.grave, WALK.meadow, WALK_GATE].forEach(function (r) {
+      const nx = clamp(player.x, r.x + 8, r.x + r.w - 8);
+      const ny = clamp(player.y, r.y + 8, r.y + r.h - 8);
+      const d = Math.hypot(nx - player.x, ny - player.y);
+      if (d < bd) { bd = d; best = { x: nx, y: ny }; }
+    });
+    if (best) {
+      player.x = best.x; player.y = best.y;
+      player.tx = best.x; player.ty = best.y;
+      player.goalX = best.x; player.goalY = best.y;
+      player.route = null;
+    }
+  }
   const kx = keys.right - keys.left, ky = keys.down - keys.up;
   if (kx || ky) {
     approachTarget = null;
+    player.route = null;
+    if (player.sitting) standUp();
     const len = Math.hypot(kx, ky) || 1;
     const nx = player.x + (kx / len) * player.speed;
     const ny = player.y + (ky / len) * player.speed;
@@ -3032,6 +3189,17 @@ function updatePlayer() {
     moved = true;
     player.tx = player.x; player.ty = player.y;
   } else {
+    /* 경로(무지개다리·중앙 게이트)를 차례로 지나며 최종 목적지로 이동 */
+    if (player.route && player.route.length) {
+      const wp = player.route[0];
+      if (Math.hypot(player.x - wp.x, player.y - wp.y) <= 3.5) {
+        player.route.shift();
+        const nxt = player.route.length ? player.route[0] : { x: player.goalX, y: player.goalY };
+        player.tx = nxt.x; player.ty = nxt.y;
+      } else {
+        player.tx = wp.x; player.ty = wp.y;
+      }
+    }
     const dx = player.tx - player.x, dy = player.ty - player.y;
     const dist = Math.hypot(dx, dy);
     if (dist > player.speed) {
@@ -3083,6 +3251,12 @@ function updatePlayer() {
     sideY = BRIDGE_EDGE.grave.y + 12;
     ogWaiting = true;
   }
+  /* 보호자가 벤치에 앉으면 곁에 나란히 앉아 쉽다 */
+  if (player.sitting) {
+    sideX = player.sitting.x + 34;
+    sideY = player.sitting.y + 16;
+    ogWaiting = false;
+  }
   const ddx = sideX - ownDog.x, ddy = sideY - ownDog.y;
   const dd = Math.hypot(ddx, ddy);
   if (greeting && ownDog.greetWith) {
@@ -3114,6 +3288,7 @@ function updatePlayer() {
   if (!greeting) {
     if (ownDog.walking) ownDog.pose = 'walk';
     else if (ogWaiting) { ownDog.pose = 'sit'; ownDog.dir = (player.x >= ownDog.x ? 1 : -1); }
+    else if (player.sitting) { ownDog.pose = 'sit'; ownDog.dir = (player.sitting.x + 34 >= ownDog.x ? 1 : -1); }
     else if (ownDog.pose === 'walk' || ownDog.pose === 'greet' || ownDog.pose === 'sit') ownDog.pose = 'idle';
   }
   }   /* end of !ownDog.aggro */
@@ -3768,6 +3943,7 @@ canvas.addEventListener('pointerdown', function (e) {
 });
 
 function handleTap(wx, wy) {
+  deSit();                                     /* 앉아 있으면 다른 곳을 눌렀을 때 바로 일어난다 */
   const list = interactables();
   let hit = null, bd = 1e9;
   list.forEach(function (o) {
@@ -3780,7 +3956,7 @@ function handleTap(wx, wy) {
     if (Math.hypot(player.x - hit.stand.x, player.y - hit.stand.y) < 58) {
       openByKind(hit);
     } else {
-      player.tx = hit.stand.x; player.ty = hit.stand.y;
+      setDestination(hit.stand.x, hit.stand.y);
       hit.at = Date.now();
       approachTarget = hit;
     }
@@ -3792,12 +3968,12 @@ function handleTap(wx, wy) {
   if (!walkable(tx, ty)) {
     /* 다리 밖 허공을 눌렀을 때는 무지개다리 통로로 안내 */
     if (wy > R.cloudland.y + R.cloudland.h && wy < R.grave.y) {
-      player.tx = BRIDGE_EDGE.cloud.x; player.ty = clamp(wy, WALK.bridge.y + 8, WALK.bridge.y + WALK.bridge.h - 8);
+      setDestination(BRIDGE_EDGE.cloud.x, clamp(wy, WALK.bridge.y + 8, WALK.bridge.y + WALK.bridge.h - 8));
     } else if (wy > R.grave.y + R.grave.h && wy < R.meadow.y) {
-      player.tx = BRIDGE_EDGE.cloud.x; player.ty = clamp(wy, WALK.bridge.y + 8, WALK.bridge.y + WALK.bridge.h - 8);
+      setDestination(BRIDGE_EDGE.cloud.x, clamp(wy, WALK.meadow.y + 8, WALK.meadow.y + 60));
     } else return;
   } else {
-    player.tx = tx; player.ty = ty;
+    setDestination(tx, ty);
   }
   approachTarget = null;
   ripples.push({ x: player.tx, y: player.ty, r: 3, a: 1 });
@@ -3845,7 +4021,9 @@ function interactables() {
     out.push({ kind: 'mailbox', ref: mb, x: mb.x, y: mb.y - 26, stand: { x: mb.x + 26, y: mb.y + 8 }, hitR: 28, r: 34, label: mb.label, action: '편지 보기' });
   });
   OBJ.benches.forEach(function (b) {
-    out.push({ kind: 'bench', ref: b, x: b.x, y: b.y - 12, stand: { x: b.x, y: b.y + 14 }, hitR: 24, r: 32, label: '🪑 벤치', action: '앉아 보기' });
+    const here = player.sitting === b;
+    out.push({ kind: 'bench', ref: b, x: b.x, y: b.y - 12, stand: { x: b.x, y: b.y + 14 }, hitR: 24, r: 32,
+               label: '🪑 벤치', action: here ? '일어나기' : '앉아 보기' });
   });
   return out;
 }
@@ -3866,8 +4044,16 @@ function openByKind(o) {
   else if (o.kind === 'ball') pickUpBall(o.ref);
   else if (o.kind === 'archive') openArchive();
   else if (o.kind === 'bench') {
-    addHearts(o.ref.x, o.ref.y - 18, 2);
-    toast('벤치에 잠깐 앉아 바람을 맞았어요');
+    const b = o.ref;
+    if (player.sitting === b) { standUp(); return; }
+    const stand = { x: b.x, y: b.y + 14 };
+    if (Math.hypot(player.x - stand.x, player.y - stand.y) > 44) {
+      setDestination(stand.x, stand.y);
+      o.at = Date.now();
+      approachTarget = o;
+    } else {
+      sitOnBench(b);
+    }
   }
 }
 

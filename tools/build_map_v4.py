@@ -19,11 +19,24 @@ PIX = 2.75                               # 장식 원화 스냅 배율 (1아트p
 
 Z = {
     'cloud': (58, 100, 1022, 758),
-    'bridge': (452, 758, 628, 900),
+    'bridge': (58, 752, 1022, 904),
     'grave': (60, 900, 1020, 2040),
     'meadow': (60, 2080, 1020, 2840),
 }
 GATE = (500, 1980, 580, 2160)
+
+# ── 인게임 슬롯(빈자리) 좌표 — index.html 과 같은 값 (아트 px) ──
+# GRAVE_COLS = [168,305,442,638,775,912].map(A) / SHELTER_COLS = [200,420,660,880].map(A)
+GRAVE_SLOT_X = [168, 305, 442, 638, 775, 912]
+GRAVE_SLOT_Y = [1120, 1240, 1360, 1480, 1600, 1720, 1840, 1960]
+SHELTER_SLOT_X = [200, 420, 660, 880]
+SHELTER_SLOT_Y = [2180, 2300, 2420]
+SLOT_PAD_X = 18          # 점선 묘비 윤곽(±17) + 이름표
+SLOT_UP = 62            # 이름표 상단(y-60) + 여유
+SLOT_DOWN = 4
+
+# 장식 배치 기록 — 빈자리 슬롯과 겹치면 main()에서 실패로 알린다
+DECOR = []
 
 # 파스텔 팔레트
 G = {'hi': (168, 208, 132), 'base': (147, 192, 111), 'mid': (128, 172, 95), 'low': (94, 143, 78), 'deep': (66, 108, 62)}
@@ -322,6 +335,18 @@ def bottom(canvas, im, cx, by, scale=1.0, flip=False):
     if flip:
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
     canvas.alpha_composite(im, (int(cx - im.width//2), int(by - im.height)))
+    return (cx - im.width/2, by - im.height, cx + im.width/2, by)
+
+
+def place(canvas, deco, key, cx, by, sc=1.0, flip=False, zone=None, name=None):
+    """장식을 깔고, 빈자리 슬롯과의 겹침 검사를 위해 실제 사각형을 기록한다."""
+    box = bottom(canvas, deco[key], cx, by, sc, flip)
+    if zone:
+        ox, oy = Z[zone][0], Z[zone][1]
+        DECOR.append({'name': name or key, 'zone': zone,
+                      'x0': box[0] + ox, 'y0': box[1] + oy,
+                      'x1': box[2] + ox, 'y1': box[3] + oy})
+    return box
 
 
 def center(canvas, im, cx, cy, scale=1.0):
@@ -437,31 +462,41 @@ def build_cloud(tiles, deco):
 
 
 # ── 무지개다리 ───────────────────────────────────────────────
+# 2026-12-13: "구름다리를 그냥 한 레이어로 두고 바닥에 무지개를 까는게" —
+# 아치·벽·좁은 틈을 버리고, 구름나라와 비석존 사이 허공을 가로지르는
+# 한 장의 무지개 바닥(밴드)으로 바꿨다. 어느 x에서나 건널 수 있다.
+
 def build_bridge(tiles, deco):
     x0, y0, x1, y1 = Z['bridge']
     w, h = x1-x0, y1-y0
     lay = Image.new('RGBA', (w, h), (0, 0, 0, 0))
-    cx = w//2
-    base_y = h - 4
+    d = ImageDraw.Draw(lay, 'RGBA')
     bands = [PINK, APRICOT, BUTTER, MINT, POWDER]
-    d = ImageDraw.Draw(lay)
+    bh = h / float(len(bands))
+    # 띠별로 물결 경계 — 곧은 막대가 아니라 바닥에 흐르는 무지개로 보이게
     for i, col in enumerate(bands):
-        rx = 86 - i*11; ry = 136 - i*11
-        d.arc((cx-rx, base_y-ry, cx+rx, base_y+ry), 180, 360, fill=col, width=12)
-    d.arc((cx-92, base_y-142, cx+92, base_y+142), 180, 360, fill=OUTLINE, width=2)
-    d.arc((cx-36, base_y-86, cx+36, base_y+86), 180, 360, fill=OUTLINE, width=2)
-    # 아치 반짝임 라인
-    d.arc((cx-64, base_y-114, cx+64, base_y+114), 195, 345, fill=(255, 255, 255, 150), width=1)
-    # 양 끝 구름
-    for side in (-1, 1):
-        bx = cx + side*94
-        for j in range(4):
-            rr = 20 - j*3
-            d.ellipse((bx-rr, base_y-rr*0.8-8+j*4, bx+rr, base_y+rr*0.8-8+j*4), fill=CLOUD['hi'])
-            d.ellipse((bx-rr+2, base_y-rr*0.4-8+j*4, bx+rr-2, base_y+rr*0.8-8+j*4), fill=CLOUD['mid'])
-        d.ellipse((bx-22, base_y-24, bx+22, base_y+12), outline=OUTLINE, width=1)
-    for (px, py, sc) in [(cx-58, base_y-62, 1.2), (cx+56, base_y-88, 1.0), (cx, base_y-122, 1.3), (cx+30, base_y-40, 0.9)]:
-        center(lay, deco['spark'], px, py, sc)
+        top = i * bh
+        pts_top = [(x, top + math.sin(x / 46.0 + i * 0.7) * 5.0) for x in range(0, w + 1, 4)]
+        pts_bot = [(x, top + bh + math.sin(x / 46.0 + (i + 1) * 0.7) * 5.0) for x in range(0, w + 1, 4)]
+        d.polygon(pts_top + pts_bot[::-1], fill=col + (255,))
+    # 위·아래 경계는 구름·화강암에 스며들게 부드럽게
+    topfade = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    tf = ImageDraw.Draw(topfade)
+    for y in range(0, 18):
+        tf.line([(0, y), (w, y)], fill=(255, 255, 253, int(255 * (1 - y / 18.0) ** 1.4)))
+    lay.alpha_composite(topfade)
+    # 아래쪽 그림자 — 바닥에 놓인 느낌
+    sh = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rectangle((0, h - 16, w, h), fill=(60, 40, 30, 80))
+    lay.alpha_composite(sh.filter(ImageFilter.GaussianBlur(5)))
+    # 양 끝은 둥글게 다듬어 종이 위에서 칼로 자른 단면처럼 보이지 않게
+    endmask = rounded_mask((w, h), (2, 0, w - 3, h - 1), 26)
+    lay.putalpha(ImageChops.multiply(lay.split()[3], endmask))
+    lay.alpha_composite(rim(endmask, (255, 253, 246), 2, 120))
+    # 반짝이
+    for (sx, sy, sc) in [(120, 40, 0.9), (300, 96, 0.8), (470, 34, 0.9), (560, 110, 0.8),
+                         (680, 48, 0.85), (840, 92, 0.9), (250, 116, 0.7), (760, 118, 0.7)]:
+        center(lay, deco['spark'], sx, sy, sc)
     return lay
 
 
@@ -522,21 +557,21 @@ def build_grave(tiles, deco):
         d.line([(0, yy0), (w, yy0)], fill=OUTLINE, width=2)
         d.line([(0, yy1), (w, yy1)], fill=OUTLINE, width=2)
         d.line([(0, yy0+2), (w, yy0+2)], fill=MARBLE['hi'], width=1)
-    # 석등 — 가운데 길 양옆
+    # 석등 — 길 양옆, 빈자리 슬롯 열 사이 여백(로컬 313 / 646)에만 놓는다
     for gy in (200, 440, 680, 920):
-        bottom(lay, deco['lantern'], 400, gy+62, 1.0, True)
-        bottom(lay, deco['lantern'], 560, gy+62, 1.0)
+        place(lay, deco, 'lantern', 313, gy + 62, 1.0, True, 'grave', '석등')
+        place(lay, deco, 'lantern', 646, gy + 62, 1.0, False, 'grave', '석등')
     # 소나무 — 바깥 테두리
     for py in range(120, 1080, 150):
-        bottom(lay, deco['pine'], 40, py, 0.95)
-        bottom(lay, deco['pine2'], w-38, py+62, 0.9, True)
+        place(lay, deco, 'pine', 29, py, 0.76, False, 'grave', '소나무')
+        place(lay, deco, 'pine2', w - 32, py + 62, 0.82, True, 'grave', '소나무')
     for px in (150, 330, 720, 900):
-        bottom(lay, deco['pine'], px, 46, 0.8)
-    # 화분·관목·돌
-    for (px, py, key, sc) in [(104, 116, 'pot2', 1.6), (920, 116, 'pot2', 1.6), (104, 1024, 'pot2', 1.5),
-                              (920, 1024, 'pot2', 1.5), (392, 1004, 'bush', 2.2), (570, 1004, 'bush2', 1.8),
-                              (118, 560, 'rock', 1.3), (900, 700, 'rock2', 1.6), (300, 1044, 'pot', 1.8)]:
-        bottom(lay, deco[key], px, py, sc)
+        place(lay, deco, 'pine', px, 46, 0.8, False, 'grave', '소나무')
+    # 화분·관목·돌 — 모두 슬롯 열 사이 여백
+    for (px, py, key, sc, nm) in [(104, 116, 'pot2', 1.6, '화분'), (920, 116, 'pot2', 1.6, '화분'),
+                                  (313, 1086, 'bush', 1.25, '덤불'), (646, 1086, 'bush2', 1.15, '덤불'),
+                                  (176, 470, 'rock', 1.3, '바위'), (900, 700, 'rock2', 1.6, '바위')]:
+        place(lay, deco, key, px, py, sc, False, 'grave', nm)
     # 잔디 들꽃 — 작은 꽃 포기
     rnd = random.Random(42)
     pals = [((255, 255, 255, 230), (246, 216, 128, 240)),
@@ -579,32 +614,34 @@ def build_meadow(tiles, deco):
     lay.alpha_composite(outline_mask(road_mask, (150, 116, 74, 120), 1))
     # 연못 (왼쪽 아래)
     pond_mask = Image.new('L', size, 0)
-    ImageDraw.Draw(pond_mask).ellipse((52, 626, 254, 764), fill=255)
+    ImageDraw.Draw(pond_mask).ellipse((52, 584, 254, 722), fill=255)
     pond = Image.new('RGBA', size, (0, 0, 0, 0))
-    tile_fill(pond, tiles, ['water'], (40, 600, 280, 790), seed=71, flip=False)
+    tile_fill(pond, tiles, ['water'], (40, 558, 280, 748), seed=71, flip=False)
     pond.putalpha(ImageChops.multiply(pond.split()[3], pond_mask))
     lay.alpha_composite(pond)
     d = ImageDraw.Draw(lay, 'RGBA')
-    d.ellipse((52, 626, 254, 764), outline=(139, 152, 116, 255), width=5)
-    d.ellipse((48, 622, 258, 768), outline=OUTLINE, width=2)
-    d.arc((58, 632, 248, 758), 200, 340, fill=WATER['hi'], width=1)
+    d.ellipse((52, 584, 254, 722), outline=(139, 152, 116, 255), width=5)
+    d.ellipse((48, 580, 258, 726), outline=OUTLINE, width=2)
+    d.arc((58, 590, 248, 716), 200, 340, fill=WATER['hi'], width=1)
     # 수련잎
-    for (lx, ly, lr) in [(96, 668, 9), (150, 718, 7), (198, 690, 6), (124, 740, 5)]:
+    for (lx, ly, lr) in [(96, 626, 9), (150, 676, 7), (198, 648, 6), (124, 698, 5)]:
         d.ellipse((lx-lr, ly-lr*0.5, lx+lr, ly+lr*0.5), fill=(126, 180, 100, 255), outline=(78, 112, 66, 255))
         d.line([(lx, ly), (lx+lr*0.7, ly)], fill=(78, 112, 66, 255))
-    for (sx, sy) in [(112, 700), (172, 676), (212, 732), (88, 726)]:
+    for (sx, sy) in [(112, 658), (172, 634), (212, 690), (88, 684)]:
         d.point((sx, sy), fill=(240, 252, 255, 230))
-    # 나무·덤불·돌·화분
-    for (px, py, key, sc, fl) in [(120, 130, 'tree', 1.5, False), (866, 140, 'tree2', 1.4, True),
-                                  (116, 690, 'tree2', 1.3, True), (884, 716, 'tree', 1.4, False),
-                                  (300, 62, 'bush2', 1.8, False), (700, 66, 'bush', 2.0, False),
-                                  (250, 760, 'bush', 1.8, False), (770, 766, 'bush2', 1.7, True),
-                                  (330, 214, 'bush', 1.2, False), (640, 210, 'bush2', 1.1, True)]:
-        bottom(lay, deco[key], px, py, sc, fl)
-    for (px, py, key, sc) in [(190, 138, 'pot', 1.6), (810, 150, 'pot', 1.6),
-                              (70, 420, 'rock', 1.2), (930, 500, 'rock2', 1.4),
+    # 나무·덤불·돌·화분 — 빈자리 슬롯 열(로컬 140·360·600·820) 사이 여백에만
+    for (px, py, key, sc, fl) in [(40, 150, 'tree', 1.1, False), (900, 140, 'tree2', 1.4, True),
+                                  (300, 700, 'tree2', 1.3, True), (884, 716, 'tree', 1.4, False),
+                                  (70, 60, 'bush2', 1.45, False), (250, 60, 'bush', 2.0, False),
+                                  (410, 62, 'bush', 1.1, False), (545, 62, 'bush2', 0.95, False), (710, 60, 'bush', 1.8, False),
+                                  (890, 56, 'bush2', 1.2, False), (250, 214, 'bush', 1.2, False),
+                                  (700, 210, 'bush2', 1.1, True),
+                                  (296, 780, 'bush', 1.6, False), (770, 766, 'bush2', 1.7, True)]:
+        place(lay, deco, key, px, py, sc, fl, 'meadow', '나무·덤불')
+    for (px, py, key, sc) in [(190, 138, 'pot', 1.6), (650, 150, 'pot', 1.6),
+                              (46, 420, 'rock', 1.2), (930, 500, 'rock2', 1.4),
                               (400, 780, 'rock2', 1.0), (700, 150, 'barrel', 1.4)]:
-        bottom(lay, deco[key], px, py, sc)
+        place(lay, deco, key, px, py, sc, False, 'meadow', '화분·바위·나무통')
     # 들꽃·풀 포기
     rnd = random.Random(77)
     pals = [((255, 255, 255, 235), (246, 216, 128, 245)),
@@ -623,11 +660,11 @@ def build_meadow(tiles, deco):
             continue
         d.line([(px, py), (px+rnd.choice([-1, 1]), py-2)], fill=G['low'] + (150,))
     for (px, py, sc) in [(90, 250, 2.2), (330, 320, 1.8), (620, 340, 2.0), (900, 380, 1.6),
-                         (150, 580, 1.8), (700, 560, 1.6), (60, 780, 1.6), (940, 780, 1.8)]:
+                         (700, 560, 1.6), (940, 760, 1.8), (86, 500, 1.4)]:
         center(lay, deco['clover'] if 'clover' in deco else deco['bush'], px, py, sc*0.5)
     # 울타리 — 아래·양옆
     for fx in range(30, w-20, 58):
-        bottom(lay, deco['fence'], fx, h-6, 1.0)
+        place(lay, deco, 'fence', fx, h-6, 1.0, False, 'meadow', '울타리')
     lay.alpha_composite(rim(mask, (255, 253, 246), 3, 150))
     lay.alpha_composite(outline_mask(mask, OUTLINE, 2))
     return lay
@@ -655,12 +692,12 @@ def compose(tiles, deco):
     day.alpha_composite(gate)
     dd.line([(GATE[0], GATE[1]), (GATE[0], GATE[3])], fill=(150, 116, 74, 170), width=2)
     dd.line([(GATE[2], GATE[1]), (GATE[2], GATE[3])], fill=(150, 116, 74, 170), width=2)
-    # 다리
-    day.alpha_composite(build_bridge(tiles, deco), (Z['bridge'][0], Z['bridge'][1]))
-    # 구역
+    # 구역 (구름나라·추모공원·쉼터) → 그 위에 무지개 바닥 통로를 깔아 한 레이어로 잇는다
     for key, fn in (('cloud', build_cloud), ('grave', build_grave), ('meadow', build_meadow)):
         lay = fn(tiles, deco)
         day.alpha_composite(lay, (Z[key][0], Z[key][1]))
+    # 무지개다리 — 바닥에 깔린 한 장의 무지개 길
+    day.alpha_composite(build_bridge(tiles, deco), (Z['bridge'][0], Z['bridge'][1]))
     return day
 
 
@@ -670,10 +707,17 @@ def night_grade(day):
     w, h = rgb.size
     out = Image.new('RGB', (w, h))
     op = out.load()
+    br_y0, br_y1 = Z['bridge'][1], Z['bridge'][3]
+    br_x0, br_x1 = Z['bridge'][0], Z['bridge'][2]
     for y in range(h):
+        road = (br_y0 <= y <= br_y1)
         for x in range(w):
             r, g, b = px[x, y]
-            op[x, y] = (min(255, int(r*0.46 + 12)), min(255, int(g*0.5 + 18)), min(255, int(b*0.66 + 44)))
+            if road and br_x0 <= x <= br_x1:
+                # 무지개 바닥은 밤에도 색이 살아 있게 (달빛 정도만 올린다)
+                op[x, y] = (min(255, int(r*0.70 + 6)), min(255, int(g*0.68 + 12)), min(255, int(b*0.76 + 26)))
+            else:
+                op[x, y] = (min(255, int(r*0.46 + 12)), min(255, int(g*0.5 + 18)), min(255, int(b*0.66 + 44)))
     glow = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
 
@@ -682,10 +726,10 @@ def night_grade(day):
             t = 1 - i/rad
             gd.ellipse((cx-i, cy-i*0.85, cx+i, cy+i*0.85), fill=(255, 206, 118, int(a*t*t)))
 
-    for gy in (200, 440, 680, 920):                       # 석등
-        lamp(Z['grave'][0] + 400, Z['grave'][1] + gy - 8, 40, 120)
-        lamp(Z['grave'][0] + 560, Z['grave'][1] + gy - 8, 40, 120)
-    for (cx, cy, rad) in [(240, 600, 46), (840, 600, 46), (268, 2550, 38), (812, 2550, 38),
+    for gy in (200, 440, 680, 920):                       # 석등 (새 x 좌표)
+        lamp(Z['grave'][0] + 372, Z['grave'][1] + gy - 8, 40, 120)
+        lamp(Z['grave'][0] + 615, Z['grave'][1] + gy - 8, 40, 120)
+    for (cx, cy, rad) in [(240, 600, 46), (840, 600, 46), (190, 2620, 38), (890, 2620, 38),
                           (150, 2200, 34), (930, 2200, 34), (800, 300, 66), (196, 1090, 40), (884, 1090, 40)]:
         lamp(cx, cy, rad, 100)
     glow = glow.filter(ImageFilter.GaussianBlur(2))
@@ -704,10 +748,38 @@ def night_grade(day):
     return out.convert('RGB')
 
 
+def slot_rects():
+    """인게임 '빈자리' 점선 슬롯의 화면 차지 범위 (아트 px) — 장식과 겹치면 안 된다."""
+    out = []
+    for x in GRAVE_SLOT_X:
+        for y in GRAVE_SLOT_Y:
+            out.append(('grave', x, y))
+    for x in SHELTER_SLOT_X:
+        for y in SHELTER_SLOT_Y:
+            out.append(('meadow', x, y))
+    return [{'zone': z, 'x0': x - SLOT_PAD_X, 'x1': x + SLOT_PAD_X,
+             'y0': y - SLOT_UP, 'y1': y + SLOT_DOWN} for (z, x, y) in out]
+
+
+def check_slots():
+    bad = []
+    for s in slot_rects():
+        for d in DECOR:
+            if d['zone'] != s['zone']:
+                continue
+            if d['x0'] < s['x1'] and d['x1'] > s['x0'] and d['y0'] < s['y1'] and d['y1'] > s['y0']:
+                bad.append((d['name'], round(d['x0']), round(d['y0']), round(d['x1']), round(d['y1']),
+                            s['zone'], round(s['x0']), round(s['y0'])))
+    return bad
+
+
 def main():
     tiles = make_tiles()
     deco = load_decor()
+    DECOR.clear()
     day = compose(tiles, deco)
+    bad = check_slots()
+    print('빈자리 슬롯 겹침:', len(bad), bad[:12])
     day.convert('RGB').save(os.path.join(BASE, 'map-assets', 'bg_day.png'), optimize=True)
     night = night_grade(day)
     night.save(os.path.join(BASE, 'map-assets', 'bg_night.png'), optimize=True)
@@ -720,6 +792,8 @@ def main():
         deco[k].save(os.path.join(BASE, 'map-assets', dst), optimize=True)
     deco['post'].save(os.path.join(BASE, 'map-assets', 'obj_post.png'), optimize=True)
     print('saved maps + objects', {k: v.size for k, v in deco.items() if k in TILE_TARGET})
+    if bad:
+        raise SystemExit('빈자리 슬롯과 겹치는 장식이 있어 배경 생성을 중단했습니다.')
 
 
 if __name__ == '__main__':
