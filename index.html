@@ -952,6 +952,25 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
       </div>
       <div class="help">정원에 서 있는 내 모습이에요 · 바로 저장돼요</div>
     </div>
+    <div class="fg" style="margin-top:12px;">
+      <label>🐾 내 강아지 <span style="font-weight:600;color:#8fa0b6;">(살아있는 아이)</span></label>
+      <div class="gseg" id="dog-alive" style="margin-bottom:8px;">
+        <button type="button" data-on="1">🐾 함께 걷기</button>
+        <button type="button" data-on="0">🚶 혼자 걷기</button>
+      </div>
+      <div class="me-guard">
+        <canvas id="me-dog" width="96" height="96"></canvas>
+        <div class="me-guard-right">
+          <div class="swlabel">품종 12종</div>
+          <div class="dogrow" id="dog-breed"></div>
+          <div class="swlabel">털색</div>
+          <div class="swrow" id="dog-fur"></div>
+          <div class="swlabel">목 스카프</div>
+          <div class="swrow" id="dog-scarf"></div>
+        </div>
+      </div>
+      <div class="help">아래 구역에서 곁을 걷는 아이예요 · 바꾸면 바로 저장돼요</div>
+    </div>
     <div class="fg" style="margin-top:10px;">
       <label>한마디에 표시할 이름</label>
       <div style="display:flex;gap:6px;">
@@ -1017,6 +1036,11 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
 .swrow { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
 .sw { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); padding: 0; }
 .sw.on { border-color: #f6c25b; box-shadow: 0 0 0 2px rgba(246,194,91,0.28); }
+.me-guard canvas#me-dog { width: 72px; height: 72px; background: #2b3648; }
+.dogrow { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
+.dogrow button { padding: 4px 6px; font: 700 10px Pretendard, sans-serif; border-radius: 7px;
+  border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); color: #c3d0e0; }
+.dogrow button.on { border-color: #f6c25b; color: #f6c25b; background: rgba(246,194,91,0.14); }
 
 /* ── 모드 선택 · 도트 편집기 ── */
 .mode-seg { display: flex; gap: 6px; margin-bottom: 10px; }
@@ -1092,7 +1116,7 @@ const APP_CONFIG = {
 /* ───────── 0. 상수 ───────── */
 const PX = 1.25;                     // ★ 원본 도트 픽셀을 1.25배로 키운 배율
 /* 에셋 캐시 버스팅 — 배포 때마다 이 값을 올리면 옛 브라우저 캐시를 건너뛴다 */
-const ASSET_VER = '20261213-3';
+const ASSET_VER = '20261213-4';
 function AV(u) { return u + (u.indexOf('?') > -1 ? '&' : '?') + 'v=' + ASSET_VER; }
 const TOP = 120;                     // 상단 HUD 아래로 정원이 시작되도록 두는 하늘 여백
 const MAPART = { w: 1080, h: 2900 };  // 배경 도트 원본 크기 (map-assets/bg_day.png) — 비석존 확장판
@@ -1185,6 +1209,7 @@ const MAP_ART_SRC = {
   bench:   'map-assets/obj_bench.png',
   lamp:    'map-assets/obj_lamp.png',
   restDog: 'map-assets/obj_rest_dog.png',
+  post:    'map-assets/obj_post.png',
   bdayHat: 'map-assets/obj_bday_hat.png',
   bdayCake:'map-assets/obj_bday_cake.png',
   giftFlower: 'map-assets/gift_flower.png',
@@ -1534,6 +1559,18 @@ if (settings.guardian.gender !== 'male') settings.guardian.gender = 'female';
 if (!GUARD_HAIR[settings.guardian.hair]) settings.guardian.hair = 'espresso';
 if (!GUARD_TOP[settings.guardian.top]) settings.guardian.top = 'rose';
 if (!GUARD_BOTTOM[settings.guardian.bottom]) settings.guardian.bottom = 'plum';
+/* 내 강아지(살아있는 아이) 커마 — 기기에 저장 */
+if (typeof settings.dogAlive !== 'boolean') {
+  /* 비석만 세운 사용자는 아래 구역을 혼자 걷는다 — 쉼터 아이가 있거나 아무 기록이 없을 때만 동반 */
+  var _mineMem = (load(KEY.mem, []) || []).filter(function (m) { return m && m.mine; });
+  settings.dogAlive = _mineMem.length === 0 || _mineMem.some(function (m) { return m.kind === 'shelter'; });
+}
+if (!DOG_FUR_KEYS_OK(settings.dogFur)) settings.dogFur = 'base';
+if (!SCARF_KEYS_OK(settings.dogScarf)) settings.dogScarf = 'red';
+if (typeof settings.dogBreed !== 'string' || !settings.dogBreed) settings.dogBreed = '';
+function DOG_FUR_KEYS_OK(k) { return k === 'base' || k === 'cream' || k === 'golden' || k === 'choco' || k === 'silver'; }
+function SCARF_KEYS_OK(k) { return !!SCARF_COLORS_FOR_SET(k); }
+function SCARF_COLORS_FOR_SET(k) { return { red: 1, yellow: 1, sky: 1, mint: 1, lilac: 1 }[k]; }
 
 let _storageFailAt = 0;
 function storageFail() {
@@ -1707,8 +1744,18 @@ const player = {
 };
 const ownDog = { x: A(500), y: A(2190), dir: 1, walk: 0, sp: 'pome', pose: 'idle', phase: 0, greetWith: null, greetUntil: 0 };
 function ownPetSpecies() {
+  if (settings.dogBreed && SPRITES[settings.dogBreed]) return settings.dogBreed;
   const mine = myMemorials()[0];
   return speciesOf(mine && mine.breed) || 'pome';
+}
+function hasGraveMemorial() {
+  return memorials.some(function (m) { return m.kind === 'grave'; });
+}
+/* 아래 구역은 '살아있는 아이 ON' 일 때만, 구름나라는 세운 비석(떠난 아이)이 마중한다 */
+function ownDogVisible() {
+  if (ownDog.aggro) return true;
+  if (playerZone() === 'cloudland') return hasGraveMemorial();
+  return !!settings.dogAlive;
 }
 
 /* 다른 집 아이들 (정원을 돌아다님) */
@@ -2085,51 +2132,37 @@ function drawArchive() {
   const cnt = archiveCounts();
   const n = Math.min(18, cnt.voices + Math.min(6, cnt.letters));
   const fl = 0.8 + 0.2 * Math.sin(tick * 0.06);
-  const glow = ctx.createRadialGradient(x, y - 52, 2, x, y - 52, 54);
-  glow.addColorStop(0, 'rgba(246,194,91,' + (0.16 * fl).toFixed(3) + ')');
+  const glow = ctx.createRadialGradient(x, y - 60, 2, x, y - 60, 78);
+  glow.addColorStop(0, 'rgba(246,194,91,' + (0.18 * fl).toFixed(3) + ')');
   glow.addColorStop(1, 'rgba(246,194,91,0)');
   ctx.fillStyle = glow;
-  ctx.beginPath(); ctx.arc(x, y - 52, 54, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y - 60, 78, 0, 6.2832); ctx.fill();
 
   ctx.save(); ctx.translate(x, y); ctx.scale(PX, PX);
-  const px = 1;
-  const g = function (dx, dy, w, h, c) { ctx.fillStyle = c; ctx.fillRect(dx, dy, w, h); };
-  /* 받침 구름 */
-  g(-34, -12, 68, 12, '#f3dfc0');
-  g(-30, -16, 60, 6, '#fdeed5');
-  g(-34, -2, 68, 2, '#dfc09e');
-  /* 우체국 상자 */
-  g(-26, -54, 52, 40, '#fdeed5');
-  g(-26, -54, 52, 3, '#fffaef');
-  g(-26, -18, 52, 4, '#ebcbae');
-  g(-30, -58, 60, 6, '#f6c25b');           /* 지붕 */
-  g(-30, -58, 60, 2, '#ffeaa8');
-  g(-24, -52, 48, 2, '#dfc09e');
-  /* 투입구 */
-  g(-12, -44, 24, 5, '#2a1b22');
-  g(-11, -43, 22, 3, '#4a3550');
-  /* 별 표시 */
-  g(-2, -34, 4, 4, '#f6c25b');
-  g(-1, -35, 2, 6, '#ffeaa8');
-  /* 유리창 불빛 */
-  g(-20, -28, 10, 8, '#ffeaa8');
-  g(10, -28, 10, 8, '#ffeaa8');
-  /* 쌓여 있는 편지·음성 캡슐 */
+  if (!drawArtObj('post')) {
+    /* 아트 로딩 전 폴백 — 작은 우체국 상자 */
+    const g = function (dx, dy, w, h, c) { ctx.fillStyle = c; ctx.fillRect(dx, dy, w, h); };
+    g(-34, -12, 68, 12, '#f3dfc0');
+    g(-26, -54, 52, 42, '#fdeed5');
+    g(-30, -58, 60, 6, '#f6c25b');
+    g(-12, -44, 24, 5, '#2a1b22');
+  }
+  /* 쌓여 있는 편지·음성 캡슐 — 건물 앞 바닥 */
   for (let i = 0; i < n; i++) {
     const row = Math.floor(i / 6), col = i % 6;
-    const bx = -22 + col * 8 + (row % 2) * 3;
-    const by = -14 - row * 5;
-    if (i % 3 === 2) {                       /* 음성 캡슐 */
-      g(bx, by - 4, 4, 5, '#b8abdc');
-      g(bx, by - 5, 4, 1, '#e4e0ea');
-    } else {                                 /* 편지 봉투 */
-      g(bx, by - 3, 6, 4, '#fff6e8');
-      g(bx, by - 3, 6, 1, '#ff9cac');
-      g(bx + 2, by - 2, 2, 1, '#c99b80');
+    const bx = -26 + col * 9 + (row % 2) * 3;
+    const by = -2 - row * 5;
+    if (i % 3 === 2) {
+      ctx.fillStyle = '#b8abdc'; ctx.fillRect(bx, by - 5, 4, 5);
+      ctx.fillStyle = '#e4e0ea'; ctx.fillRect(bx, by - 6, 4, 1);
+    } else {
+      ctx.fillStyle = '#fff6e8'; ctx.fillRect(bx, by - 4, 6, 4);
+      ctx.fillStyle = '#ff9cac'; ctx.fillRect(bx, by - 4, 6, 1);
+      ctx.fillStyle = '#c99b80'; ctx.fillRect(bx + 2, by - 3, 2, 1);
     }
   }
   ctx.restore();
-  labelChip(x, y - 72, '☁️ 추억 도착함');
+  labelChip(x, y - 122, '☁️ 추억 도착함');
 }
 function openArchive() {
   const c = archiveCounts();
@@ -2280,9 +2313,9 @@ function drawGiftPile(m) {
 /* ── 묘비 옆 천사 유령 — 진짜 강아지 도트를 반투명·하늘빛으로 띄우고 금빛 천사링만 얹는다 ──
    코드로 그리던 네모난 유령 얼굴은 폐기. sprites/{breed}.png 의 서기 프레임을 1.25배로
    살짝 밝힌 톤 + globalAlpha 0.72 로 sin 둥둥 띄운다. */
-const GHOST_K = 1.25;                          /* 스프라이트 1.2~1.3배 */
-const GHOST_CELL = 32;
-const GHOST_ALPHA = 0.72;
+const GHOST_K = 0.86;                          /* 48px 셀을 살짝 줄여 예전 크기감 */
+const GHOST_CELL = 48;
+const GHOST_ALPHA = 0.62;
 const GHOST_CACHE = {};                        /* key|frame → 하늘빛으로 밝힌 캔버스 */
 const GHOST_HEAD = {};                         /* key → 머리 꼭대기(셀 좌표) */
 function ghostFrame(key, fr) {
@@ -2297,7 +2330,7 @@ function ghostFrame(key, fr) {
   g.drawImage(im, fr * GHOST_CELL, 0, GHOST_CELL, GHOST_CELL, 0, 0, GHOST_CELL, GHOST_CELL);
   /* 픽셀은 그대로 두고 살짝 밝은 하늘빛만 덧입힌다 (알파 유지) */
   g.globalCompositeOperation = 'source-atop';
-  g.fillStyle = 'rgba(214,236,255,0.22)';
+  g.fillStyle = 'rgba(178,158,228,0.62)';
   g.fillRect(0, 0, GHOST_CELL, GHOST_CELL);
   g.globalCompositeOperation = 'source-over';
   GHOST_CACHE[ck] = c;
@@ -2308,7 +2341,7 @@ function ghostFrame(key, fr) {
       const d = g.getImageData(0, 0, GHOST_CELL, GHOST_CELL).data;
       let top = GHOST_CELL, xs = [];
       for (let y = 0; y < GHOST_CELL; y++) {
-        for (let x = 14; x < GHOST_CELL; x++) {
+        for (let x = 20; x < GHOST_CELL; x++) {
           if (d[(y * GHOST_CELL + x) * 4 + 3] > 40) { if (y < top) { top = y; xs = [x]; } else if (y === top) xs.push(x); break; }
         }
         if (top < GHOST_CELL && y > top + 3) break;
@@ -2362,26 +2395,9 @@ function drawGraveGhost(m, side) {
   ctx.globalAlpha = 1;
   ctx.imageSmoothingEnabled = prevSmooth;
 
-  /* 머리 위 깔끔한 작은 금색 천사링 */
-  const hd = GHOST_HEAD[key] || { x: 21, y: 4 };
-  ctx.save();
-  ctx.translate(hd.x + 0.5 - w / 2, hd.y - 1.6 - h + bob * 0.15);
-  ctx.globalAlpha = 0.95;
-  ctx.strokeStyle = '#d99a33';
-  ctx.lineWidth = 1.15;
-  ctx.beginPath(); ctx.ellipse(0, 0, 4.7, 1.9, 0, 0, 6.2832); ctx.stroke();
-  ctx.strokeStyle = '#ffe965';
-  ctx.lineWidth = 0.62;
-  ctx.beginPath(); ctx.ellipse(0, -0.28, 4.2, 1.55, 0, 0, 6.2832); ctx.stroke();
-  ctx.restore();
-
-  /* 별 가루 두어 개 — 천사 느낌만 살짝 */
-  const tw = 0.45 + 0.55 * Math.abs(Math.sin(tick * 0.06 + ph));
-  ctx.globalAlpha = 0.55 * tw;
-  ctx.fillStyle = '#fffaf2';
-  ctx.fillRect(9 + Math.sin(tick * 0.04 + ph) * 1.2, -34, 1.4, 1.4);
-  ctx.fillRect(-12, -22 + Math.cos(tick * 0.05 + ph) * 1.4, 1.1, 1.1);
-  ctx.globalAlpha = 1;
+  /* 금빛 천사링 · 등 날개 · 별빛 — drawDog 와 같은 문법 (48셀 좌표) */
+  ctx.translate(0, -2);
+  drawDogGhostBits(ctx, key);
   ctx.restore();
 }
 function drawMiniDog(x, y, color) {
@@ -2478,8 +2494,150 @@ function rr(c, x, y, w, h, r, col) {
 var SPRITE_KEYS = ['pome', 'maltese', 'poodle', 'corgi', 'shih', 'bichon',
   'golden', 'beagle', 'mix', 'cheese', 'tuxedo', 'russian'];
 var SPRITES = {};
-var SPRITE_CELL = 32;
+var SPRITE_CELL = 48;
 var SPRITE_FR = { stand: 0, walkA: 1, walkB: 2, sit: 3, down: 4 };
+/* ── 털색 변주 — 스프라이트를 1px 밀도 그대로 3톤 램프로 리컬러한다 ── */
+var DOG_FUR = {
+  base: null,
+  cream:  { light: [255, 250, 236], mid: [246, 228, 194], shade: [214, 188, 146] },
+  golden: { light: [250, 213, 150], mid: [232, 173, 84], shade: [190, 130, 56] },
+  choco:  { light: [190, 148, 112], mid: [142, 98, 68], shade: [100, 66, 45] },
+  silver: { light: [234, 238, 244], mid: [196, 204, 215], shade: [150, 160, 174] }
+};
+var SCARF_COLORS = {
+  red:    { top: '#F58B93', bot: '#CE5F6B' },
+  yellow: { top: '#FAD77A', bot: '#D9A94A' },
+  sky:    { top: '#A9D8F5', bot: '#6FAFD8' },
+  mint:   { top: '#A9E5C9', bot: '#6FBF9C' },
+  lilac:  { top: '#CDBBEE', bot: '#9E87C8' }
+};
+var FUR_CACHE = {};
+var SRC_CACHE = {};
+var DOG_METRIC = {};
+
+function dogSourceFrame(key, fr) {
+  var ck0 = key + '|' + fr;
+  if (SRC_CACHE[ck0]) return SRC_CACHE[ck0];
+  var im = SPRITES[key];
+  if (!im || !im.complete || !im.naturalWidth) return null;
+  var c = document.createElement('canvas');
+  c.width = SPRITE_CELL; c.height = SPRITE_CELL;
+  var g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingEnabled = false;
+  g.drawImage(im, fr * SPRITE_CELL, 0, SPRITE_CELL, SPRITE_CELL, 0, 0, SPRITE_CELL, SPRITE_CELL);
+  SRC_CACHE[ck0] = c;
+  return c;
+}
+
+function dogFurFrame(key, fr, fur) {
+  var spec = DOG_FUR[fur];
+  if (!spec) return dogSourceFrame(key, fr);
+  var ck = key + '|' + fr + '|' + fur;
+  if (FUR_CACHE[ck]) return FUR_CACHE[ck];
+  var src = dogSourceFrame(key, fr);
+  if (!src) return null;
+  try {
+    var g = src.getContext('2d', { willReadFrequently: true });
+    var d = g.getImageData(0, 0, SPRITE_CELL, SPRITE_CELL);
+    var px = d.data;
+    for (var i = 0; i < px.length; i += 4) {
+      if (px[i + 3] === 0) continue;
+      var r = px[i] / 255, gg = px[i + 1] / 255, b = px[i + 2] / 255;
+      var l = 0.299 * r + 0.587 * gg + 0.114 * b;
+      if (l < 0.22) continue;                       /* 아웃라인·눈동자·코는 그대로 */
+      var t = Math.max(0, Math.min(1, (l - 0.22) / 0.72));
+      var lo = spec.shade, mid = spec.mid, hi = spec.light, nr, ng, nb;
+      if (t < 0.5) { var u = t * 2; nr = lo[0] + (mid[0] - lo[0]) * u; ng = lo[1] + (mid[1] - lo[1]) * u; nb = lo[2] + (mid[2] - lo[2]) * u; }
+      else { var v = (t - 0.5) * 2; nr = mid[0] + (hi[0] - mid[0]) * v; ng = mid[1] + (hi[1] - mid[1]) * v; nb = mid[2] + (hi[2] - mid[2]) * v; }
+      px[i] = Math.round(nr); px[i + 1] = Math.round(ng); px[i + 2] = Math.round(nb);
+    }
+    g.putImageData(d, 0, 0);
+  } catch (e) {}
+  FUR_CACHE[ck] = src;
+  return src;
+}
+
+/* 머리 꼭대기·몸통 경계 — 천사링·스카프 위치 계산용 */
+function dogMetric(key) {
+  if (DOG_METRIC[key]) return DOG_METRIC[key];
+  var src = dogSourceFrame(key, SPRITE_FR.stand);
+  var m = { head: { x: 30, y: 8 }, box: { x: 8, y: 6, w: 32, h: 36 } };
+  if (src) {
+    try {
+      var g = src.getContext('2d', { willReadFrequently: true });
+      var d = g.getImageData(0, 0, SPRITE_CELL, SPRITE_CELL).data;
+      var top = SPRITE_CELL, xs = [], minx = SPRITE_CELL, maxx = 0, maxy = 0;
+      for (var y = 0; y < SPRITE_CELL; y++) {
+        for (var x = 0; x < SPRITE_CELL; x++) {
+          if (d[(y * SPRITE_CELL + x) * 4 + 3] > 40) {
+            if (x < minx) minx = x; if (x > maxx) maxx = x; if (y > maxy) maxy = y;
+            if (y < top) { top = y; xs = [x]; } else if (y === top) xs.push(x);
+          }
+        }
+      }
+      if (top < SPRITE_CELL && xs.length) {
+        m.head = { x: xs.reduce(function (a, b) { return a + b; }, 0) / xs.length, y: top };
+        m.box = { x: minx, y: top, w: maxx - minx + 1, h: maxy - top + 1 };
+      }
+    } catch (e) {}
+  }
+  DOG_METRIC[key] = m;
+  return m;
+}
+
+function drawDogScarf(c, key) {
+  var cfg = SCARF_COLORS[settings.dogScarf || 'red'] || SCARF_COLORS.red;
+  var m = dogMetric(key);
+  c.save();
+  c.translate(-24, -46);                        /* 48셀 좌표 → 스프라이트 좌표 */
+  var nx = m.head.x - 6;                        /* 머리 바로 뒤 목 */
+  var ny = m.head.y + m.box.h * 0.40;
+  var bw = Math.max(8, Math.round(m.box.w * 0.36));
+  c.fillStyle = cfg.top;
+  c.fillRect(nx - bw / 2, ny, bw, 3);
+  c.fillStyle = cfg.bot;
+  c.fillRect(nx - bw / 2, ny + 2, bw, 1);
+  c.fillRect(nx - bw / 2 + 1, ny + 3, 2, 2);     /* 매듭 꼬리 */
+  c.fillStyle = '#FFF7E4';
+  c.fillRect(nx, ny + 1, 2, 2);                  /* 이름표 */
+  c.restore();
+}
+
+function drawDogGhostBits(c, key) {
+  var m = dogMetric(key);
+  /* 등 위 작은 날개 */
+  c.save();
+  c.translate(-24, -46);
+  c.globalAlpha = 0.86;
+  c.fillStyle = '#F7F3FF';
+  c.beginPath();
+  c.moveTo(m.box.x + m.box.w * 0.46, m.box.y + m.box.h * 0.40);
+  c.quadraticCurveTo(m.box.x + m.box.w * 0.06, m.box.y + m.box.h * 0.14, m.box.x - 2, m.box.y + m.box.h * 0.46);
+  c.quadraticCurveTo(m.box.x + m.box.w * 0.14, m.box.y + m.box.h * 0.48, m.box.x + m.box.w * 0.20, m.box.y + m.box.h * 0.64);
+  c.quadraticCurveTo(m.box.x + m.box.w * 0.34, m.box.y + m.box.h * 0.54, m.box.x + m.box.w * 0.46, m.box.y + m.box.h * 0.40);
+  c.fill();
+  c.strokeStyle = 'rgba(158,135,200,0.8)'; c.lineWidth = 1; c.stroke();
+  c.restore();
+  /* 금빛 천사링 */
+  c.save();
+  c.translate(-24, -46);
+  c.globalAlpha = 0.95;
+  c.strokeStyle = '#D69A32'; c.lineWidth = 1.6;
+  c.beginPath(); c.ellipse(m.head.x, m.head.y - 3.6, 6.4, 2.4, 0, 0, 6.2832); c.stroke();
+  c.strokeStyle = '#FFEC8A'; c.lineWidth = 0.9;
+  c.beginPath(); c.ellipse(m.head.x, m.head.y - 4.1, 5.6, 2.0, 0, 0, 6.2832); c.stroke();
+  c.restore();
+  /* 별빛 2개 */
+  var tw = 0.3 + 0.7 * Math.abs(Math.sin(tick * 0.06 + m.head.x));
+  c.save();
+  c.translate(-24, -46);
+  c.globalAlpha = Math.min(1, tw + 0.15);
+  c.fillStyle = '#FFFCE8';
+  c.fillRect(m.head.x + 11, m.box.y + 3, 1.8, 1.8);
+  c.fillRect(m.head.x - 9, m.box.y + 12 + Math.sin(tick * 0.05) * 1.4, 1.4, 1.4);
+  c.restore();
+}
+
 (function loadSprites() {
   SPRITE_KEYS.forEach(function (k) {
     var im = new Image();
@@ -2493,8 +2651,8 @@ function drawDog(o) {
   var pose = o.pose || 'idle';
   var ph = o.phase || 0;
   var key = (typeof o.sp === 'string' && SPRITES[o.sp]) ? o.sp : 'mix';
-  var img = SPRITES[key];
-  var sz = o.big ? 1.12 : 1.02;
+  var ghost = !!o.ghost;
+  var sz = o.big ? 1.08 : 1.0;
   var walking = pose === 'walk';
 
   /* 걷기 2프레임 교대 + 1px 바운스 — 120Hz에서도 60fps 시간 보정으로 잔잔한 산책 템포 */
@@ -2510,14 +2668,16 @@ function drawDog(o) {
   var breathe = Math.sin(tick * 0.05 + ph) > 0.55 ? -1 : 0;
   var hop = pose === 'ball' ? -Math.abs(Math.sin(tick * 0.17 + ph)) * 7 : 0;
   var bob = walking ? (step ? -1 : 0) : (pose === 'greet' || pose === 'bark') ? (Math.sin(tick * 0.3 + ph) > 0.6 ? -1 : 0) : breathe;
+  if (ghost) bob -= 2 + Math.sin(tick * 0.05 + ph) * 2.2;
+  var img = ghost ? dogSourceFrame(key, fr) : dogFurFrame(key, fr, o.fur || 'base');
 
   c.save();
   c.translate(o.x, o.y);
   /* 그림자 */
-  c.fillStyle = 'rgba(0,0,0,0.24)';
+  c.fillStyle = ghost ? 'rgba(120,104,160,0.13)' : 'rgba(0,0,0,0.24)';
   c.beginPath(); c.ellipse(0, 0, 11.5 * (o.big ? 1.1 : 1) * (hop ? 0.8 : 1), 3.2, 0, 0, 6.2832); c.fill();
   /* 걷기 먼지 */
-  if (walking && step) {
+  if (walking && step && !ghost) {
     c.fillStyle = 'rgba(255,255,255,0.34)';
     c.fillRect(-13, -1.5, 1.4, 1.4);
     c.fillRect(-15.5, -0.6, 1.1, 1.1);
@@ -2526,8 +2686,23 @@ function drawDog(o) {
   c.translate(0, bob + hop);
   var prevSmooth = c.imageSmoothingEnabled;
   c.imageSmoothingEnabled = false;
-  if (img && img.complete && img.naturalWidth) {
-    c.drawImage(img, fr * SPRITE_CELL, 0, SPRITE_CELL, SPRITE_CELL, -16, -32, 32, 32);
+  if (ghost) {
+    /* 은은한 라벤더 아우라 */
+    var ag = c.createRadialGradient(0, -24, 2, 0, -24, 30);
+    ag.addColorStop(0, 'rgba(210,196,246,0.34)');
+    ag.addColorStop(1, 'rgba(210,196,246,0)');
+    c.fillStyle = ag;
+    c.beginPath(); c.arc(0, -24, 30, 0, 6.2832); c.fill();
+    var gi = ghostFrame(key, fr);
+    if (gi) {
+      c.globalAlpha = 0.92;
+      c.drawImage(gi, 0, 0, SPRITE_CELL, SPRITE_CELL, -24, -46, SPRITE_CELL, SPRITE_CELL);
+      c.globalAlpha = 1;
+    }
+    drawDogGhostBits(c, key);
+  } else {
+    if (img) c.drawImage(img, 0, 0, SPRITE_CELL, SPRITE_CELL, -24, -46, SPRITE_CELL, SPRITE_CELL);
+    if (o.scarf) drawDogScarf(c, key);
   }
   c.imageSmoothingEnabled = prevSmooth;
 
@@ -2555,13 +2730,13 @@ function drawDog(o) {
   if (pose === 'bark') {                      /* 멍멍 */
     c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 0.9;
     for (var j = 0; j < 2; j++) {
-      c.beginPath(); c.arc(17 + j * 1.2, -22, 3.2 + j * 2, -0.8, 0.8); c.stroke();
+      c.beginPath(); c.arc(17 + j * 1.2, -30, 3.2 + j * 2, -0.8, 0.8); c.stroke();
     }
   }
   if (pose === 'greet') {                     /* 인사 하트 */
     c.fillStyle = 'rgba(244,143,177,0.92)';
     c.font = '8px sans-serif'; c.textAlign = 'center';
-    c.fillText('♥', 3, -34 + Math.sin(tick * 0.2) * 1.6);
+    c.fillText('♥', 3, -44 + Math.sin(tick * 0.2) * 1.6);
   }
   if (pose === 'lie') {
     c.fillStyle = 'rgba(190,214,240,0.75)';
@@ -2771,7 +2946,7 @@ function draw() {
   NEIGHBORS.forEach(function (d) { ents.push({ y: d.y, kind: 'dog', d: d }); });
   remotePeers.forEach(function (p) { ents.push({ y: p.y, kind: 'peer', d: p }); });
   ents.push({ y: player.y, kind: 'player', d: null });
-  ents.push({ y: ownDog.y + 0.1, kind: 'own', d: null });
+  if (ownDogVisible()) ents.push({ y: ownDog.y + 0.1, kind: 'own', d: null });
   ents.sort(function (a, b) { return a.y - b.y; });
 
   ents.forEach(function (e) {
@@ -2790,7 +2965,13 @@ function draw() {
     else if (e.kind === 'dog') { drawDog(e.d); drawPetFX(e.d); }
     else if (e.kind === 'peer') drawPeer(e.d);
     else if (e.kind === 'player') drawGuardian(player);
-    else if (e.kind === 'own') drawDog(ownDog);
+    else if (e.kind === 'own') {
+      const inCloud = playerZone() === 'cloudland';
+      ownDog.ghost = inCloud;
+      ownDog.scarf = !inCloud;
+      ownDog.fur = settings.dogFur || 'base';
+      drawDog(ownDog);
+    }
   });
 
   /* 터치 리플 */
@@ -2870,16 +3051,34 @@ function updatePlayer() {
   player.moving = moved;
   if (moved) player.walk += player.speed; else player.walk = 0;
 
-  /* 내 아이 — 보호자가 움직이면 먼저 따라오고, 인사 타이밍에만 잠깐 마주 섭니다 */
+  /* 내 아이 — 살아있는 아이(아래)와 떠난 아이(구름나라)가 다르게 움직인다 */
   ownDog.sp = ownPetSpecies();
-  if (ownDog.aggro) { /* ⚽ 공을 쫓는 동안은 공 코드가 위치를 움직인다 */ } else {
+  const zoneNow = playerZone();
+  if (zoneNow === 'cloudland' && ownDog.lastZone !== 'cloudland') {
+    /* 무지개다리를 다 넘어 구름나라에 들어서면, 세운 비석의 아이가 다리 어귀에서 마중한다 */
+    ownDog.x = BRIDGE_EDGE.cloud.x;
+    ownDog.y = BRIDGE_EDGE.cloud.y - 6;
+    ownDog.dir = 1;
+    ownDog.greetWith = { x: player.x, y: player.y };
+    ownDog.greetTx = player.x - player.dir * 26;
+    ownDog.greetTy = player.y + 2;
+    ownDog.greetUntil = Date.now() + 3000;
+    if (hasGraveMemorial()) addHearts(ownDog.x, ownDog.y - 30, 4);
+  }
+  ownDog.lastZone = zoneNow;
+  if (ownDog.aggro) { /* ⚽ 공을 쫓는 동안은 공 코드가 위치를 움직인다 */ } else if (!ownDogVisible()) {
+    /* 아래 구역에서 '살아있는 아이'가 꺼져 있으면 보호자는 혼자 산책한다 */
+    ownDog.pose = 'idle';
+    ownDog.walking = false;
+  } else {
   if (player.moving) { ownDog.greetWith = null; ownDog.greetUntil = 0; }
   const greeting = !!(ownDog.greetWith && Date.now() < ownDog.greetUntil);
   let sideX = player.x - player.dir * 30;
   let sideY = player.y + 2;                   /* 보호자 발선과 같은 바닥선 — 공중부양 방지 */
-  /* 살아있는 아이는 무지개다리를 넘지 못한다 — 비석 쪽 다리 어귀에서 기다린다 */
+  /* 살아있는 아이는 무지개다리를 넘지 못한다 — 비석 쪽 다리 어귀에서 기다린다.
+     구름나라의 떠난 아이는 다리를 넘어 곁을 지킨다. */
   let ogWaiting = false;
-  if (player.y < BRIDGE_EDGE.grave.y - 10) {
+  if (zoneNow !== 'cloudland' && player.y < BRIDGE_EDGE.grave.y - 10) {
     sideX = BRIDGE_EDGE.grave.x + (player.x >= BRIDGE_EDGE.grave.x ? 18 : -18);
     sideY = BRIDGE_EDGE.grave.y + 12;
     ogWaiting = true;
@@ -5253,6 +5452,76 @@ Array.prototype.forEach.call(document.querySelectorAll('#gd-gender button'), fun
   });
 });
 
+/* ── 내 강아지 커마 UI ── */
+const DOG_NAMES = { pome: '포메', maltese: '말티즈', poodle: '푸들', corgi: '웰시코기', shih: '시츄', bichon: '비숑',
+  golden: '골든', beagle: '비글', mix: '믹스', cheese: '치즈냥', tuxedo: '턱시도', russian: '러시안' };
+const FUR_SWATCH = { base: '#EFD9AE', cream: '#FFF4DE', golden: '#E8AC55', choco: '#8E6244', silver: '#C6CEDA' };
+function paintDogUI() {
+  const host = $('dog-alive');
+  if (host) Array.prototype.forEach.call(host.querySelectorAll('button'), function (b) {
+    b.classList.toggle('on', (b.getAttribute('data-on') === '1') === !!settings.dogAlive);
+  });
+  const bh = $('dog-breed');
+  if (bh) {
+    bh.innerHTML = '';
+    SPRITE_KEYS.forEach(function (k) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = DOG_NAMES[k] || k;
+      b.className = (settings.dogBreed === k || (!settings.dogBreed && ownPetSpecies() === k)) ? 'on' : '';
+      b.addEventListener('click', function () {
+        settings.dogBreed = k; saveSet(); paintDogUI(); paintDogCard();
+      });
+      bh.appendChild(b);
+    });
+  }
+  const fh = $('dog-fur');
+  if (fh) {
+    fh.innerHTML = '';
+    Object.keys(FUR_SWATCH).forEach(function (k) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'sw' + (settings.dogFur === k ? ' on' : '');
+      b.style.background = FUR_SWATCH[k]; b.title = k;
+      b.addEventListener('click', function () { settings.dogFur = k; saveSet(); paintDogUI(); paintDogCard(); });
+      fh.appendChild(b);
+    });
+  }
+  const sh = $('dog-scarf');
+  if (sh) {
+    sh.innerHTML = '';
+    Object.keys(SCARF_COLORS).forEach(function (k) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'sw' + (settings.dogScarf === k ? ' on' : '');
+      b.style.background = SCARF_COLORS[k].top; b.title = k;
+      b.addEventListener('click', function () { settings.dogScarf = k; saveSet(); paintDogUI(); paintDogCard(); });
+      sh.appendChild(b);
+    });
+  }
+  paintDogCard();
+}
+function paintDogCard() {
+  const cv = $('me-dog'); if (!cv) return;
+  const g = cv.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.fillStyle = '#243044'; g.fillRect(0, 0, cv.width, cv.height);
+  const key = ownPetSpecies();
+  const fr = dogFurFrame(key, SPRITE_FR.stand, settings.dogFur || 'base');
+  if (!fr) return;
+  g.imageSmoothingEnabled = false;
+  g.setTransform(2, 0, 0, 2, 0, 0);
+  g.drawImage(fr, 0, 0);
+  drawDogScarf(g, key);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+}
+Array.prototype.forEach.call(document.querySelectorAll('#dog-alive button'), function (b) {
+  b.addEventListener('click', function () {
+    settings.dogAlive = b.getAttribute('data-on') === '1';
+    saveSet(); paintDogUI();
+    toast(settings.dogAlive ? '살아있는 아이와 함께 걸어요' : '아래 구역은 혼자 산책할게요');
+  });
+});
+
 function paintMe() {
   const av = $('me-av'), nm = $('me-name'), sub = $('me-sub'), btn = $('me-login');
   if (isLogged()) {
@@ -5300,7 +5569,7 @@ $('me-mine').addEventListener('click', function () {
   player.tx = s.x; player.ty = s.y + 32;
   addHearts(s.x, s.y - 24, 3);
 });
-$('btn-me').addEventListener('click', function () { paintMe(); paintGuardianUI(); openModal('me-modal'); });
+$('btn-me').addEventListener('click', function () { paintMe(); paintGuardianUI(); paintDogUI(); openModal('me-modal'); });
 
 /* ───────── 23. 배경 음악 · 넓게 보기 ───────── */
 (function bgm() {
