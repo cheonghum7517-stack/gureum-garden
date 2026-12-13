@@ -538,10 +538,10 @@ def build(preview=True):
         a = math.radians(i)
         rr_ = 288 + 10 * math.sin(a * 3 + 1)
         ring_band |= ell_mask(600 + math.cos(a) * rr_, 2214 + math.sin(a) * 86, 60, 36)
-    scatter_flowers(arr, ring_band & mead, 260, seed=101)
-    scatter_flowers(arr, mead & ~ring_band, 320, seed=102)
+    scatter_flowers(arr, ring_band & mead, 120, seed=101)
+    scatter_flowers(arr, mead & ~ring_band, 110, seed=102)
     # 산책존 안쪽 풀밭에 클로버·꽃 패치
-    for cx, cy, n in ((600, 2214, 40), (420, 2180, 26), (780, 2246, 26), (300, 2280, 18), (880, 2160, 18)):
+    for cx, cy, n in ((600, 2214, 18), (420, 2180, 12), (780, 2246, 12), (300, 2280, 8), (880, 2160, 8)):
         patch = ell_mask(cx, cy, 96, 52) & mead
         scatter_flowers(arr, patch, n, seed=int(cx + cy))
 

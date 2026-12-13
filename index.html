@@ -1655,6 +1655,12 @@ const ctx = canvas.getContext('2d');
 let W = 0, H = 0, DPR = 1;
 let zoom = 1, zoomTo = 1;
 /* PC 넓은 화면에서는 정원이 화면을 시원하게 채우도록 조금 당겨 본다 */
+/* PC 왼쪽 160×600 광고가 켜져 있으면 정원이 그 자리를 가리지 않게 비켜 그린다 */
+function stageShift() {
+  if (window.innerWidth < 960) return 0;
+  if (!document.body.classList.contains('ads-side')) return 0;
+  return 176;
+}
 function idealZoom() {
   if (window.innerWidth >= 960) return clamp(Math.max(window.innerWidth / 1240, window.innerHeight / 1080), 0.95, 1.45);
   return 1;
@@ -2696,7 +2702,7 @@ function draw() {
   drawSky();
 
   ctx.save();
-  ctx.translate(-cam.x * zoom, -cam.y * zoom);
+  ctx.translate(-cam.x * zoom + stageShift(), -cam.y * zoom);
   ctx.scale(zoom, zoom);
   ctx.translate(0, TOP);
 
@@ -2838,11 +2844,10 @@ function updatePlayer() {
     sideX = BRIDGE_EDGE.grave.x + (player.x >= BRIDGE_EDGE.grave.x ? 18 : -18);
     sideY = BRIDGE_EDGE.grave.y + 12;
     ogWaiting = true;
-    ownDog.greetWith = null; ownDog.greetUntil = 0;
   }
   const ddx = sideX - ownDog.x, ddy = sideY - ownDog.y;
   const dd = Math.hypot(ddx, ddy);
-  if (greeting) {
+  if (greeting && ownDog.greetWith) {
     /* 자석 코 인사 — 두 아이가 마주 보는 중간 지점으로 빠르게 붙는다 */
     const g = ownDog.greetWith;
     const tx = (ownDog.greetTx === undefined) ? ownDog.x : ownDog.greetTx;
@@ -3339,7 +3344,7 @@ function hideThrowUI() {
 }
 function positionThrowUI() {
   if (!throwUI || throwUI.style.display === 'none') return;
-  const sx = (player.x - cam.x) * zoom;
+  const sx = (player.x - cam.x) * zoom + stageShift();
   const sy = (player.y + TOP - cam.y) * zoom;
   const R = Math.min(96, Math.max(72, Math.min(W, H) * 0.16));
   const btns = throwUI.querySelectorAll('[data-throw]');
@@ -3476,7 +3481,7 @@ window.addEventListener('keyup', function (e) {
 });
 
 function screenToWorld(sx, sy) {
-  return { x: cam.x + sx / zoom, y: cam.y + sy / zoom - TOP };
+  return { x: cam.x + (sx - stageShift()) / zoom, y: cam.y + sy / zoom - TOP };
 }
 
 canvas.addEventListener('pointerdown', function (e) {
@@ -6132,6 +6137,7 @@ function initAds() {
     return;
   }
   if (wrap) wrap.classList.add('on');
+  document.body.classList.toggle('ads-side', isPc);
   if (!isPc) document.body.classList.add('ads-top');
   else document.body.classList.remove('ads-top');
   ins.setAttribute('data-ad-unit', unit);
