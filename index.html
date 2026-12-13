@@ -77,6 +77,25 @@ html, body {
 }
 .ad-slot .ad-txt { font-size: 11px; line-height: 1.35; color: #8fa1ba; }
 .ad-slot .ad-txt b { color: #c6d3e4; font-weight: 700; display: block; font-size: 11.5px; }
+.ad-side-wrap {
+  display: none; position: fixed; left: 16px; top: 50%; transform: translateY(-50%);
+  width: 160px; height: 600px; z-index: 30; pointer-events: auto;
+  background: rgba(16, 23, 35, 0.90); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.38); overflow: hidden;
+  align-items: center; justify-content: center; flex-direction: column; text-align: center; padding: 12px;
+}
+.ad-side-ph { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.ad-side-ph .ad-tag {
+  font-family: var(--pixel); font-size: 10px; letter-spacing: .06em; color: #0f1622;
+  background: #55657c; border-radius: 4px; padding: 2px 6px;
+}
+.ad-side-ph .ad-txt { font-size: 11.5px; line-height: 1.45; color: #8fa1ba; }
+.ad-side-ph .ad-txt b { color: #c6d3e4; font-weight: 700; display: block; margin-bottom: 4px; }
+@media (min-width: 960px) {
+  .ad-wrap { display: none; }
+  .ad-side-wrap { display: flex; }
+  .hud-top { top: calc(14px + var(--safe-top)); }
+}
 
 /* ── 상단 HUD ── */
 .hud-top {
@@ -597,6 +616,15 @@ html, body {
   </div>
 </div>
 
+<!-- PC 왼쪽 세로 160×600 광고 슬롯 (960px 이상) -->
+<div class="ad-side-wrap" id="ad-side-left" role="complementary" aria-label="PC 광고">
+  <div class="ad-side-ph" id="ad-side-ph">
+    <span class="ad-tag">AD · 160×600</span>
+    <span class="ad-txt"><b>구름별 정원 후원</b>PC 화면에서는 왼쪽 세로 배너가 표시됩니다</span>
+  </div>
+  <ins class="kakao_ad_area" id="adfit-pc-ins" style="display:none;" data-ad-unit="" data-ad-width="160" data-ad-height="600"></ins>
+</div>
+
 <!-- 상단 HUD -->
 <div class="hud-top">
   <div class="hud-left">
@@ -1048,7 +1076,8 @@ html, body {
 const APP_CONFIG = {
   SUPABASE_URL: '',
   SUPABASE_ANON_KEY: '',
-  ADFIT_UNIT: '',                                  /* 카카오 애드핏 광고 단위 ID (없으면 초대 문구 유지) */
+  ADFIT_UNIT: '',                                  /* 모바일 카카오 애드핏 광고 단위 ID (320x50) */
+  ADFIT_PC_UNIT: '',                               /* PC 왼쪽 세로 카카오 애드핏 단위 ID (160x600) */
   CONTACT_EMAIL: 'https://ig.me/m/gureum.taekbae', /* 이용약관·개인정보·문의에 표시되는 연락처 (인스타 DM) */
   SITE_URL: 'https://gureum-garden.pages.dev'      /* 배포 후 실제 주소로 바꾸세요 */
 };
@@ -5499,14 +5528,15 @@ const Cloud = (function () {
   };
 })();
 
-/* 광고 슬롯 — 애드핏 단위 ID가 있으면 스크립트를 붙이고 ins를 보여 준다 */
+/* 광고 슬롯 — 화면 폭에 맞춰 모바일(320x50) 또는 PC 왼쪽(160x600) 애드핏을 붙인다 */
 function initAds() {
-  const unit = String(APP_CONFIG.ADFIT_UNIT || '').trim();
-  const ins = $('adfit-ins');
+  const isPc = window.innerWidth >= 960;
+  const unit = String(isPc ? (APP_CONFIG.ADFIT_PC_UNIT || '') : (APP_CONFIG.ADFIT_UNIT || '')).trim();
+  const ins = $(isPc ? 'adfit-pc-ins' : 'adfit-ins');
+  const ph = $(isPc ? 'ad-side-ph' : 'ad-ph');
   if (!unit || !ins) return;
   ins.setAttribute('data-ad-unit', unit);
   ins.style.display = 'block';
-  const ph = $('ad-ph');
   if (ph) ph.style.display = 'none';
   if (!document.getElementById('kakao-adfit-sdk')) {
     const s = document.createElement('script');
