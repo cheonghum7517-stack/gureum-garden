@@ -2604,25 +2604,29 @@ function dogFurFrame(key, fr, fur) {
   if (FUR_CACHE[ck]) return FUR_CACHE[ck];
   var src = dogSourceFrame(key, fr);
   if (!src) return null;
+  var out = document.createElement('canvas');
+  out.width = SPRITE_CELL; out.height = SPRITE_CELL;
+  var og = out.getContext('2d', { willReadFrequently: true });
+  og.imageSmoothingEnabled = false;
+  og.drawImage(src, 0, 0);
   try {
-    var g = src.getContext('2d', { willReadFrequently: true });
-    var d = g.getImageData(0, 0, SPRITE_CELL, SPRITE_CELL);
+    var d = og.getImageData(0, 0, SPRITE_CELL, SPRITE_CELL);
     var px = d.data;
     for (var i = 0; i < px.length; i += 4) {
       if (px[i + 3] === 0) continue;
       var r = px[i] / 255, gg = px[i + 1] / 255, b = px[i + 2] / 255;
       var l = 0.299 * r + 0.587 * gg + 0.114 * b;
-      if (l < 0.22) continue;                       /* 아웃라인·눈동자·코는 그대로 */
-      var t = Math.max(0, Math.min(1, (l - 0.22) / 0.72));
+      if (l < 0.29) continue;                       /* #4A3733 아웃라인(0.24)·눈동자·코는 그대로 보호 */
+      var t = Math.max(0, Math.min(1, (l - 0.29) / 0.65));
       var lo = spec.shade, mid = spec.mid, hi = spec.light, nr, ng, nb;
       if (t < 0.5) { var u = t * 2; nr = lo[0] + (mid[0] - lo[0]) * u; ng = lo[1] + (mid[1] - lo[1]) * u; nb = lo[2] + (mid[2] - lo[2]) * u; }
       else { var v = (t - 0.5) * 2; nr = mid[0] + (hi[0] - mid[0]) * v; ng = mid[1] + (hi[1] - mid[1]) * v; nb = mid[2] + (hi[2] - mid[2]) * v; }
       px[i] = Math.round(nr); px[i + 1] = Math.round(ng); px[i + 2] = Math.round(nb);
     }
-    g.putImageData(d, 0, 0);
+    og.putImageData(d, 0, 0);
   } catch (e) {}
-  FUR_CACHE[ck] = src;
-  return src;
+  FUR_CACHE[ck] = out;
+  return out;
 }
 
 /* 머리 꼭대기·몸통 경계 — 천사링·스카프 위치 계산용 (프레임별) */
@@ -5697,7 +5701,10 @@ function paintDogCard() {
   g.imageSmoothingEnabled = false;
   g.setTransform(2, 0, 0, 2, 0, 0);
   g.drawImage(fr, 0, 0);
-  drawDogScarf(g, key);
+  g.save();
+  g.translate(24, 46);
+  drawDogScarf(g, key, SPRITE_FR.stand);
+  g.restore();
   g.setTransform(1, 0, 0, 1, 0, 0);
 }
 Array.prototype.forEach.call(document.querySelectorAll('#dog-alive button'), function (b) {
