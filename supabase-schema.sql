@@ -9,6 +9,8 @@
 --  · 예시 사연(seed-*)은 user_id 가 NULL 이라 누구도 수정할 수 없습니다(RLS).
 --  · 사진은 MVP 에서 data URL(≤320KB)을 photo_url 에 저장합니다. 사용자가 늘면
 --    Supabase Storage 버킷으로 옮기고 public URL을 photo_url 에 넣으면 됩니다.
+--  · photo_url 은 DB CHECK 제약(memorials_photo_url_chk · posts_photo_url_chk)으로도 검증합니다.
+--    NULL / ≤500,000자 / data:image base64 / https:// 만 허용 — 클라이언트를 우회한 직접 요청 차단.
 --  · 목소리 편지는 개인정보 보호를 위해 서버에 저장하지 않습니다(브라우저에만).
 -- =====================================================================
 
@@ -49,6 +51,23 @@ create index if not exists memorials_zone_idx on public.memorials (zone, created
 -- id는 앱이 HTML 속성·querySelector에 그대로 쓰므로 형식을 제한한다 (따옴표·괄호·공백 금지)
 alter table public.memorials drop constraint if exists memorials_id_fmt;
 alter table public.memorials add constraint memorials_id_fmt check (id ~ '^[A-Za-z0-9_-]{1,64}$');
+
+-- photo_url 은 서버(DB)에서도 검증한다 — 클라이언트를 우회한 직접 요청도 막기 위함.
+--   · NULL 허용(사진 없음)
+--   · ≤ 500,000자 (앱은 320,000자 이내로 줄여 저장하지만 여유를 둔다)
+--   · 우리가 만든 data:image/... base64 URL 또는 Supabase Storage 같은 https URL
+--   · javascript: · text/html · data:image/svg+xml 같은 값은 거부(속성 삽입/XSS 차단)
+alter table public.memorials drop constraint if exists memorials_photo_url_chk;
+alter table public.memorials add constraint memorials_photo_url_chk check (
+  photo_url is null
+  or (
+    char_length(photo_url) <= 500000
+    and (
+      photo_url ~ '^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$'
+      or photo_url ~ '^https://'
+    )
+  )
+);
 
 alter table public.memorials enable row level security;
 
@@ -121,6 +140,19 @@ create index if not exists posts_created_idx on public.posts (created_at desc);
 
 alter table public.posts drop constraint if exists posts_id_fmt;
 alter table public.posts add constraint posts_id_fmt check (id ~ '^[A-Za-z0-9_-]{1,64}$');
+
+-- 자랑 게시판 사진도 같은 규칙으로 서버에서 검증한다 (memorials_photo_url_chk 와 동일)
+alter table public.posts drop constraint if exists posts_photo_url_chk;
+alter table public.posts add constraint posts_photo_url_chk check (
+  photo_url is null
+  or (
+    char_length(photo_url) <= 500000
+    and (
+      photo_url ~ '^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$'
+      or photo_url ~ '^https://'
+    )
+  )
+);
 
 alter table public.posts enable row level security;
 
