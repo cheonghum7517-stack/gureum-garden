@@ -34,7 +34,7 @@ async def open_page(b, vw, vh, mobile, phase='morning'):
     await page.add_init_script(
         "localStorage.clear();"
         "localStorage.setItem('gureum.garden.v1.settings', JSON.stringify({phase:'%s',bgm:false}));" % phase)
-    await page.goto("http://127.0.0.1:%d/index.html?v=20261213-4" % PORT, wait_until="load")
+    await page.goto("http://127.0.0.1:%d/index.html?v=20261213-5" % PORT, wait_until="load")
     await page.wait_for_timeout(2200)
     return ctx, page, errs, net404
 
