@@ -7,6 +7,11 @@
 <meta name="description" content="떠난 반려동물과 곁에 있는 아이를 위한 온라인 추모 정원. 사연을 남기고, 촛불을 밝히고, 구름택배 공중전화로 하고 싶던 말을 전해 보세요. 무료로 자리를 만들 수 있어요.">
 <meta name="theme-color" content="#0c131d">
 <meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="구름별 정원">
+<meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -1516,7 +1521,11 @@ function clean(s, max) {
 }
 /* 저장된 이미지 주소——우리가 만든 data URL만 통과시킨다 (속성 삽입/XSS 방지) */
 function safeImgUrl(v) {
-  return (typeof v === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/.test(v)) ? v : '';
+  if (typeof v !== 'string') return '';
+  /* 우리가 만든 data URL, 또는 Supabase Storage 같은 https 주소만 통과 (따옴표·태그 문자 차단) */
+  if (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/.test(v)) return v;
+  if (/^https:\/\/[^\s"'<>]+$/.test(v)) return v;
+  return '';
 }
 function pad2(n) { return (n < 10 ? '0' : '') + n; }
 function todayKey() { const d = new Date(); return pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
