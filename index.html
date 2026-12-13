@@ -1123,7 +1123,7 @@ const BRIDGE_EDGE = {
 };
 
 /* 격자 슬롯 — 겹침이 생기지 않게 고정 좌표로만 배치합니다 (현충원형 6열 × 8행 = 48칸) */
-const GRAVE_COLS = [185, 301, 417, 663, 779, 895].map(A);
+const GRAVE_COLS = [168, 305, 442, 638, 775, 912].map(A);
 const GRAVE_ROWS = [1120, 1240, 1360, 1480, 1600, 1720, 1840, 1960].map(A);
 const SHELTER_COLS = [200, 420, 660, 880].map(A);
 const SHELTER_ROWS = [2180, 2300, 2420].map(A);
@@ -3370,6 +3370,21 @@ function ensureThrowUI() {
     });
     throwUI.appendChild(btn);
   });
+  /* 가운데(발 앞) '놓기' — 던지지 않고 조용히 내려놓기 */
+  const drop = document.createElement('button');
+  drop.type = 'button';
+  drop.id = 'throw-drop';
+  drop.textContent = '놓기';
+  drop.title = '던지지 않고 발 앞에 내려놓기';
+  drop.style.cssText = 'position:absolute;pointer-events:auto;min-width:42px;height:24px;padding:0 9px;' +
+    'border-radius:12px;border:1px solid rgba(220,231,244,0.45);background:rgba(16,23,35,0.86);' +
+    'color:#dce7f4;font:700 11px Pretendard,sans-serif;transform:translate(-50%,-50%);cursor:pointer;' +
+    'box-shadow:0 2px 8px rgba(0,0,0,0.32);';
+  drop.addEventListener('click', function (ev) {
+    ev.stopPropagation();
+    dropHeldBall();
+  });
+  throwUI.appendChild(drop);
   document.body.appendChild(throwUI);
   return throwUI;
 }
@@ -3392,6 +3407,12 @@ function positionThrowUI() {
     btns[i].style.left = (sx + d.dx * R) + 'px';
     btns[i].style.top = (sy - 26 + d.dy * R) + 'px';
   }
+  /* 놓기 버튼 — 캐릭터 발 바로 아래, 화살표 고리 안쪽 */
+  const drop = throwUI.querySelector('#throw-drop');
+  if (drop) {
+    drop.style.left = sx + 'px';
+    drop.style.top = (sy + 16) + 'px';
+  }
 }
 function throwBall(dir) {
   const b = ballState.holding;
@@ -3407,6 +3428,22 @@ function throwBall(dir) {
   b.chase = true;
   b.carrier = null;
   addHearts(player.x, player.y - 26, 2);
+}
+/* 공을 던지지 않고 보호자 발 앞에 조용히 내려놓는다 */
+function dropHeldBall() {
+  const b = ballState.holding;
+  ballState.holding = null;
+  hideThrowUI();
+  if (!b) return;
+  b.carrier = null;
+  b.chase = false;
+  b.thrownAt = 0;
+  /* 발 앞 20px — 스치면 밀리는 판정(17px) 밖이라 놓은 자리에 그대로 머문다 */
+  b.x = player.x + (player.dir >= 0 ? 20 : -20);
+  b.y = player.y + 6;
+  b.z = 0;
+  b.vx = 0; b.vy = 0; b.vz = 0;
+  toast('공을 발 앞에 내려놓았어요 🎾');
 }
 
 /* 인사할 때 머리 위 냄새 맡는 표시 */

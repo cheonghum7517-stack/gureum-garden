@@ -381,7 +381,7 @@ def fence(arr, x0, x1, y, posts=9):
 
 # ═══════════════════════════════════════════════════════════════
 # 미리보기용 슬롯(자리) 좌표 — index.html 과 같은 값 (아트 px)
-GRAVE_COLS = [185, 301, 417, 663, 779, 895]
+GRAVE_COLS = [168, 305, 442, 638, 775, 912]
 GRAVE_ROWS = [1120, 1240, 1360, 1480, 1600, 1720, 1840, 1960]
 SHELTER_COLS = [200, 420, 660, 880]
 SHELTER_ROWS = [2180, 2300, 2420]
@@ -464,17 +464,17 @@ def build(preview=True):
     arr[park & (r.random((H, W)) < 0.16)] = STONE
 
     apron = rrect_mask((gx0, gy0, gx1, 1022), 20)
-    center = rrect_mask((474, gy0, 606, gy1), 0)
+    center = rrect_mask((486, gy0, 594, gy1), 0)
     lower = rrect_mask((gx0, 1996, gx1, gy1), 20)
     for m, sd in ((apron, 72), (center, 73), (lower, 74)):
         pave(arr, m, seed=sd, bw=30, bh=17)
     # 좌우 세로 보도 (갈래길)
-    for sx in ((84, 126), (954, 996)):
+    for sx in ((84, 122), (958, 996)):
         side = rrect_mask((sx[0], 1024, sx[1], 1994), 0)
         pave(arr, side, seed=sx[0], bw=22, bh=16)
 
     # 잔디 블록 (좌·우) — 좌우로 넓혀 3열씩 넣어도 시원하게
-    for box, sd in (((128, 1024, 474, 1996), 911), ((606, 1024, 952, 1996), 912)):
+    for box, sd in (((124, 1024, 486, 1996), 911), ((594, 1024, 956, 1996), 912)):
         lm = rrect_mask(box, 10)
         grass_fill(arr, lm, seed=sd, density=0.20)
         arr[outline_of(lm)] = GRASS_EDGE
@@ -486,19 +486,12 @@ def build(preview=True):
         # 블록 안쪽에 드문드문 클로버·꽃 패치
         for px_, py_, rr_ in ((120, 1220, 46), (250, 1400, 40), (170, 1620, 44),
                               (300, 1790, 38), (210, 1930, 34)):
-            cx_ = box[0] + px_ * (box[2] - box[0]) / 346.0
+            cx_ = box[0] + px_ * (box[2] - box[0]) / 362.0
             patch = ell_mask(cx_, py_, rr_, rr_ * 0.56) & lm
             scatter_flowers(arr, patch, 9, seed=int(cx_ + py_))
 
-    # 통로를 따라가는 안쪽 화단 (가는 띠)
-    for bx0, bx1 in ((450, 472), (608, 630)):
-        bed = rrect_mask((bx0, 1032, bx1, 1988), 8)
-        grass_fill(arr, bed, seed=bx0, density=0.16)
-        arr[outline_of(bed)] = GRASS_EDGE
-        scatter_flowers(arr, bed, 46, seed=bx0)
-
     # 가장자리 소나무 길 (좌·우 대칭)
-    for lx in (105, 975):
+    for lx in (103, 977):
         for i, y in enumerate((1082, 1246, 1410, 1574, 1738, 1902)):
             pine_tree(arr, lx, y, height=96, seed=lx + i * 7)
 

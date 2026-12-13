@@ -40,8 +40,12 @@ JS = r"""() => {
     });
     if (!walkable(s.x, s.y + 10)) out.problems.push('slot unreachable ' + s.id);
   });
-  out.spacingX = Math.round((A(301) - A(185)) / PX) + ' art px';
-  out.spacingY = Math.round((A(1240) - A(1120)) / PX) + ' art px';
+  const colX = [...new Set(gs.map(s => Math.round(s.x / PX)))].sort((a, b) => a - b);
+  const rowY = [...new Set(gs.map(s => Math.round(s.y / PX)))].sort((a, b) => a - b);
+  out.colX = colX; out.rowY = rowY;
+  out.spacingX = Math.round(Math.min(colX[1] - colX[0], colX[3] - colX[2])) + ' art px (비석 56px)';
+  out.spacingY = Math.round(rowY[1] - rowY[0]) + ' art px (비석 66px)';
+  out.zoneHeight = Math.round((A(2040) - A(900)) / PX) + ' art px';
   // 2) 쉼터 ↔ 비석 통행 (중앙 통로 · 문)
   out.route = [[540, 2600], [540, 2400], [540, 2160], [540, 2040], [540, 1980], [540, 1900], [540, 1000], [540, 940]]
     .map(p => p[0] + ',' + p[1] + ':' + walkable(A(p[0]), A(p[1])));
