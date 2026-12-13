@@ -479,7 +479,17 @@ def build_bridge():
         fd.line([(0, y), (w, y)], fill=(255, 253, 246, int(255 * (1 - y / 15.0) ** 1.5)))
         fd.line([(0, h - 1 - y), (w, h - 1 - y)], fill=(240, 236, 228, int(225 * (1 - y / 15.0) ** 1.5)))
     lay.alpha_composite(fade.filter(ImageFilter.GaussianBlur(0.5)))
-    # 위·아래 끝에 구름 뭉치 — 하늘/화강암과 칼로 자른 경계를 없앤다
+    # 왼쪽·오른쪽 끝을 구름 배경으로 부드럽게 페이드 — 칼로 자른 듯한 직각 경계 제거
+    alpha_mask = lay.split()[3].copy()
+    am_px = alpha_mask.load()
+    for x in range(0, 36):
+        t = x / 36.0
+        a = int(255 * (t ** 1.6))
+        for y in range(h):
+            am_px[x, y] = min(am_px[x, y], a)
+            am_px[w - 1 - x, y] = min(am_px[w - 1 - x, y], a)
+    lay.putalpha(alpha_mask)
+    # 위·아래·좌우 끝에 구름 뭉치 — 하늘/화강암과 칼로 자른 경계를 없앤다
     prnd = random.Random(4711)
     for edge_y, dirn in ((2, -1), (h - 2, 1)):
         x = -14
@@ -491,6 +501,14 @@ def build_bridge():
             ImageDraw.Draw(lay).ellipse((x - r * 0.72, cy - r * 0.6, x + r * 0.72, cy - r * 0.02),
                                         fill=CLOUD[3] + (255,))
             x += prnd.randint(11, 20)
+    for edge_x in (6, w - 6):
+        y = 10
+        while y < h - 8:
+            r = prnd.randint(10, 17)
+            cx = edge_x + prnd.randint(-4, 4)
+            ImageDraw.Draw(lay).ellipse((cx - r, y - r, cx + r, y + r), fill=CLOUD[2] + (235,))
+            ImageDraw.Draw(lay).ellipse((cx - r * 0.75, y - r * 0.85, cx + r * 0.75, y + r * 0.55), fill=CLOUD[3] + (255,))
+            y += prnd.randint(12, 20)
     dd = ImageDraw.Draw(lay, 'RGBA')
     for (sx, sy, s) in [(120, 40, 2), (300, 96, 1), (470, 34, 2), (560, 108, 1),
                         (680, 48, 2), (840, 92, 1), (250, 116, 1), (760, 118, 1)]:
@@ -566,10 +584,8 @@ def build_grave(objs):
         place(lay, objs, 'pine' if i % 2 == 0 else 'pine2', 24, gy, 0.9, False, '소나무')
         if gy > 260:
             place(lay, objs, 'pine2' if i % 2 == 0 else 'pine', w - 24, gy + 74, 0.94, True, '소나무')
-    # 7) 화분·덤불 — 광장 모서리와 가장자리
-    for (cx, by, key, sc, fl) in [(88, apron_h + 22, 'pot2', 1.05, False),
-                                  (w - 88, apron_h + 22, 'pot2', 1.05, True),
-                                  (34, 640, 'bush', 1.0, False), (w - 34, 700, 'bush2', 1.0, True),
+    # 7) 덤불 — 가장자리만 배치 (비석 위 얼룩처럼 보이던 수국 화분 제거)
+    for (cx, by, key, sc, fl) in [(34, 640, 'bush', 1.0, False), (w - 34, 700, 'bush2', 1.0, True),
                                   (34, 1210, 'bush2', 0.95, True), (w - 34, 1268, 'bush', 0.95, False),
                                   (36, walk_y - 26, 'bush', 1.0, False),
                                   (w - 36, walk_y - 26, 'bush2', 1.0, True)]:
