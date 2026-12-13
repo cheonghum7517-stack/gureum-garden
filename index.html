@@ -13,9 +13,9 @@
 <meta name="apple-mobile-web-app-title" content="구름별 정원">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261213-3">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261213-3">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=20261213-3">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2161576972498421" crossorigin="anonymous"></script>
 
 <!-- ── 공유 미리보기 (배포 후 도메인이 바뀌면 아래 URL만 실제 주소로 바꾸면 됩니다) ── -->
@@ -696,10 +696,10 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
       <div class="c">개껌<b id="c-bone">0</b></div>
     </div>
     <div class="gift-row" id="gift-row">
-      <button class="gift-btn" type="button" data-gift="flower"><img class="doticon" src="map-assets/gift_flower.png" alt="">꽃<span class="p">간식 1</span></button>
-      <button class="gift-btn" type="button" data-gift="bone"><img class="doticon" src="map-assets/gift_bone.png" alt="">개껌<span class="p">간식 1</span></button>
-      <button class="gift-btn" type="button" data-gift="candle"><img class="doticon" src="map-assets/gift_candle.png" alt="">촛불<span class="p">간식 1</span></button>
-      <button class="gift-btn" type="button" data-gift="cake"><img class="doticon" src="map-assets/gift_cake.png" alt="">케이크<span class="p">간식 1</span></button>
+      <button class="gift-btn" type="button" data-gift="flower"><img class="doticon" src="map-assets/gift_flower.png?v=20261213-3" alt="">꽃<span class="p">간식 1</span></button>
+      <button class="gift-btn" type="button" data-gift="bone"><img class="doticon" src="map-assets/gift_bone.png?v=20261213-3" alt="">개껌<span class="p">간식 1</span></button>
+      <button class="gift-btn" type="button" data-gift="candle"><img class="doticon" src="map-assets/gift_candle.png?v=20261213-3" alt="">촛불<span class="p">간식 1</span></button>
+      <button class="gift-btn" type="button" data-gift="cake"><img class="doticon" src="map-assets/gift_cake.png?v=20261213-3" alt="">케이크<span class="p">간식 1</span></button>
     </div>
     <div class="gift-note" id="gift-note">선물은 24시간 동안 아이 곁에 머물다 사라지고, 마음은 오래 남아요</div>
     <div class="sub-head"><h4>따뜻한 한마디</h4><span>댓글 50자 · 나쁜 말은 자동으로 걸러져요</span></div>
@@ -1091,27 +1091,30 @@ const APP_CONFIG = {
 
 /* ───────── 0. 상수 ───────── */
 const PX = 1.25;                     // ★ 원본 도트 픽셀을 1.25배로 키운 배율
+/* 에셋 캐시 버스팅 — 배포 때마다 이 값을 올리면 옛 브라우저 캐시를 건너뛴다 */
+const ASSET_VER = '20261213-3';
+function AV(u) { return u + (u.indexOf('?') > -1 ? '&' : '?') + 'v=' + ASSET_VER; }
 const TOP = 120;                     // 상단 HUD 아래로 정원이 시작되도록 두는 하늘 여백
-const MAPART = { w: 1080, h: 2460 };  // 배경 도트 원본 크기 (map-assets/bg_day.png)
+const MAPART = { w: 1080, h: 2900 };  // 배경 도트 원본 크기 (map-assets/bg_day.png) — 비석존 확장판
 function A(v) { return v * PX; }     // 아트 px → 월드 px
-const WORLD = { w: MAPART.w * PX, h: MAPART.h * PX };   // 1350 × 3075
+const WORLD = { w: MAPART.w * PX, h: MAPART.h * PX };   // 1350 × 3625
 
 /* 4단 구역 — 위에서부터 ☁️ 구름나라 · 🌈 무지개다리 · 🪦 추모 비석 · 🌿 꽃잔디 쉼터 */
 const R = {
   cloudland: { x: A(58),  y: A(100),  w: A(964), h: A(658) },
   bridge:    { x: A(452), y: A(758),  w: A(176), h: A(142) },
-  grave:     { x: A(60),  y: A(900),  w: A(960), h: A(700) },
-  meadow:    { x: A(60),  y: A(1640), w: A(960), h: A(760) }
+  grave:     { x: A(60),  y: A(900),  w: A(960), h: A(1140) },
+  meadow:    { x: A(60),  y: A(2080), w: A(960), h: A(760) }
 };
 const WALK = {
   cloudland: { x: A(114), y: A(154),  w: A(852), h: A(552) },
   bridge:    { x: A(514), y: A(700),  w: A(52),  h: A(250) },
-  grave:     { x: A(96),  y: A(936),  w: A(888), h: A(664) },
-  meadow:    { x: A(96),  y: A(1676), w: A(888), h: A(700) }
+  grave:     { x: A(96),  y: A(936),  w: A(888), h: A(1104) },
+  meadow:    { x: A(96),  y: A(2116), w: A(888), h: A(700) }
 };
-const POND = { x: A(124), y: A(2298), w: A(162), h: A(94) };
+const POND = { x: A(124), y: A(2738), w: A(162), h: A(94) };
 /* 비석 정원 ↔ 쉼터를 잇는 중앙 통로 (두 구역 사이 빈 땅) */
-const WALK_GATE = { x: A(500), y: A(1520), w: A(80), h: A(200) };
+const WALK_GATE = { x: A(500), y: A(1980), w: A(80), h: A(180) };
 
 /* 무지개다리 어귀 — 떠난 아이와 살아있는 아이가 서로 넘지 못하는 경계 */
 const BRIDGE_EDGE = {
@@ -1119,11 +1122,11 @@ const BRIDGE_EDGE = {
   grave: { x: A(540), y: A(944) }     // 비석 쪽 어귀
 };
 
-/* 격자 슬롯 — 겹침이 생기지 않게 고정 좌표로만 배치합니다 (현충원형 6열 × 5행) */
-const GRAVE_COLS = [160, 290, 420, 660, 790, 920].map(A);
-const GRAVE_ROWS = [1100, 1200, 1300, 1400, 1500].map(A);
+/* 격자 슬롯 — 겹침이 생기지 않게 고정 좌표로만 배치합니다 (현충원형 6열 × 8행 = 48칸) */
+const GRAVE_COLS = [185, 301, 417, 663, 779, 895].map(A);
+const GRAVE_ROWS = [1120, 1240, 1360, 1480, 1600, 1720, 1840, 1960].map(A);
 const SHELTER_COLS = [200, 420, 660, 880].map(A);
-const SHELTER_ROWS = [1740, 1860, 1980].map(A);
+const SHELTER_ROWS = [2180, 2300, 2420].map(A);
 
 const SLOTS = [];
 GRAVE_ROWS.forEach(function (y, r) {
@@ -1137,7 +1140,7 @@ SHELTER_ROWS.forEach(function (y, r) {
   });
 });
 function slot(id) { for (var i = 0; i < SLOTS.length; i++) if (SLOTS[i].id === id) return SLOTS[i]; return null; }
-const GRAVE_SLOT_COUNT = SLOTS.filter(function (x) { return x.kind === 'grave'; }).length;     /* 30 */
+const GRAVE_SLOT_COUNT = SLOTS.filter(function (x) { return x.kind === 'grave'; }).length;     /* 48 */
 const SHELTER_SLOT_COUNT = SLOTS.filter(function (x) { return x.kind === 'shelter'; }).length; /* 12 */
 
 /* 고정 오브젝트 좌표 — 구역마다 하나씩 */
@@ -1146,15 +1149,15 @@ const OBJ = {
   board:   { x: A(902), y: A(1002) },    // 🐾 꼬순내 게시판 (입구 오른쪽 · 크게)
   archive: { x: A(800), y: A(318) },     // ☁️ 구름별 추억 도착함 (구름나라)
   benches: [
-    { x: A(300), y: A(2122) },           // 꽃잔디 산책존
-    { x: A(816), y: A(2122) },
+    { x: A(300), y: A(2562) },           // 꽃잔디 산책존
+    { x: A(816), y: A(2562) },
     { x: A(392), y: A(566) }             // 구름나라 쉼터
   ],
   mailboxes: [
     { id: 'mb-cloud', zone: 'cloudland', x: A(736), y: A(668), label: '☁️ 구름나라 우체통' },
     { id: 'mb-bridge', zone: 'bridge',   x: A(622), y: A(946), label: '🌈 무지개다리 우체통' },
     { id: 'mb-grave', zone: 'grave',     x: A(300), y: A(1006), label: '🪦 추모 비석 우체통' },
-    { id: 'mb-meadow', zone: 'meadow',   x: A(646), y: A(1702), label: '🌿 꽃잔디 우체통' }
+    { id: 'mb-meadow', zone: 'meadow',   x: A(646), y: A(2142), label: '🌿 꽃잔디 우체통' }
   ]
 };
 
@@ -1166,7 +1169,7 @@ const THROW_DIRS = [
 ];
 
 /* ── 도트 맵 아트 에셋 (map-assets/) ─────────────────────────────
-   배경 720×1472 = 월드 900×1840 그대로(아트 1px = 월드 1.25px),
+   배경 1080×2900 = 월드 1350×3625 그대로(아트 1px = 월드 1.25px),
    오브젝트는 모두 바닥 중앙 앵커. 로드 실패하면 기존 절차식 그림으로 폴백. */
 const MAP_ART_SRC = {
   bgDay:   'map-assets/bg_day.png',
@@ -1208,7 +1211,7 @@ const MAP_ART_SRC = {
 const ART = {};
 Object.keys(MAP_ART_SRC).forEach(function (k) {
   const im = new Image();
-  im.src = MAP_ART_SRC[k];
+  im.src = AV(MAP_ART_SRC[k]);
   ART[k] = im;
 });
 function art(k) {
@@ -1396,7 +1399,7 @@ const SEED_MEMORIALS = [
     ]
   },
   {
-    id: 'seed-chorong', slotId: 'g24', zone: 'cloud', kind: 'grave', tier: 'stone',
+    id: 'seed-chorong', slotId: 'g42', zone: 'cloud', kind: 'grave', tier: 'stone',
     name: '초롱이', breed: '시츄', guardian: '초롱맘', dates: '2023년 12월', birthday: '12-24',
     letter: '초롱아, 오늘 정원 공중전화 부스에 들어가 봤어.\n수화기를 들고 네 이름을 불렀는데, 대답 대신 바람 소리만 들렸어.\n그래도 괜찮아. 하고 싶던 말은 다 했으니까.\n사랑해, 미안해, 잘 자. 이 세 마디는 꼭 전해졌을 거야.',
     candles: 143, flowers: 74, cakes: 9, bones: 22, cheers: 0,
@@ -1562,7 +1565,7 @@ function walkable(x, y) {
 function playerZone() {
   if (player.y < A(712)) return 'cloudland';
   if (player.y < A(936)) return 'bridge';
-  if (player.y < A(1640)) return 'grave';
+  if (player.y < A(2040)) return 'grave';
   return 'meadow';
 }
 function maskPII(s) {
@@ -1699,10 +1702,10 @@ function viewH() { return H / zoom; }
 
 /* ───────── 6. 플레이어 · 아이 ───────── */
 const player = {
-  x: A(540), y: A(1730), tx: A(540), ty: A(1730),   /* 처음엔 꽃잔디 쉼터 앞에서 시작 */
+  x: A(540), y: A(2170), tx: A(540), ty: A(2170),   /* 처음엔 꽃잔디 쉼터 앞에서 시작 */
   dir: 1, walk: 0, speed: 2.9, moving: false, mode: 'guardian'
 };
-const ownDog = { x: A(500), y: A(1750), dir: 1, walk: 0, sp: 'pome', pose: 'idle', phase: 0, greetWith: null, greetUntil: 0 };
+const ownDog = { x: A(500), y: A(2190), dir: 1, walk: 0, sp: 'pome', pose: 'idle', phase: 0, greetWith: null, greetUntil: 0 };
 function ownPetSpecies() {
   const mine = myMemorials()[0];
   return speciesOf(mine && mine.breed) || 'pome';
@@ -1710,10 +1713,10 @@ function ownPetSpecies() {
 
 /* 다른 집 아이들 (정원을 돌아다님) */
 const NEIGHBORS = [
-  { id: 'n1', name: '봄이', breed: '포메라니안', sp: 'pome', parent: '봄이누나', zone: 'meadow', hx: A(300), hy: A(2040), x: A(300), y: A(2040), color: '#f7e2c0', accent: '#d8b489', line: '산책 나오면 제일 먼저 여기로 와요. 발바닥이 따뜻해요.' },
-  { id: 'n2', name: '치즈', breed: '푸들', sp: 'poodle', parent: '치즈맘', zone: 'meadow', hx: A(820), hy: A(2060), x: A(820), y: A(2060), color: '#d9b48e', accent: '#b48c64', line: '간식 봉지 소리만 나면 어디서든 달려옵니다.' },
-  { id: 'n3', name: '콩이', breed: '비글', sp: 'beagle', parent: '콩이아빠', zone: 'meadow', hx: A(520), hy: A(2020), x: A(520), y: A(2020), color: '#f0e6d6', accent: '#b98a5e', line: '코가 세상에서 제일 바쁜 아이입니다.' },
-  { id: 'n4', name: '라떼', breed: '믹스견', sp: 'mix', parent: '라떼보호자', zone: 'meadow', hx: A(220), hy: A(2000), x: A(220), y: A(2000), color: '#c9a678', accent: '#8d6a44', line: '낮잠 자다가도 이름 부르면 눈만 떼요.' },
+  { id: 'n1', name: '봄이', breed: '포메라니안', sp: 'pome', parent: '봄이누나', zone: 'meadow', hx: A(300), hy: A(2480), x: A(300), y: A(2480), color: '#f7e2c0', accent: '#d8b489', line: '산책 나오면 제일 먼저 여기로 와요. 발바닥이 따뜻해요.' },
+  { id: 'n2', name: '치즈', breed: '푸들', sp: 'poodle', parent: '치즈맘', zone: 'meadow', hx: A(820), hy: A(2500), x: A(820), y: A(2500), color: '#d9b48e', accent: '#b48c64', line: '간식 봉지 소리만 나면 어디서든 달려옵니다.' },
+  { id: 'n3', name: '콩이', breed: '비글', sp: 'beagle', parent: '콩이아빠', zone: 'meadow', hx: A(520), hy: A(2460), x: A(520), y: A(2460), color: '#f0e6d6', accent: '#b98a5e', line: '코가 세상에서 제일 바쁜 아이입니다.' },
+  { id: 'n4', name: '라떼', breed: '믹스견', sp: 'mix', parent: '라떼보호자', zone: 'meadow', hx: A(220), hy: A(2440), x: A(220), y: A(2440), color: '#c9a678', accent: '#8d6a44', line: '낮잠 자다가도 이름 부르면 눈만 떼요.' },
   { id: 'n5', name: '몽이', breed: '시츄', sp: 'shih', parent: '몽이집사', zone: 'grave', hx: A(700), hy: A(1460), x: A(700), y: A(1460), color: '#e9dcc4', accent: '#b09a76', line: '묘비 사이를 천천히 걷는 걸 좋아해요.' }
 ];
 NEIGHBORS.forEach(function (d) {
@@ -2020,11 +2023,11 @@ function drawGround() {
   /* 네 구역 표지판 */
   drawSign(A(700), A(690), '구름나라', '떠난 아이들의 구름 놀이터');
   drawSign(A(742), A(1058), '추모 비석', '별빛 묘비 · ' + GRAVE_SLOT_COUNT + '자리');
-  drawSign(A(452), A(1692), '꽃잔디 쉼터', '곁에 있는 아이 · ' + SHELTER_SLOT_COUNT + '자리');
+  drawSign(A(452), A(2132), '꽃잔디 쉼터', '곁에 있는 아이 · ' + SHELTER_SLOT_COUNT + '자리');
   /* 가로등 — 구름나라 · 비석 정원 · 산책존 */
   [A(240), A(840)].forEach(function (x) { drawLamp(x, A(600)); });
-  [A(268), A(812)].forEach(function (x) { drawLamp(x, A(2110)); });
-  [A(150), A(930)].forEach(function (x) { drawLamp(x, A(1760)); });
+  [A(268), A(812)].forEach(function (x) { drawLamp(x, A(2550)); });
+  [A(150), A(930)].forEach(function (x) { drawLamp(x, A(2200)); });
 }
 
 /* ── 공중전화 부스 (구름택배) ── */
@@ -2274,79 +2277,113 @@ function drawGiftPile(m) {
   });
 }
 
-/* ── 묘비 옆 천사링 유령 — 품종 색 얼굴 + 물결 꼬리 + 둥둥 ── */
-function drawGraveGhost(m, side) {
-  const sp = SPECIES[speciesOf(m.breed) || 'mix'] || SPECIES.mix;
-  const ph = (m.slotId || '').length * 1.3 + (m.slotId || '').charCodeAt(1) * 0.7;
-  const bob = Math.sin(tick * 0.05 + ph) * 3.4;
-  const wave = Math.sin(tick * 0.085 + ph) * 1.4;
-  ctx.save();
-  /* 바닥 그림자 */
-  ctx.fillStyle = 'rgba(40,30,60,0.14)';
-  ctx.beginPath(); ctx.ellipse(side * 38, -2, 12, 3.4, 0, 0, 6.2832); ctx.fill();
-  /* 은은한 빛무리 */
-  const gl = ctx.createRadialGradient(side * 38, -26 + bob, 2, side * 38, -26 + bob, 24);
-  gl.addColorStop(0, 'rgba(226,238,255,0.22)');
-  gl.addColorStop(1, 'rgba(226,238,255,0)');
-  ctx.fillStyle = gl;
-  ctx.beginPath(); ctx.arc(side * 38, -26 + bob, 24, 0, 6.2832); ctx.fill();
-
-  ctx.translate(side * 38, -14 + bob);
-  ctx.scale(PX, PX);
-  ctx.globalAlpha = 0.96;
-  const u = 2;
-  const g = function (dx, dy, w, h, c) { ctx.fillStyle = c; ctx.fillRect(dx * u, dy * u, w * u, h * u); };
-  const BODY_W = '#eaf0fb', BODY_E = '#c9d4e8', BODY_D = '#dde5f4';
-
-  /* 천사링 */
-  g(-6, -12, 12, 1, '#f6c25b');
-  g(-5, -13, 10, 1, '#ffe965');
-  g(-5, -11, 10, 1, '#d9a24f');
-
-  /* 머리 (품종 색) */
-  g(-5, -9, 10, 8, sp.c);
-  g(-6, -8, 12, 6, sp.c);
-  g(-6, -9, 12, 1, sp.c);
-  g(-5, -9, 10, 1, '#fffaf2');
-  /* 귀 */
-  g(-8, -8, 2, 4, sp.a);
-  g(6, -8, 2, 4, sp.a);
-  g(-8, -9, 2, 1, sp.a);
-  g(6, -9, 2, 1, sp.a);
-  /* 눈 · 코 · 입 */
-  g(-4, -5, 1, 2, '#2a1b22');
-  g(3, -5, 1, 2, '#2a1b22');
-  g(-4, -5, 1, 1, '#ffffff');
-  g(3, -5, 1, 1, '#ffffff');
-  g(-2, -2, 4, 1, '#fff8ef');
-  g(-1, -2, 2, 1, '#b98a5e');
-  g(-2, -1, 1, 1, '#c99b80');
-  g(1, -1, 1, 1, '#c99b80');
-  ctx.globalAlpha = 0.45;
-  g(-6, -3, 2, 1, '#f48fb1');
-  g(4, -3, 2, 1, '#f48fb1');
-  ctx.globalAlpha = 0.96;
-
-  /* 유령 몸통 — 아래로 물결 */
-  g(-5, 0, 10, 6, BODY_W);
-  g(-5, 0, 1, 6, '#f8fbff');
-  g(4, 0, 1, 6, BODY_D);
-  g(0, 6, 5, 2, BODY_W);
-  g(-4, 6, 5, 2, BODY_W);
-  g(-4, 8, 3, 2, BODY_D);
-  g(0 + wave, 8, 3, 2, BODY_W);
-  g(0 + wave, 10, 2, 2, BODY_E);
-  g(-3, 10, 2, 1, BODY_E);
-  /* 몸통 외곽선 */
-  g(-6, 0, 1, 6, BODY_E);
-  g(5, 0, 1, 6, BODY_E);
-  g(-5, 6, 1, 1, BODY_E);
-  g(5, 6, 1, 1, BODY_E);
-  /* 작은 발그레 */
-  g(-1, 4, 2, 1, 'rgba(244,143,177,0.35)');
-  ctx.restore();
+/* ── 묘비 옆 천사 유령 — 진짜 강아지 도트를 반투명·하늘빛으로 띄우고 금빛 천사링만 얹는다 ──
+   코드로 그리던 네모난 유령 얼굴은 폐기. sprites/{breed}.png 의 서기 프레임을 1.25배로
+   살짝 밝힌 톤 + globalAlpha 0.72 로 sin 둥둥 띄운다. */
+const GHOST_K = 1.25;                          /* 스프라이트 1.2~1.3배 */
+const GHOST_CELL = 32;
+const GHOST_ALPHA = 0.72;
+const GHOST_CACHE = {};                        /* key|frame → 하늘빛으로 밝힌 캔버스 */
+const GHOST_HEAD = {};                         /* key → 머리 꼭대기(셀 좌표) */
+function ghostFrame(key, fr) {
+  const im = SPRITES[key];
+  if (!im || !im.complete || !im.naturalWidth) return null;
+  const ck = key + '|' + fr;
+  if (GHOST_CACHE[ck]) return GHOST_CACHE[ck];
+  const c = document.createElement('canvas');
+  c.width = GHOST_CELL; c.height = GHOST_CELL;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingEnabled = false;
+  g.drawImage(im, fr * GHOST_CELL, 0, GHOST_CELL, GHOST_CELL, 0, 0, GHOST_CELL, GHOST_CELL);
+  /* 픽셀은 그대로 두고 살짝 밝은 하늘빛만 덧입힌다 (알파 유지) */
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = 'rgba(214,236,255,0.22)';
+  g.fillRect(0, 0, GHOST_CELL, GHOST_CELL);
+  g.globalCompositeOperation = 'source-over';
+  GHOST_CACHE[ck] = c;
+  /* 천사링 자리 — 오른쪽 절반에서 가장 위에 찍힌 머리 픽셀의 가운데 */
+  if (!GHOST_HEAD[key]) {
+    let head = { x: 21, y: 4 };
+    try {
+      const d = g.getImageData(0, 0, GHOST_CELL, GHOST_CELL).data;
+      let top = GHOST_CELL, xs = [];
+      for (let y = 0; y < GHOST_CELL; y++) {
+        for (let x = 14; x < GHOST_CELL; x++) {
+          if (d[(y * GHOST_CELL + x) * 4 + 3] > 40) { if (y < top) { top = y; xs = [x]; } else if (y === top) xs.push(x); break; }
+        }
+        if (top < GHOST_CELL && y > top + 3) break;
+      }
+      if (top < GHOST_CELL && xs.length) {
+        head = { x: xs.reduce(function (a, b) { return a + b; }, 0) / xs.length, y: top };
+      }
+    } catch (e) {}
+    GHOST_HEAD[key] = head;
+  }
+  return c;
 }
 
+function drawGraveGhost(m, side) {
+  const breed = speciesOf(m.breed) || 'mix';
+  const key = SPRITES[breed] ? breed : 'mix';
+  const im = ghostFrame(key, SPRITE_FR.stand);
+  if (!im) return;                              /* 스프라이트 로딩 전에는 그리지 않는다 */
+  const sb = String(m.slotId || '');
+  const ph = sb.length * 1.3 + (sb.charCodeAt(1) || 0) * 0.7;
+  const bob = Math.sin(tick * 0.05 + ph) * 4.2;
+  const gx = side * 38;
+  const gy = -8 + bob;
+
+  ctx.save();
+  /* 바닥 그림자 — 발이 땅에 닿지 않은 느낌 */
+  ctx.fillStyle = 'rgba(40,30,60,0.13)';
+  ctx.beginPath(); ctx.ellipse(gx, -1, 12.5, 3.2, 0, 0, 6.2832); ctx.fill();
+  /* 부드러운 흰색·하늘빛 아우라 */
+  const gl = ctx.createRadialGradient(gx, gy - 22, 2, gx, gy - 22, 30);
+  gl.addColorStop(0, 'rgba(236,246,255,0.32)');
+  gl.addColorStop(0.60, 'rgba(206,232,255,0.14)');
+  gl.addColorStop(1, 'rgba(206,232,255,0)');
+  ctx.fillStyle = gl;
+  ctx.beginPath(); ctx.arc(gx, gy - 22, 30, 0, 6.2832); ctx.fill();
+  /* 발밑 안개 — 땅에 닿지 않고 떠 있는 느낌 */
+  const wisp = ctx.createRadialGradient(gx, gy - 3, 1, gx, gy - 3, 14);
+  wisp.addColorStop(0, 'rgba(242,250,255,0.58)');
+  wisp.addColorStop(0.55, 'rgba(226,242,255,0.26)');
+  wisp.addColorStop(1, 'rgba(226,242,255,0)');
+  ctx.fillStyle = wisp;
+  ctx.beginPath(); ctx.ellipse(gx, gy - 3, 14, 5.4, 0, 0, 6.2832); ctx.fill();
+
+  ctx.translate(gx, gy);
+  ctx.scale(side > 0 ? -GHOST_K : GHOST_K, GHOST_K);   /* 부모가 이미 PX 배율 · 묘비 쪽을 바라보게 반전 */
+  const w = GHOST_CELL, h = GHOST_CELL;
+  const prevSmooth = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false;
+  ctx.globalAlpha = GHOST_ALPHA;
+  ctx.drawImage(im, -w / 2, -h, w, h);
+  ctx.globalAlpha = 1;
+  ctx.imageSmoothingEnabled = prevSmooth;
+
+  /* 머리 위 깔끔한 작은 금색 천사링 */
+  const hd = GHOST_HEAD[key] || { x: 21, y: 4 };
+  ctx.save();
+  ctx.translate(hd.x + 0.5 - w / 2, hd.y - 1.6 - h + bob * 0.15);
+  ctx.globalAlpha = 0.95;
+  ctx.strokeStyle = '#d99a33';
+  ctx.lineWidth = 1.15;
+  ctx.beginPath(); ctx.ellipse(0, 0, 4.7, 1.9, 0, 0, 6.2832); ctx.stroke();
+  ctx.strokeStyle = '#ffe965';
+  ctx.lineWidth = 0.62;
+  ctx.beginPath(); ctx.ellipse(0, -0.28, 4.2, 1.55, 0, 0, 6.2832); ctx.stroke();
+  ctx.restore();
+
+  /* 별 가루 두어 개 — 천사 느낌만 살짝 */
+  const tw = 0.45 + 0.55 * Math.abs(Math.sin(tick * 0.06 + ph));
+  ctx.globalAlpha = 0.55 * tw;
+  ctx.fillStyle = '#fffaf2';
+  ctx.fillRect(9 + Math.sin(tick * 0.04 + ph) * 1.2, -34, 1.4, 1.4);
+  ctx.fillRect(-12, -22 + Math.cos(tick * 0.05 + ph) * 1.4, 1.1, 1.1);
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
 function drawMiniDog(x, y, color) {
   dot(x - 5, y - 7, 10, 6, color);
   dot(x - 7, y - 12, 8, 7, color);
@@ -2446,7 +2483,7 @@ var SPRITE_FR = { stand: 0, walkA: 1, walkB: 2, sit: 3, down: 4 };
 (function loadSprites() {
   SPRITE_KEYS.forEach(function (k) {
     var im = new Image();
-    im.src = 'sprites/' + k + '.png';
+    im.src = AV('sprites/' + k + '.png');
     SPRITES[k] = im;
   });
 })();
@@ -2682,14 +2719,16 @@ function drawEmptySlot(s) {
   ctx.fillStyle = near ? 'rgba(246,194,91,0.95)' : 'rgba(246,194,91,0.50)';
   ctx.fillRect(-1, -32, 2, 10);
   ctx.fillRect(-5, -28, 10, 2);
-  /* 이름표처럼 '빈자리' */
-  ctx.font = '7px Galmuri11, Pretendard, sans-serif';
-  const lw = Math.max(24, ctx.measureText('빈자리').width + 8);
-  ctx.fillStyle = near ? 'rgba(10,17,27,0.82)' : 'rgba(10,17,27,0.50)';
-  ctx.beginPath(); ctx.roundRect(-lw / 2, -60, lw, 11, 3); ctx.fill();
-  ctx.fillStyle = near ? '#f8dda8' : 'rgba(248,221,168,0.72)';
-  ctx.textAlign = 'center';
-  ctx.fillText('빈자리', 0, -52);
+  /* 이름표처럼 '빈자리' — 넓게 보기(축소)에서는 48칸이 빽빽해 보이지 않게 글자를 접는다 */
+  if (near || zoom >= 0.72) {
+    ctx.font = '7px Galmuri11, Pretendard, sans-serif';
+    const lw = Math.max(24, ctx.measureText('빈자리').width + 8);
+    ctx.fillStyle = near ? 'rgba(10,17,27,0.82)' : 'rgba(10,17,27,0.50)';
+    ctx.beginPath(); ctx.roundRect(-lw / 2, -60, lw, 11, 3); ctx.fill();
+    ctx.fillStyle = near ? '#f8dda8' : 'rgba(248,221,168,0.72)';
+    ctx.textAlign = 'center';
+    ctx.fillText('빈자리', 0, -52);
+  }
   ctx.restore();
 }
 
@@ -6181,7 +6220,7 @@ Cloud.boot();
 paintMe();
 buildShelterPets();
 /* ⚽ 쉼터·구름나라에 공을 몇 개 놓아 둔다 */
-[[A(300), A(2150)], [A(560), A(2262)], [A(770), A(2140)], [A(430), A(2318)]]
+[[A(300), A(2590)], [A(560), A(2702)], [A(770), A(2580)], [A(430), A(2758)]]
   .forEach(function (pt) { balls.push(makeBall(pt[0], pt[1], 'meadow')); });
 [[A(290), A(400)], [A(560), A(470)], [A(780), A(370)]]
   .forEach(function (pt) { balls.push(makeBall(pt[0], pt[1], 'cloudland')); });

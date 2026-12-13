@@ -1,6 +1,7 @@
 """구름별 정원 — 4단 맵(쉼터 > 비석 > 무지개다리 > 구름나라) 배경 도트아트 생성기.
 
-원본 map-assets/bg_day.png (720x1472) 의 화풍·색만 그대로 물려받아 1080x2460 으로 넓힌다.
+원본 map-assets/bg_day.png (720x1472) 의 화풍·색만 그대로 물려받아 1080x2900 으로 넓힌다.
+(2026-12-13 v3: 비석존을 1140px 로 키우고 꽃잔디 쉼터를 아래로 내림)
 - 팔레트: 원본에서 뽑은 색만 사용 (밤 이미지는 원본 day→night 팔레트 매핑으로 만든다)
 - 나무·무지개·연못은 원본 픽셀을 그대로 떼어 쓴다 (_kit/)
 - 뭉게구름 테두리·잔디·보도블록·소나무·꽃은 원본과 같은 도트 규칙으로 새로 그린다
@@ -59,14 +60,14 @@ SOFT_FLOWERS = [(244, 143, 177), (255, 246, 232), (255, 233, 101), (195, 166, 23
                 (255, 179, 105), (133, 221, 157)]
 
 # ── 맵 크기와 구역 (아트 픽셀) ─────────────────────────────────────
-W, H = 1080, 2460
+W, H = 1080, 2900
 SKY_H = 112
 ISLAND_OUT = (58, 100, 1022, 758)     # ☁️ 구름나라 바깥 테두리
 ISLAND_FLOOR = (106, 146, 974, 712)
-GRAVE = (60, 900, 1020, 1600)         # 🪦 추모 비석(현충원형)
-MEADOW = (60, 1640, 1020, 2400)       # 🌿 꽃잔디 쉼터
+GRAVE = (60, 900, 1020, 2040)         # 🪦 추모 비석(현충원형) — 1140px 높이로 확장
+MEADOW = (60, 2080, 1020, 2840)       # 🌿 꽃잔디 쉼터
 RAIN_PASTE = (455, 771)               # 무지개다리 붙이는 자리
-POND_ANCHOR = (206, 2252)             # 연못(쉼터 산책존 왼쪽)
+POND_ANCHOR = (206, 2692)             # 연못(쉼터 산책존 왼쪽)
 
 YY, XX = np.mgrid[0:H, 0:W]
 
@@ -380,10 +381,10 @@ def fence(arr, x0, x1, y, posts=9):
 
 # ═══════════════════════════════════════════════════════════════
 # 미리보기용 슬롯(자리) 좌표 — index.html 과 같은 값 (아트 px)
-GRAVE_COLS = [160, 290, 420, 660, 790, 920]
-GRAVE_ROWS = [1100, 1200, 1300, 1400, 1500]
+GRAVE_COLS = [185, 301, 417, 663, 779, 895]
+GRAVE_ROWS = [1120, 1240, 1360, 1480, 1600, 1720, 1840, 1960]
 SHELTER_COLS = [200, 420, 660, 880]
-SHELTER_ROWS = [1740, 1860, 1980]
+SHELTER_ROWS = [2180, 2300, 2420]
 
 
 def build(preview=True):
@@ -463,17 +464,17 @@ def build(preview=True):
     arr[park & (r.random((H, W)) < 0.16)] = STONE
 
     apron = rrect_mask((gx0, gy0, gx1, 1022), 20)
-    center = rrect_mask((488, gy0, 592, gy1), 0)
-    lower = rrect_mask((gx0, 1556, gx1, gy1), 20)
+    center = rrect_mask((474, gy0, 606, gy1), 0)
+    lower = rrect_mask((gx0, 1996, gx1, gy1), 20)
     for m, sd in ((apron, 72), (center, 73), (lower, 74)):
         pave(arr, m, seed=sd, bw=30, bh=17)
     # 좌우 세로 보도 (갈래길)
-    for sx in ((84, 132), (948, 996)):
-        side = rrect_mask((sx[0], 1024, sx[1], 1554), 0)
+    for sx in ((84, 126), (954, 996)):
+        side = rrect_mask((sx[0], 1024, sx[1], 1994), 0)
         pave(arr, side, seed=sx[0], bw=22, bh=16)
 
-    # 잔디 블록 (좌·우)
-    for box, sd in (((134, 1024, 452, 1554), 911), ((628, 1024, 946, 1554), 912)):
+    # 잔디 블록 (좌·우) — 좌우로 넓혀 3열씩 넣어도 시원하게
+    for box, sd in (((128, 1024, 474, 1996), 911), ((606, 1024, 952, 1996), 912)):
         lm = rrect_mask(box, 10)
         grass_fill(arr, lm, seed=sd, density=0.20)
         arr[outline_of(lm)] = GRASS_EDGE
@@ -481,18 +482,24 @@ def build(preview=True):
         # 블록 위 화단 띠
         bed = rrect_mask((box[0] + 8, box[1] + 6, box[2] - 8, box[1] + 26), 5)
         grass_fill(arr, bed, seed=sd + 5, density=0.16)
-        scatter_flowers(arr, bed, 22, seed=sd + 7)
+        scatter_flowers(arr, bed, 34, seed=sd + 7)
+        # 블록 안쪽에 드문드문 클로버·꽃 패치
+        for px_, py_, rr_ in ((120, 1220, 46), (250, 1400, 40), (170, 1620, 44),
+                              (300, 1790, 38), (210, 1930, 34)):
+            cx_ = box[0] + px_ * (box[2] - box[0]) / 346.0
+            patch = ell_mask(cx_, py_, rr_, rr_ * 0.56) & lm
+            scatter_flowers(arr, patch, 9, seed=int(cx_ + py_))
 
-    # 중앙 통로 곁 화단
-    for bx0, bx1 in ((452, 488), (592, 628)):
-        bed = rrect_mask((bx0, 1030, bx1, 1552), 6)
+    # 통로를 따라가는 안쪽 화단 (가는 띠)
+    for bx0, bx1 in ((450, 472), (608, 630)):
+        bed = rrect_mask((bx0, 1032, bx1, 1988), 8)
         grass_fill(arr, bed, seed=bx0, density=0.16)
         arr[outline_of(bed)] = GRASS_EDGE
-        scatter_flowers(arr, bed, 30, seed=bx0)
+        scatter_flowers(arr, bed, 46, seed=bx0)
 
     # 가장자리 소나무 길 (좌·우 대칭)
-    for lx in (108, 972):
-        for i, y in enumerate((1082, 1206, 1330, 1454)):
+    for lx in (105, 975):
+        for i, y in enumerate((1082, 1246, 1410, 1574, 1738, 1902)):
             pine_tree(arr, lx, y, height=96, seed=lx + i * 7)
 
     # 다리 발치 꽃
@@ -500,7 +507,7 @@ def build(preview=True):
         flower_cluster(arr, fx, fy, seed=fx)
 
     # 석등 (중앙 통로 양옆 대칭 · 길 위에 서도록)
-    for y in (1074, 1246, 1418):
+    for y in (1074, 1246, 1418, 1590, 1762, 1934):
         lantern(arr, 506, y)
         lantern(arr, 574, y)
 
@@ -514,39 +521,39 @@ def build(preview=True):
     arr[outline_of(erode(mead, 2)) & ~erode(mead, 2)] = GRASS_EDGE
 
     # 길: 비석 정원 → 휴식존 → 산책로
-    path_line(arr, [(540, 1600), (540, 1830), (540, 2070)], width=58, seed=95, wiggle=0.02)
+    path_line(arr, [(540, 2038), (540, 2250), (540, 2510)], width=58, seed=95, wiggle=0.02)
     loop = []
     for i in range(0, 361, 5):
         a = math.radians(i)
         rr_ = 288 + 10 * math.sin(a * 3 + 1)
-        loop.append((600 + math.cos(a) * rr_, 2214 + math.sin(a) * (86 + 5 * math.cos(a * 2))))
+        loop.append((600 + math.cos(a) * rr_, 2654 + math.sin(a) * (86 + 5 * math.cos(a * 2))))
     path_line(arr, loop + [loop[0]], width=40, seed=96, wiggle=0.04)
-    path_line(arr, [(540, 2066), (546, 2128)], width=46, seed=97, wiggle=0.0)
+    path_line(arr, [(540, 2506), (546, 2568)], width=46, seed=97, wiggle=0.0)
 
-    paste_sprite(arr, 'pond', 206, 2392)
+    paste_sprite(arr, 'pond', 206, 2832)
 
-    for (tx, ty), nm in (((152, 1770), 'tree_c'), ((930, 1758), 'tree_f'),
-                         ((276, 2382), 'tree_d'), ((906, 2372), 'tree_e')):
+    for (tx, ty), nm in (((152, 2210), 'tree_c'), ((930, 2198), 'tree_f'),
+                         ((276, 2822), 'tree_d'), ((906, 2812), 'tree_e')):
         paste_sprite(arr, nm, tx, ty, shadow=30)
-    small_tree(arr, 386, 2352, 50, seed=12)
-    small_tree(arr, 762, 2344, 46, seed=13)
-    small_tree(arr, 168, 2116, 44, seed=14)
-    small_tree(arr, 940, 2090, 40, seed=15)
+    small_tree(arr, 386, 2792, 50, seed=12)
+    small_tree(arr, 762, 2784, 46, seed=13)
+    small_tree(arr, 168, 2556, 44, seed=14)
+    small_tree(arr, 940, 2530, 40, seed=15)
 
     ring_band = np.zeros((H, W), bool)
     for i in range(0, 360, 3):
         a = math.radians(i)
         rr_ = 288 + 10 * math.sin(a * 3 + 1)
-        ring_band |= ell_mask(600 + math.cos(a) * rr_, 2214 + math.sin(a) * 86, 60, 36)
+        ring_band |= ell_mask(600 + math.cos(a) * rr_, 2654 + math.sin(a) * 86, 60, 36)
     scatter_flowers(arr, ring_band & mead, 120, seed=101)
     scatter_flowers(arr, mead & ~ring_band, 110, seed=102)
     # 산책존 안쪽 풀밭에 클로버·꽃 패치
-    for cx, cy, n in ((600, 2214, 18), (420, 2180, 12), (780, 2246, 12), (300, 2280, 8), (880, 2160, 8)):
+    for cx, cy, n in ((600, 2654, 18), (420, 2620, 12), (780, 2686, 12), (300, 2720, 8), (880, 2600, 8)):
         patch = ell_mask(cx, cy, 96, 52) & mead
         scatter_flowers(arr, patch, n, seed=int(cx + cy))
 
-    fence(arr, 132, 500, 2058, posts=6)
-    fence(arr, 582, 948, 2058, posts=6)
+    fence(arr, 132, 500, 2498, posts=6)
+    fence(arr, 582, 948, 2498, posts=6)
 
     # ── 아래 구름 테두리 ────────────────────────────────────
     bm = np.zeros((H, W), bool)
@@ -554,17 +561,17 @@ def build(preview=True):
     r2 = random.Random(303)
     while x < W + 40:
         rad = r2.uniform(16, 26)
-        bm |= ell_mask(x, 2412 + r2.uniform(-4, 4), rad, rad * 0.9)
+        bm |= ell_mask(x, 2852 + r2.uniform(-4, 4), rad, rad * 0.9)
         x += rad * r2.uniform(1.12, 1.5)
     put(arr, bm, BODY)
     arr[outline_of(bm)] = OUTLINE
-    arr[bm & (YY < 2404)] = HILITE
-    arr[bm & (YY > 2418)] = SHADE
+    arr[bm & (YY < 2844)] = HILITE
+    arr[bm & (YY > 2858)] = SHADE
 
     for cx, cy, w, h in ((170, 208, 104, 34), (912, 170, 118, 38), (556, 236, 92, 30),
-                         (300, 2432, 130, 30), (820, 2434, 150, 34), (46, 802, 92, 30),
-                         (1034, 816, 86, 30), (500, 822, 70, 26), (968, 1584, 86, 28),
-                         (100, 1608, 80, 26), (330, 880, 74, 26), (760, 878, 70, 24)):
+                         (300, 2872, 130, 30), (820, 2874, 150, 34), (46, 802, 92, 30),
+                         (1034, 816, 86, 30), (500, 822, 70, 26), (968, 2024, 86, 28),
+                         (100, 2048, 80, 26), (330, 880, 74, 26), (760, 878, 70, 24)):
         cloud_blob(arr, cx, cy, w, h, seed=int(cx * 3 + cy))
 
     if preview:

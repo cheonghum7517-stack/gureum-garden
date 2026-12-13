@@ -4,3 +4,4 @@ __mock*.html
 _shots/
 _study/
 map-assets/_kit/
+__pycache__/
