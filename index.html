@@ -1131,7 +1131,7 @@ const APP_CONFIG = {
 /* ───────── 0. 상수 ───────── */
 const PX = 1.25;                     // ★ 원본 도트 픽셀을 1.25배로 키운 배율
 /* 에셋 캐시 버스팅 — 배포 때마다 이 값을 올리면 옛 브라우저 캐시를 건너뛴다 */
-const ASSET_VER = '20261213-12';
+const ASSET_VER = '20261213-13';
 function AV(u) { return u + (u.indexOf('?') > -1 ? '&' : '?') + 'v=' + ASSET_VER; }
 const TOP = 120;                     // 상단 HUD 아래로 정원이 시작되도록 두는 하늘 여백
 const MAPART = { w: 1080, h: 2900 };  // 배경 도트 원본 크기 (map-assets/bg_day.png) — 비석존 확장판
@@ -4370,7 +4370,22 @@ function closeTopModal() {
   }
   return false;
 }
-function closeModal(id) {
+const ALL_MODAL_IDS = [
+  'stone-modal', 'create-modal', 'login-modal', 'board-modal', 'deco-modal',
+  'pixel-modal', 'list-modal', 'info-modal', 'me-modal', 'booth-modal', 'doc-modal'
+];
+function getOpenModalId() {
+  for (let i = 0; i < ALL_MODAL_IDS.length; i++) {
+    const el = $(ALL_MODAL_IDS[i]);
+    if (el && el.style.display !== 'none' && el.style.display !== '') return ALL_MODAL_IDS[i];
+  }
+  return null;
+}
+let modalBackGuardAt = 0;
+let exitToastPending = false;
+let exitToastTimer = null;
+
+function closeModal(id, fromPopstate) {
   const el = $(id);
   if (el) el.style.display = 'none';
   if (id === 'booth-modal') { try { Booth.halt(); } catch (e) {} }
@@ -4385,18 +4400,65 @@ function closeModal(id) {
     px.onSave = null; px.back = null; px.loading = false; px.seq++;
     px.drawing = false; px.last = null; px.pid = null; px.undo = [];
   }
+  /* 코드나 UI 버튼(✕, 닫기 등)으로 닫았을 때 히스토리 스택 되감기 */
+  if (!fromPopstate) {
+    if (history.state && history.state.gureumModal) {
+      modalBackGuardAt = Date.now();
+      try { history.back(); } catch (e) {}
+    }
+  }
 }
 function openModal(id) {
   const target = $(id);
   if (!target) return;
   approachTarget = null;
-  ['stone-modal', 'create-modal', 'login-modal', 'board-modal', 'deco-modal', 'pixel-modal', 'list-modal', 'info-modal', 'me-modal', 'booth-modal', 'doc-modal']
-    .forEach(function (x) { const el = $(x); if (el && x !== id) el.style.display = 'none'; });
+  ALL_MODAL_IDS.forEach(function (x) {
+    const el = $(x);
+    if (el && x !== id) el.style.display = 'none';
+  });
   target.style.display = 'flex';
   target._openedAt = Date.now();
   const np = $('nearby-prompt');
   if (np) np.style.display = 'none';
+
+  /* 모달 열릴 때 history state 추가하여 폰 뒤로가기 시 모달만 닫히게 가드 */
+  try {
+    history.pushState({ gureumModal: id, t: Date.now() }, '', window.location.href);
+  } catch (e) {}
 }
+
+/* 폰 뒤로가기 가드: 모달 닫기 1순위 -> 첫 화면에서는 '한 번 더 누르면 종료됩니다' 유도 */
+try {
+  history.replaceState({ gureumBase: true }, '', window.location.href);
+} catch (e) {}
+
+window.addEventListener('popstate', function (e) {
+  /* 코드에 의한 history.back()이면 무시 */
+  if (modalBackGuardAt && Date.now() - modalBackGuardAt < 800) {
+    modalBackGuardAt = 0;
+    return;
+  }
+
+  /* 1. 열려 있는 모달이 있으면 모달부터 닫음 */
+  const openId = getOpenModalId();
+  if (openId) {
+    closeModal(openId, true);
+    return;
+  }
+
+  /* 2. 메인 정원 화면에서 뒤로가기를 눌렀을 때: 바로 이탈하지 못하게 가드하고 재진입 유도 */
+  if (!exitToastPending) {
+    exitToastPending = true;
+    try {
+      history.pushState({ gureumGuard: true }, '', window.location.href);
+    } catch (err) {}
+    toast('🌸 한 번 더 뒤로가기를 누르면 정원을 나갑니다');
+    clearTimeout(exitToastTimer);
+    exitToastTimer = setTimeout(function () {
+      exitToastPending = false;
+    }, 2000);
+  }
+});
 /* 바깥 어두운 영역을 눌러도 닫히지 않는 모달 — 쓰던 편지·그림이 날아가지 않게 */
 const KEEP_OPEN = { 'create-modal': 1, 'pixel-modal': 1, 'deco-modal': 1, 'booth-modal': 1 };
 document.querySelectorAll('.modal-overlay').forEach(function (ov) {
