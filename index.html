@@ -26,7 +26,7 @@
 <meta property="og:image" content="https://gureum-garden.pages.dev/og-cover.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="구름별 정원 — 꽃잔디 쉼터와 별빛 묘비, 무지개다리, 구름나라">
+<meta property="og:image:alt" content="구름별 정원 — 꽃잔디 광장과 별빛 묘비, 무지개다리, 구름나라">
 <meta property="og:url" content="https://gureum-garden.pages.dev/">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
@@ -645,7 +645,7 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
   <div class="hud-left">
     <button class="hud-pill phase" id="phase-badge" type="button" title="시간대 테마 · 누르면 미리보기"><span class="pi">🌙</span><span class="pl">밤</span></button>
     <div class="hud-pill"><span class="dot"></span><span>간식</span><b id="hud-snack">20</b></div>
-    <div class="hud-pill region" id="hud-region">🌿 꽃잔디 쉼터</div>
+    <div class="hud-pill region" id="hud-region">🌿 꽃잔디 광장</div>
   </div>
   <div class="hud-right">
     <button class="btn-mini wide" id="btn-wide" type="button" title="넓게 보기">⤢</button>
@@ -665,7 +665,7 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
     <button type="button" onclick="nearbyAction()" id="nearby-btn">사연 보기</button>
   </div>
   <div class="action-bar">
-    <button class="btn-primary" type="button" onclick="openCreate()">🪦 내 아이 자리 만들기</button>
+    <button class="btn-primary" type="button" id="btn-hud-create" onclick="hudCreateOrTeleport()">🪦 내 아이 자리 만들기</button>
     <button class="btn-secondary" type="button" onclick="openBoard()">🐾 꼬순내 게시판</button>
   </div>
   <div class="foot-panel">
@@ -727,12 +727,8 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
 <div class="modal-overlay" id="create-modal">
   <div class="modal-sheet">
     <button class="modal-close" type="button" onclick="closeModal('create-modal')">✕</button>
-    <h3 class="modal-title" id="cr-title">🪦 내 아이 자리 만들기</h3>
-    <p class="modal-sub">모든 자리는 <b>무료</b>예요. <span id="cr-save-note">남긴 사연과 사진은 이 기기에만 보관돼요.</span></p>
-    <div class="seg" id="cr-zone-seg">
-      <button type="button" data-zone="cloud" class="on">🪦 추모 비석 (떠난 아이)</button>
-      <button type="button" data-zone="meadow">🌿 꽃잔디 쉼터 (곁에 있는 아이)</button>
-    </div>
+    <h3 class="modal-title" id="cr-title">🪦 내 아이 추모 비석 세우기</h3>
+    <p class="modal-sub">비석은 1인당 1개 · <b>무료</b>예요. <span id="cr-save-note">남긴 사연과 사진은 이 기기에만 보관돼요.</span></p>
     <div class="deco-group" id="cr-stone-group">
       <h5>비석</h5>
       <div class="mode-seg" style="margin-bottom:6px;">
@@ -1114,7 +1110,7 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
 <script>
 /* =====================================================================
    구름별 추모 정원 — 원본 2D 도트 정원 · 직사각 맵 · 1.25배 픽셀
-   ( ☁️ 구름나라  맨 위  /  🌈 무지개다리  /  🪦 추모 비석  /  🌿 꽃잔디 쉼터  맨 아래 )
+   ( ☁️ 구름나라  맨 위  /  🌈 무지개다리  /  🪦 추모 비석  /  🌿 꽃잔디 광장  맨 아래 )
    ===================================================================== */
 'use strict';
 
@@ -1135,14 +1131,14 @@ const APP_CONFIG = {
 /* ───────── 0. 상수 ───────── */
 const PX = 1.25;                     // ★ 원본 도트 픽셀을 1.25배로 키운 배율
 /* 에셋 캐시 버스팅 — 배포 때마다 이 값을 올리면 옛 브라우저 캐시를 건너뛴다 */
-const ASSET_VER = '20261213-11';
+const ASSET_VER = '20261213-12';
 function AV(u) { return u + (u.indexOf('?') > -1 ? '&' : '?') + 'v=' + ASSET_VER; }
 const TOP = 120;                     // 상단 HUD 아래로 정원이 시작되도록 두는 하늘 여백
 const MAPART = { w: 1080, h: 2900 };  // 배경 도트 원본 크기 (map-assets/bg_day.png) — 비석존 확장판
 function A(v) { return v * PX; }     // 아트 px → 월드 px
 const WORLD = { w: MAPART.w * PX, h: MAPART.h * PX };   // 1350 × 3625
 
-/* 4단 구역 — 위에서부터 ☁️ 구름나라 · 🌈 무지개다리 · 🪦 추모 비석 · 🌿 꽃잔디 쉼터 */
+/* 4단 구역 — 위에서부터 ☁️ 구름나라 · 🌈 무지개다리 · 🪦 추모 비석 · 🌿 꽃잔디 광장 */
 const R = {
   cloudland: { x: A(58),  y: A(100),  w: A(964), h: A(658) },
   bridge:    { x: A(58),  y: A(752),  w: A(964), h: A(152) },
@@ -1169,8 +1165,6 @@ const BRIDGE_EDGE = {
 /* 격자 슬롯 — 겹침이 생기지 않게 고정 좌표로만 배치합니다 (현충원형 6열 × 8행 = 48칸) */
 const GRAVE_COLS = [168, 305, 442, 638, 775, 912].map(A);
 const GRAVE_ROWS = [1120, 1240, 1360, 1480, 1600, 1720, 1840, 1960].map(A);
-const SHELTER_COLS = [200, 420, 660, 880].map(A);
-const SHELTER_ROWS = [2180, 2300, 2420].map(A);
 
 const SLOTS = [];
 GRAVE_ROWS.forEach(function (y, r) {
@@ -1178,14 +1172,9 @@ GRAVE_ROWS.forEach(function (y, r) {
     SLOTS.push({ id: 'g' + (r * 6 + c), zone: 'cloud', kind: 'grave', x: x, y: y, col: c, row: r });
   });
 });
-SHELTER_ROWS.forEach(function (y, r) {
-  SHELTER_COLS.forEach(function (x, c) {
-    SLOTS.push({ id: 's' + (r * 4 + c), zone: 'meadow', kind: 'shelter', x: x, y: y, col: c, row: r });
-  });
-});
 function slot(id) { for (var i = 0; i < SLOTS.length; i++) if (SLOTS[i].id === id) return SLOTS[i]; return null; }
-const GRAVE_SLOT_COUNT = SLOTS.filter(function (x) { return x.kind === 'grave'; }).length;     /* 48 */
-const SHELTER_SLOT_COUNT = SLOTS.filter(function (x) { return x.kind === 'shelter'; }).length; /* 12 */
+const GRAVE_SLOT_COUNT = SLOTS.length;     /* 48 */
+const SHELTER_SLOT_COUNT = 0;
 
 /* 고정 오브젝트 좌표 — 구역마다 하나씩 */
 const OBJ = {
@@ -1453,28 +1442,6 @@ const SEED_MEMORIALS = [
     messages: [
       { n: '어떤 보호자', t: '저도 오늘 부스에서 전화했어요. 목소리가 떨렸네요.', at: '2026-12-10T20:22:00+09:00' }
     ]
-  },
-  /* 🌿 꽃잔디 쉼터 — 곁에 있는 아이 (테스트 3마리) */
-  {
-    id: 'seed-bamtol', slotId: 's0', zone: 'meadow', kind: 'shelter', tier: 'house',
-    name: '밤톨', breed: '골든리트리버', guardian: '밤톨누나', dates: '함께한 지 8년', birthday: '04-09',
-    letter: '밤톨아, 오늘도 밥 잘 먹고 낮잠 두 번 잤다.\n네가 제일 좋아하는 공놀이, 쉬는 날엔 꼭 해 주기로 약속했지.\n나이가 들수록 걸음은 느려져도, 문 쪽을 바라보는 그 눈은 아직 그대로구나.\n오래오래 이렇게 같이 있자.',
-    candles: 0, flowers: 58, cakes: 7, bones: 44, cheers: 132,
-    messages: [{ n: '옆집 보호자', t: '밤톨이 오늘도 예쁘게 웃네요.', at: '2026-12-10T18:02:00+09:00' }]
-  },
-  {
-    id: 'seed-latte', slotId: 's3', zone: 'meadow', kind: 'shelter', tier: 'cushion',
-    name: '라떼', breed: '회색냥이', guardian: '라떼집사', dates: '함께한 지 4년', birthday: '07-19',
-    letter: '라떼야, 너는 아무한테도 애교를 안 부리더니 나한테만 골골송을 불러 줬잖아.\n오늘은 창가 자리에 햇살만 앉아 있었어. 네가 없으니까 그 자리가 더 커 보여.\n이불 속에서 기다릴게. 오늘 밤에도 그 소리 들려줄래?',
-    candles: 0, flowers: 31, cakes: 4, bones: 13, cheers: 74,
-    messages: []
-  },
-  {
-    id: 'seed-mungchi', slotId: 's8', zone: 'meadow', kind: 'shelter', tier: 'tent',
-    name: '뭉치', breed: '비글', guardian: '뭉치아빠', dates: '함께한 지 2년', birthday: '01-23',
-    letter: '뭉치야, 텐트 안에서 자는 걸 제일 좋아했지.\n오늘은 간식 찾는다고 이불을 다 파헤쳐 놨어. 네가 하던 짓 그대로 해 봤어.\n그러다 문득 웃음이 났어. 이 집엔 아직 네 냄새가 남아 있더라.',
-    candles: 0, flowers: 22, cakes: 2, bones: 17, cheers: 61,
-    messages: []
   }
 ];
 
@@ -1523,6 +1490,8 @@ let memorials = load(KEY.mem, null);
 if (!Array.isArray(memorials)) {
   memorials = freshSeeds();
   if (!loadCorrupt) save(KEY.mem, memorials);   /* 저장값이 깨졌으면 시드로 덮어쓰지 않는다 */
+} else {
+  memorials = memorials.filter(function (m) { return m && m.kind !== 'shelter'; });
 }
 /* 예전/손상 저장값 정규화 — 필드가 빠진 항목 하나로 스크립트가 멈추지 않게 */
 memorials = memorials.filter(function (m) {
@@ -1604,9 +1573,9 @@ if (!GUARD_TOP[settings.guardian.top]) settings.guardian.top = 'rose';
 if (!GUARD_BOTTOM[settings.guardian.bottom]) settings.guardian.bottom = 'plum';
 /* 내 강아지(살아있는 아이) 커마 — 기기에 저장 */
 if (typeof settings.dogAlive !== 'boolean') {
-  /* 비석만 세운 사용자는 아래 구역을 혼자 걷는다 — 쉼터 아이가 있거나 아무 기록이 없을 때만 동반 */
-  var _mineMem = (load(KEY.mem, []) || []).filter(function (m) { return m && m.mine; });
-  settings.dogAlive = _mineMem.length === 0 || _mineMem.some(function (m) { return m.kind === 'shelter'; });
+  /* 비석만 세운 사용자는 아래 구역을 혼자 걷는다 — 아직 비석이 없을 때만 강아지 동반 */
+  var _mineMem = (load(KEY.mem, []) || []).filter(function (m) { return m && m.mine && m.kind !== 'shelter'; });
+  settings.dogAlive = _mineMem.length === 0;
 }
 if (!DOG_FUR_KEYS_OK(settings.dogFur)) settings.dogFur = 'base';
 if (!SCARF_KEYS_OK(settings.dogScarf)) settings.dogScarf = 'red';
@@ -1631,7 +1600,9 @@ function saveMem(slim) {
       return Object.assign({}, m, { photo: null, graveArt: null, decoArt: null });
     });
   }
-  const ok = save(KEY.mem, v); if (!ok) storageFail(); return ok;
+  const ok = save(KEY.mem, v); if (!ok) storageFail();
+  if (typeof updateHudCreateBtn === 'function') updateHudCreateBtn();
+  return ok;
 }
 function savePosts(slim) {
   let v = posts;
@@ -1837,7 +1808,7 @@ function viewH() { return H / zoom; }
 
 /* ───────── 6. 플레이어 · 아이 ───────── */
 const player = {
-  x: A(540), y: A(2170), tx: A(540), ty: A(2170),   /* 처음엔 꽃잔디 쉼터 앞에서 시작 */
+  x: A(540), y: A(2170), tx: A(540), ty: A(2170),   /* 처음엔 꽃잔디 광장 입구에서 시작 */
   dir: 1, walk: 0, speed: 2.9, moving: false, mode: 'guardian',
   route: null, goalX: A(540), goalY: A(2170), sitting: null   /* sitting = 앉은 벤치 */
 };
@@ -1859,12 +1830,15 @@ function ownDogVisible() {
   return !!settings.dogAlive;
 }
 
-/* 다른 집 아이들 (정원을 돌아다님) */
+/* 꽃잔디 광장 + 정원 친구들 (자유롭게 뛰어놀며 인사하는 아이들) */
 const NEIGHBORS = [
-  { id: 'n1', name: '봄이', breed: '포메라니안', sp: 'pome', parent: '봄이누나', zone: 'meadow', hx: A(300), hy: A(2480), x: A(300), y: A(2480), color: '#f7e2c0', accent: '#d8b489', line: '산책 나오면 제일 먼저 여기로 와요. 발바닥이 따뜻해요.' },
-  { id: 'n2', name: '치즈', breed: '푸들', sp: 'poodle', parent: '치즈맘', zone: 'meadow', hx: A(820), hy: A(2500), x: A(820), y: A(2500), color: '#d9b48e', accent: '#b48c64', line: '간식 봉지 소리만 나면 어디서든 달려옵니다.' },
-  { id: 'n3', name: '콩이', breed: '비글', sp: 'beagle', parent: '콩이아빠', zone: 'meadow', hx: A(520), hy: A(2460), x: A(520), y: A(2460), color: '#f0e6d6', accent: '#b98a5e', line: '코가 세상에서 제일 바쁜 아이입니다.' },
-  { id: 'n4', name: '라떼', breed: '믹스견', sp: 'mix', parent: '라떼보호자', zone: 'meadow', hx: A(220), hy: A(2440), x: A(220), y: A(2440), color: '#c9a678', accent: '#8d6a44', line: '낮잠 자다가도 이름 부르면 눈만 떼요.' },
+  { id: 'n1', name: '봄이', breed: '포메라니안', sp: 'pome', parent: '봄이누나', zone: 'meadow', hx: A(260), hy: A(2320), x: A(260), y: A(2320), color: '#f7e2c0', accent: '#d8b489', line: '광장 나오면 제일 먼저 여기로 와요. 발바닥이 따뜻해요.' },
+  { id: 'n2', name: '치즈', breed: '푸들', sp: 'poodle', parent: '치즈맘', zone: 'meadow', hx: A(780), hy: A(2380), x: A(780), y: A(2380), color: '#d9b48e', accent: '#b48c64', line: '간식 봉지 소리만 나면 어디서든 달려옵니다.' },
+  { id: 'n3', name: '콩이', breed: '비글', sp: 'beagle', parent: '콩이아빠', zone: 'meadow', hx: A(520), hy: A(2480), x: A(520), y: A(2480), color: '#f0e6d6', accent: '#b98a5e', line: '코가 세상에서 제일 바쁜 아이입니다.' },
+  { id: 'n4', name: '라떼', breed: '러시안블루', sp: 'cat_gray', parent: '라떼집사', zone: 'meadow', hx: A(220), hy: A(2540), x: A(220), y: A(2540), color: '#9ba6b8', accent: '#687386', line: '햇살 좋은 날엔 벤치 옆에서 골골송을 불러요.' },
+  { id: 'n6', name: '밤톨', breed: '골든리트리버', sp: 'golden', parent: '밤톨누나', zone: 'meadow', hx: A(420), hy: A(2260), x: A(420), y: A(2260), color: '#e5b869', accent: '#c08e3d', line: '공만 던져 주면 하루 종일 뛰어놀아요!' },
+  { id: 'n7', name: '뭉치', breed: '웰시코기', sp: 'corgi', parent: '뭉치형', zone: 'meadow', hx: A(680), hy: A(2280), x: A(680), y: A(2280), color: '#df9456', accent: '#fff4e2', line: '짧은 다리로 광장을 종횡무진 누빕니다.' },
+  { id: 'n8', name: '구름', breed: '비숑', sp: 'bichon', parent: '구름언니', zone: 'meadow', hx: A(840), hy: A(2580), x: A(840), y: A(2580), color: '#f7f5f0', accent: '#d8d2c6', line: '몽글몽글 구름처럼 뛰어다니는 걸 좋아해요.' },
   { id: 'n5', name: '몽이', breed: '시츄', sp: 'shih', parent: '몽이집사', zone: 'grave', hx: A(700), hy: A(1460), x: A(700), y: A(1460), color: '#e9dcc4', accent: '#b09a76', line: '묘비 사이를 천천히 걷는 걸 좋아해요.' }
 ];
 NEIGHBORS.forEach(function (d) {
@@ -2265,7 +2239,7 @@ function drawGround() {
   /* 네 구역 표지판 */
   drawSign(A(700), A(690), '구름나라', '떠난 아이들의 구름 놀이터');
   drawSign(A(742), A(1058), '추모 비석', '별빛 묘비 · ' + GRAVE_SLOT_COUNT + '자리');
-  drawSign(A(452), A(2132), '꽃잔디 쉼터', '곁에 있는 아이 · ' + SHELTER_SLOT_COUNT + '자리');
+  drawSign(A(452), A(2132), '꽃잔디 광장', '아이들이 뛰어노는 산책 광장');
   /* 가로등 — 구름나라 · 비석 정원 · 산책존 (벤치와 겹치지 않게 좌우로 비켜 배치) */
   [A(240), A(840)].forEach(function (x) { drawLamp(x, A(600)); });
   [A(190), A(890)].forEach(function (x) { drawLamp(x, A(2620)); });
@@ -3637,23 +3611,8 @@ const PET_ACTS = ['scratch', 'eat', 'ball', 'bark', 'sit', 'stretch', 'idle'];
 /* 쉼터(집·텐트·방석) 곁에 꺼내 둔 아이들 */
 const shelterPets = [];
 function buildShelterPets() {
-  const keep = {};
-  shelterPets.forEach(function (p) { keep[p.id] = p; });
+  if (typeof updateHudCreateBtn === 'function') updateHudCreateBtn();
   shelterPets.length = 0;
-  memorials.forEach(function (m) {
-    if (m.kind !== 'shelter') return;
-    const s = slot(m.slotId); if (!s) return;
-    const side = (s.col % 2 === 0) ? 1 : -1;
-    const hx = s.x + side * 30, hy = s.y + 20;
-    const ex = keep['sp-' + m.id];
-    shelterPets.push(ex ? Object.assign(ex, { mem: m, sp: speciesOf(m.breed) || 'pome' }) : {
-      id: 'sp-' + m.id, mem: m, sp: speciesOf(m.breed) || 'pome',
-      hx: hx, hy: hy, x: hx, y: hy, tx: hx, ty: hy,
-      dir: side > 0 ? 1 : -1, pose: 'idle', act: 'idle', phase: Math.random() * 6.28,
-      actUntil: Date.now() + Math.random() * 1500, state: 'wander',
-      greetCool: 0, greetStart: 0, greetX: hx, greetY: hy
-    });
-  });
   buildCloudPets();
 }
 
@@ -3746,9 +3705,8 @@ function updatePet(p, bounds, homeRadius, speed) {
 
 function updateDogs() {
   NEIGHBORS.forEach(function (d) {
-    updatePet(d, d.zone === 'grave' ? WALK.grave : WALK.meadow, 92, 0.72);
+    updatePet(d, d.zone === 'grave' ? WALK.grave : WALK.meadow, d.zone === 'grave' ? 92 : 185, 0.78);
   });
-  shelterPets.forEach(function (p) { updatePet(p, WALK.meadow, 30, 0.5); });
   updateCloudPets();
 }
 
@@ -3946,15 +3904,14 @@ function updateBalls(dt) {
 function ballPets(b) {
   /* 같은 구역에 있는 강아지들 */
   if (b.zone === 'cloudland') return cloudPets;
-  const list = shelterPets.slice();
-  return list;
+  return NEIGHBORS.filter(function (d) { return d.zone === 'meadow'; });
 }
 function chaseBall(b, dt) {
   if (!b.chase) return;
   const now = Date.now();
   if (now - b.thrownAt > 12000) {
     b.chase = false;
-    (b.zone === 'cloudland' ? cloudPets : shelterPets).forEach(function (q) { q.aggro = false; });
+    ballPets(b).forEach(function (q) { q.aggro = false; });
     return;
   }
   const pets = ballPets(b);
@@ -3998,7 +3955,7 @@ function chaseBall(b, dt) {
     winner.carry = b;
     b.chase = false;
     b.thrownAt = 0;
-    (b.zone === 'cloudland' ? cloudPets : shelterPets).forEach(function (q) { q.aggro = false; });
+    ballPets(b).forEach(function (q) { q.aggro = false; });
     const isMine = winner === ownDog || winner.mine;
     if (isMine) {
       winner.isOwn = true;
@@ -4192,7 +4149,7 @@ function paintSnack() {
 
 const ZONE_LABEL = {
   cloudland: '☁️ 구름나라', bridge: '🌈 무지개다리',
-  grave: '🪦 추모 비석', meadow: '🌿 꽃잔디 쉼터'
+  grave: '🪦 추모 비석', meadow: '🌿 꽃잔디 광장'
 };
 const ZONE_COLOR = { cloudland: '#f6c25b', bridge: '#9fd3ff', grave: '#cfd8e8', meadow: '#7fd8c0' };
 function updateRegion() {
@@ -4325,7 +4282,7 @@ function interactables() {
     if (memorials.some(function (m) { return m.slotId === s.id })) return;
     out.push({
       kind: 'empty', ref: s, x: s.x, y: s.y - 2, stand: { x: s.x, y: s.y + 20 },
-      hitR: 22, r: 30, label: '➕ 빈자리 (' + (s.kind === 'grave' ? '추모 비석' : '꽃잔디 쉼터') + ')', action: '자리 만들기'
+      hitR: 22, r: 30, label: '➕ 빈자리 (추모 비석)', action: '비석 세우기'
     });
   });
   NEIGHBORS.forEach(function (d) {
@@ -4675,12 +4632,44 @@ function emptySlotOf(zone) {
     return s.zone === zone && !memorials.some(function (m) { return m.slotId === s.id });
   })[0] || null;
 }
+function myGrave() {
+  return memorials.find(function (m) { return m && m.mine && m.kind === 'grave'; }) || null;
+}
+function updateHudCreateBtn() {
+  const b = $('btn-hud-create');
+  if (!b) return;
+  b.textContent = myGrave() ? '✨ 내 아이 자리로 가기' : '🪦 내 아이 자리 만들기';
+}
+function teleportToMemorial(m) {
+  if (!m) return;
+  const s = slot(m.slotId);
+  if (!s) return;
+  const tx = s.x, ty = s.y + 34;
+  player.x = tx; player.y = ty;
+  player.tx = tx; player.ty = ty;
+  ripples.push({ x: s.x, y: s.y, r: 6, a: 1.5 });
+  addHearts(s.x, s.y - 20, 4);
+}
+function hudCreateOrTeleport() {
+  const g = myGrave();
+  if (!g) {
+    openCreate();
+    return;
+  }
+  teleportToMemorial(g);
+  toast('🪦 "' + g.name + '" 자리로 순간이동했어요');
+}
 function openCreate(slotId) {
+  if (myGrave()) {
+    toast('추모 비석은 1인당 1개만 세울 수 있어요.\n내 아이 자리로 이동할게요!');
+    hudCreateOrTeleport();
+    return;
+  }
   let s = slotId ? slot(slotId) : null;
-  if (!s) s = emptySlotOf('cloud') || emptySlotOf('meadow');
-  if (!s) { toast('자리가 모두 찼어요. 빈자리가 나면 다시 알려 드릴게요.'); return; }
+  if (!s || s.zone !== 'cloud') s = emptySlotOf('cloud');
+  if (!s) { toast('추모 비석에 빈자리가 모두 찼어요. 빈자리가 나면 다시 알려 드릴게요.'); return; }
   if (memorials.some(function (m) { return m.slotId === s.id })) {
-    const alt = emptySlotOf(s.zone); if (!alt) { toast('빈자리가 없어요'); return; } s = alt;
+    const alt = emptySlotOf('cloud'); if (!alt) { toast('빈자리가 없어요'); return; } s = alt;
   }
   createSlot = s;
   createTier = TIERS[s.zone][0].id;
@@ -4693,13 +4682,10 @@ function openCreate(slotId) {
   openModal('create-modal');
 }
 function paintCreate() {
-  const zone = createSlot.zone;
-  document.querySelectorAll('#cr-zone-seg button').forEach(function (b) {
-    b.classList.toggle('on', b.getAttribute('data-zone') === zone);
-  });
-  $('cr-title').textContent = zone === 'cloud' ? '🪦 추모 비석 자리에 묘비 세우기' : '🌿 꽃잔디 쉼터 자리 꾸미기';
-  $('in-dates-label').textContent = zone === 'cloud' ? '떠난 날 (선택)' : '함께하기 시작한 날 (선택)';
-  $('in-dates').placeholder = zone === 'cloud' ? '예: 2024년 10월' : '예: 함께한 지 7년';
+  const zone = 'cloud';
+  $('cr-title').textContent = '🪦 내 아이 추모 비석 세우기';
+  $('in-dates-label').textContent = '떠난 날 (선택)';
+  $('in-dates').placeholder = '예: 2024년 10월';
   const tierGrid = $('tier-grid');
   tierGrid.style.gridTemplateColumns = 'repeat(' + TIERS[zone].length + ', 1fr)';
   tierGrid.innerHTML = TIERS[zone].map(function (t) {
@@ -4743,16 +4729,6 @@ document.querySelectorAll('#cr-stone-group [data-stone]').forEach(function (b) {
     });
   });
 });
-document.querySelectorAll('#cr-zone-seg button').forEach(function (b) {
-  b.addEventListener('click', function () {
-    const zone = b.getAttribute('data-zone');
-    const s = emptySlotOf(zone);
-    if (!s) { toast(zone === 'cloud' ? '추모 비석에 빈자리가 없어요' : '꽃잔디 쉼터에 빈자리가 없어요'); return; }
-    createSlot = s;
-    createTier = TIERS[zone][0].id;
-    paintCreate();
-  });
-});
 $('in-photo').addEventListener('change', function () {
   const f = this.files && this.files[0];
   if (!f) return;
@@ -4772,6 +4748,11 @@ $('create-form').addEventListener('submit', function (e) {
 });
 function submitCreate() {
   if (!createSlot) return;
+  if (myGrave()) {
+    toast('추모 비석은 1인당 1개만 세울 수 있어요');
+    closeModal('create-modal');
+    return;
+  }
   /* 그 사이 다른 보호자가 같은 자리를 먼저 채웠으면 빈 옆자리로 옮긴다 */
   if (memorials.some(function (m) { return m.slotId === createSlot.id; })) {
     const alt = emptySlotOf(createSlot.zone);
@@ -6009,13 +5990,12 @@ function openInfo(title, sub, html, actionLabel, actionFn) {
 /* ───────── 21. 목록 ───────── */
 function openList() {
   const zones = [
-    { z: 'cloud', name: '🪦 추모 비석 · 별빛 묘비', ico: '🪦' },
-    { z: 'meadow', name: '🌿 꽃잔디 쉼터', ico: '🏠' }
+    { z: 'cloud', name: '🪦 추모 비석 · 별빛 묘비', ico: '🪦' }
   ];
   let html = '';
   zones.forEach(function (zz) {
     const list = memorials.filter(function (m) { return m.zone === zz.z; });
-    const cap = zz.z === 'cloud' ? GRAVE_SLOT_COUNT : SHELTER_SLOT_COUNT;
+    const cap = GRAVE_SLOT_COUNT;
     html += '<div class="list-zone">' + zz.name + ' · ' + cap + '자리 중 ' + list.length + '곳 사용 중</div>';
     if (!list.length) html += '<div class="gb-empty">아직 자리가 없어요.</div>';
     list.forEach(function (m) {
@@ -6586,7 +6566,7 @@ const Docs = (function () {
         '<p>문의처: <b>' + CONTACT_HTML + '</b></p>' +
         '<p>답변은 보통 <b>영업일 기준 1~2일</b> 안에 드립니다. 주말·공휴일에 보내 주신 메시지는 다음 영업일에 확인해요.</p>' +
         '<h4>이렇게 보내 주시면 빨라요</h4>' +
-        '<ul><li>사연·한마디 삭제 요청: 아이 이름과 자리 위치(추모 비석/꽃잔디 쉼터), 로그인에 쓴 카카오·Google 계정</li>' +
+        '<ul><li>사연·한마디 삭제 요청: 아이 이름과 자리 번호(추모 비석), 로그인에 쓴 카카오·Google 계정</li>' +
         '<li>오류 신고: 쓰신 기기(아이폰·갤럭시·PC), 브라우저 이름, 문제가 생긴 화면</li>' +
         '<li>제휴·광고: 회사명과 담당자 연락처, 원하시는 내용</li></ul>' +
         '<h4>이런 문의도 괜찮아요</h4>' +
@@ -6744,7 +6724,7 @@ const Cloud = (function () {
       dataReady = true;
       const rows = Array.isArray(memRes.data) ? memRes.data : [];
       if (rows.length) {
-        let cloud = rows.map(rowToMem).filter(Boolean);
+        let cloud = rows.map(rowToMem).filter(function (m) { return m && m.kind !== 'shelter'; });
         const ids = {};
         cloud.forEach(function (m) { ids[m.id] = 1; });
         /* 로그인 전에 이 기기에서 만든 자리는 클라우드에 없어도 지우지 않는다.

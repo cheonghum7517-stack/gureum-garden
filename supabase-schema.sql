@@ -44,8 +44,9 @@ create table if not exists public.memorials (
   created_at     timestamptz not null default now()
 );
 
--- 한 자리에는 하나의 사연만
+-- 한 자리에는 하나의 사연만 + 1인당 비석(grave) 1개 · 쉼터(shelter) 1개 제한
 create unique index if not exists memorials_slot_uidx on public.memorials (slot_id);
+create unique index if not exists memorials_user_kind_uidx on public.memorials (user_id, kind) where user_id is not null;
 create index if not exists memorials_zone_idx on public.memorials (zone, created_at);
 
 -- id는 앱이 HTML 속성·querySelector에 그대로 쓰므로 형식을 제한한다 (따옴표·괄호·공백 금지)
