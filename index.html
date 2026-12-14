@@ -885,7 +885,6 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
       <button type="button" data-guide="stone" class="on">🪦 돌</button>
       <button type="button" data-guide="arch">🌉 아치</button>
       <button type="button" data-guide="heart">💙 하트</button>
-      <button type="button" data-guide="dog">🐶 강아지</button>
     </div>
     <div class="px-scope" id="px-scope" style="display:none;"></div>
     <div class="px-stage"><canvas id="px-canvas"></canvas></div>
@@ -948,18 +947,13 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
         <button type="button" data-g="female" class="on">👩 여자</button>
         <button type="button" data-g="male">🧑 남자</button>
       </div>
-      <div class="me-guard">
+      <div class="me-guard" style="align-items:center;">
         <canvas id="me-guardian" width="64" height="112"></canvas>
         <div class="me-guard-right">
-          <div class="swlabel">머리색</div>
-          <div class="swrow" id="sw-hair"></div>
-          <div class="swlabel">옷 색</div>
-          <div class="swrow" id="sw-top"></div>
-          <div class="swlabel">하의 색</div>
-          <div class="swrow" id="sw-bottom"></div>
+          <div class="swlabel" style="margin-bottom:4px;color:#dbe7f5;font-weight:700;">기본 도트 스타일</div>
+          <div class="help" style="margin:0;line-height:1.5;">정원에 서 있는 내 모습이에요.<br>여자/남자 선택 시 바로 바뀌어요.</div>
         </div>
       </div>
-      <div class="help">정원에 서 있는 내 모습이에요 · 바로 저장돼요</div>
     </div>
     <div class="fg" style="margin-top:12px;">
       <label>🐾 내 강아지 <span style="font-weight:600;color:#8fa0b6;">(살아있는 아이)</span></label>
@@ -1141,7 +1135,7 @@ const APP_CONFIG = {
 /* ───────── 0. 상수 ───────── */
 const PX = 1.25;                     // ★ 원본 도트 픽셀을 1.25배로 키운 배율
 /* 에셋 캐시 버스팅 — 배포 때마다 이 값을 올리면 옛 브라우저 캐시를 건너뛴다 */
-const ASSET_VER = '20261213-9';
+const ASSET_VER = '20261213-11';
 function AV(u) { return u + (u.indexOf('?') > -1 ? '&' : '?') + 'v=' + ASSET_VER; }
 const TOP = 120;                     // 상단 HUD 아래로 정원이 시작되도록 두는 하늘 여백
 const MAPART = { w: 1080, h: 2900 };  // 배경 도트 원본 크기 (map-assets/bg_day.png) — 비석존 확장판
@@ -3220,68 +3214,13 @@ function _hsl2rgb(h, s, l) {
   return [f(h + 1 / 3), f(h), f(h - 1 / 3)];
 }
 
-/* 팔레트(설정값)에 맞춰 스프라이트 색을 치환한 캔버스를 캐시해 둔다 */
+/* 원화 스프라이트를 색 변조 없이 그대로 반환한다 */
 function guardCanvas() {
   var g = settings.guardian || {};
   var gender = (g.gender === 'male') ? 'male' : 'female';
-  var key = gender + '|' + (g.hair || '') + '|' + (g.top || '') + '|' + (g.bottom || '');
-  if (guardCache[key]) return guardCache[key];
-  var im = guardImg[gender], mk = guardMask[gender];
-  if (!im || !im.complete || !im.naturalWidth || !mk || !mk.complete || !mk.naturalWidth) return null;
-  var w = im.naturalWidth, h = im.naturalHeight;
-  try {
-  var cv = document.createElement('canvas');
-  cv.width = w; cv.height = h;
-  var cc = cv.getContext('2d', { willReadFrequently: true });
-  cc.drawImage(im, 0, 0);
-  var sp = cc.getImageData(0, 0, w, h);
-  cc.clearRect(0, 0, w, h);
-  cc.drawImage(mk, 0, 0);
-  var mp = cc.getImageData(0, 0, w, h);
-  var d = sp.data, m = mp.data, n = w * h;
-  var tgt = [
-    _hexRgb(GUARD_HAIR[g.hair] || GUARD_HAIR.espresso),
-    null,
-    _hexRgb(GUARD_TOP[g.top] || GUARD_TOP.rose),
-    _hexRgb(GUARD_BOTTOM[g.bottom] || GUARD_BOTTOM.plum),
-    null, null, null
-  ];
-  var cat = new Array(n), hs = new Float32Array(n * 3);
-  var sumH = [0, 0, 0, 0, 0, 0, 0], sumS = [0, 0, 0, 0, 0, 0, 0], sumL = [0, 0, 0, 0, 0, 0, 0], cnt = [0, 0, 0, 0, 0, 0, 0];
-  for (var i = 0; i < n; i++) {
-    var o = i * 4;
-    if (d[o + 3] === 0) { cat[i] = -1; continue; }
-    var k = -1;
-    for (var q = 0; q < 7; q++) {
-      if (m[o] === GUARD_CATS[q][0] && m[o + 1] === GUARD_CATS[q][1] && m[o + 2] === GUARD_CATS[q][2]) { k = q; break; }
-    }
-    cat[i] = k;
-    if (k < 0) continue;
-    var hsl = _rgb2hsl(d[o] / 255, d[o + 1] / 255, d[o + 2] / 255);
-    hs[i * 3] = hsl[0]; hs[i * 3 + 1] = hsl[1]; hs[i * 3 + 2] = hsl[2];
-    sumH[k] += hsl[0]; sumS[k] += hsl[1]; sumL[k] += hsl[2]; cnt[k]++;
-  }
-  var mH = [], mS = [], mL = [];
-  for (q = 0; q < 7; q++) { mH[q] = cnt[q] ? sumH[q] / cnt[q] : 0; mS[q] = cnt[q] ? sumS[q] / cnt[q] : 0; mL[q] = cnt[q] ? sumL[q] / cnt[q] : 0.5; }
-  for (i = 0; i < n; i++) {
-    k = cat[i];
-    if (k < 0 || !tgt[k]) continue;
-    var t = _rgb2hsl(tgt[k][0], tgt[k][1], tgt[k][2]);
-    var hh = hs[i * 3], ss = hs[i * 3 + 1], ll = hs[i * 3 + 2];
-    var nh = (t[0] + (hh - mH[k]) * 0.15 + 1) % 1;
-    var nl = Math.max(0.04, Math.min(0.97, t[2] + (ll - mL[k]) * 0.95));
-    var ns = Math.max(0.03, Math.min(1, t[1] * (0.72 + (ss - mS[k]) * 0.9 + 0.28)));
-    var rgb = _hsl2rgb(nh, ns, nl);
-    o = i * 4;
-    d[o] = Math.round(rgb[0] * 255); d[o + 1] = Math.round(rgb[1] * 255); d[o + 2] = Math.round(rgb[2] * 255);
-  }
-  cc.putImageData(sp, 0, 0);
-  guardCache[key] = cv;
-  return cv;
-  } catch (err) {
-    guardCache[key] = im;
-    return im;
-  }
+  var im = guardImg[gender];
+  if (!im || !im.complete || !im.naturalWidth) return null;
+  return im;
 }
 
 function drawGuardian(p) {
@@ -3319,7 +3258,8 @@ function drawGuardianSitting(sheet, p) {
   var dy = b ? (benchSeat(b).y - p.y) / PX : 0;
   ctx.save();
   ctx.translate(0, dy);
-  var bot = hexToRgb(GUARD_BOTTOM[settings.guardian.bottom] || GUARD_BOTTOM.plum);
+  var botHex = (settings.guardian && settings.guardian.gender === 'male') ? '#56504D' : '#A87462';
+  var bot = hexToRgb(botHex);
   var legL = 'rgb(' + bot[0] + ',' + bot[1] + ',' + bot[2] + ')';
   var legD = 'rgb(' + Math.round(bot[0] * 0.76) + ',' + Math.round(bot[1] * 0.76) + ',' + Math.round(bot[2] * 0.76) + ')';
   var sway = Math.sin(tick * 0.05) * 0.5;
@@ -5462,7 +5402,7 @@ function openPixelGrave(mem, onSave) {
   px.onSave = onSave || null;
   pxSetup(PX_GRAVE_SIZE.w, PX_GRAVE_SIZE.h);
   $('px-title').textContent = '🪄 비석 새로 깎기';
-  $('px-sub').textContent = '32×38 돌을 깎고 색을 칠해 나만의 비석을 만드세요. 아래 가이드로 돌·아치·하트·강아지 실루엣을 바로 얹을 수 있어요.';
+  $('px-sub').textContent = '32×38 돌을 깎고 색을 칠해 나만의 비석을 만드세요. 아래 가이드로 돌·아치·하트 실루엣을 바로 얹을 수 있어요.';
   $('px-guide').style.display = '';
   $('px-scope').style.display = 'none';
   pxPaintGuideButtons('stone');
@@ -5603,7 +5543,7 @@ function pxPick(x, y) {
   pxPaintPalette();
 }
 
-/* 실루엣 마스크 — 돌/아치/하트/강아지 */
+/* 실루엣 마스크 — 돌(각진 비석) / 아치(둥근 아치) / 하트 */
 function pxMask(kind, w, h) {
   const m = new Uint8Array(w * h);
   const cx = (w - 1) / 2;
@@ -5611,37 +5551,28 @@ function pxMask(kind, w, h) {
     for (let x = 0; x < w; x++) {
       let on = false;
       if (kind === 'stone') {
-        /* 기본 비석과 같은 아치형 묘비 실루엣 — 위는 둥글고 아래는 평평 */
-        const left = 3, right = w - 4, top = 2, bot = h - 1;
-        const r = (right - left) / 2;
-        if (x >= left && x <= right && y >= top && y <= bot) {
-          const dy = y - top;
-          if (dy <= r) {
-            const dx = x - (left + right) / 2;
-            on = (dx * dx + (r - dy) * (r - dy)) <= r * r;
-          } else on = true;
+        /* 클래식 각진 사각 비석 (상단 모따기 + 하단 받침대) */
+        if (y >= 5 && y <= 31 && x >= 6 && x <= 25) {
+          if (!((y === 5 && (x <= 7 || x >= 24)) || (y === 6 && (x === 6 || x === 25)))) on = true;
         }
+        if (y >= 32 && y <= 36 && x >= 4 && x <= 27) on = true;
       } else if (kind === 'arch') {
-        const r = w / 2 - 2, top = 2, bot = h - 1;
-        if (y >= top && y <= bot) {
-          const dy = y - top;
-          if (dy <= r) on = Math.abs(x - cx) <= Math.sqrt(Math.max(0, r * r - (r - dy) * (r - dy)));
-          else on = x >= 2 && x <= w - 3;
+        /* 둥근 아치형 비석 + 하단 받침대 */
+        const r = 10.5;
+        if (y >= 4 && y <= 31) {
+          if (y - 4 <= r) {
+            const dx = x - cx, dy = (4 + r) - y;
+            if (dx * dx + dy * dy <= r * r) on = true;
+          } else if (Math.abs(x - cx) <= r) on = true;
         }
+        if (y >= 32 && y <= 36 && x >= 4 && x <= 27) on = true;
       } else if (kind === 'heart') {
-        const sc = (h - 2) / 2.15;                 /* 위 1.0 ~ 아래 −1.15 를 캔버스 높이에 맞춤 */
-        const u = (x - cx) / (w * 0.43);
-        const v = 1 - (y - 1) / sc;
+        /* 통통하고 선명한 하트 + 하단 받침대 (윗부분 여백 확보) */
+        const u = (x - cx) / 12.2;
+        const v = (17.2 - y) / 12.8;
         const a = u * u + v * v - 1;
-        on = (a * a * a - u * u * v * v * v) <= 0;
-      } else if (kind === 'dog') {
-        const bx = (x - cx) / 11.5, by = (y - h * 0.64) / 8.2;
-        if (bx * bx + by * by <= 1) on = true;
-        const hx = (x - cx) / 7.4, hy = (y - h * 0.34) / 7.4;
-        if (hx * hx + hy * hy <= 1) on = true;
-        const ex = (Math.abs(x - cx) - 6.4) / 2.2, ey = (y - h * 0.31) / 4.6;
-        if (ex * ex + ey * ey <= 1) on = true;
-        if (Math.abs(x - cx) > 3 && Math.abs(x - cx) < 10 && y > h * 0.62 && y < h * 0.86) on = false;
+        if (a * a * a - u * u * v * v * v <= 0) on = true;
+        if (y >= 30 && y <= 36 && x >= 7 && x <= 24) on = true;
       }
       if (on) m[y * w + x] = 1;
     }
@@ -5670,7 +5601,7 @@ function pxApplyGuide(kind) {
       if (!m[y * w + x]) continue;
       const edge = !at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1);
       let col;
-      if (kind === 'stone') {
+      if (kind === 'stone' || kind === 'arch' || kind === 'heart') {
         /* 실제 화강암처럼: 위·왼쪽은 빛을 받고 아래·오른쪽은 깔리고,
            잔 알갱이가 박혀 있다 */
         let q = 201 - (y / h) * 26 - (x / w) * 12;
@@ -6129,9 +6060,6 @@ function paintGuardianUI() {
       el.appendChild(b);
     });
   };
-  mk('sw-hair', GUARD_HAIR, g.hair, 'hair');
-  mk('sw-top', GUARD_TOP, g.top, 'top');
-  mk('sw-bottom', GUARD_BOTTOM, g.bottom, 'bottom');
   paintGuardianCard();
 }
 function paintGuardianCard() {
