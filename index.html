@@ -6994,9 +6994,12 @@ const Cloud = (function () {
     rememberIntent();
     const redirectTo = location.origin + location.pathname;
     try {
+      const oauthOpts = { redirectTo: redirectTo };
+      if (provider === 'google') oauthOpts.queryParams = { prompt: 'select_account' };
+      if (provider === 'kakao') oauthOpts.scopes = 'profile_nickname';
       const p = client.auth.signInWithOAuth({
         provider: provider,
-        options: { redirectTo: redirectTo, queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined }
+        options: oauthOpts
       });
       Promise.resolve(p).then(function (res) {
         if (res && res.error) {
