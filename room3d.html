@@ -1431,6 +1431,8 @@ const walkables=[];                       // 밟고 올라갈 수 있는 낮은 
 function groundAt(x,z){
   let y=0;
   if(!walkables.length) return y;
+  // 러그를 끌거나 되돌린 직후에도 월드 행렬이 최신이어야 발 높이가 어긋나지 않는다
+  for(const w of walkables) w.updateMatrixWorld(true);
   downRay.set(new THREE.Vector3(x,3.0,z), DOWN_DIR);
   const hits=downRay.intersectObjects(walkables,true);
   for(const h of hits){
