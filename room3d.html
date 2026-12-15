@@ -2021,6 +2021,8 @@ window.__rot=()=>bRot.click();
 window.__snap=()=>bSnap.click();
 window.__walk=(x,z)=>walkTo(x,z);
 window.__wander=on=>{wanderOn=!!on;};
+window.__dog=()=>({x:+dog.x.toFixed(3),z:+dog.z.toFixed(3),frame:dog.frame,
+  moving:dog.moving,path:dog.path.length,face:dog.face,gy:+dog.gy.toFixed(4),y:+dog.y.toFixed(4)});
 window.__pdinfo=()=>pd?{kind:pd.kind,moved:pd.moved,prop:pd.prop?pd.prop.userData.id:null}:null;
 window.__findPath=(a,b,c,d)=>findPath(a,b,c,d);
 window.__nav=()=>({GN,blocked:Array.from(navBlocked).filter(v=>v).length,
