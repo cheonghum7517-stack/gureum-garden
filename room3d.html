@@ -1188,7 +1188,7 @@ function prop(id,label,build,x,z,rot,scale=1){
   addContact(g,b.max.x-b.min.x,b.max.z-b.min.z);
   Object.assign(g.userData,{id,label,rot:rot||0,
     fw:b.max.x-b.min.x, fd:b.max.z-b.min.z,
-    wallSnap:null, rawMinY:raw, home:{x,z,rot:rot||0}});
+    wallSnap:null, rawMinY:raw, baseY:g.position.y, home:{x,z,rot:rot||0}});
   g.rotation.y=(rot||0)*Math.PI/180;
   g.position.x=x; g.position.z=z;
   PROPS.push(g);
@@ -1982,6 +1982,54 @@ function setDogPos(x,z){
   dogFocus.set(x,dog.y+0.34,z);
 }
 
+/* ---- 러그 위로 옮긴 소품의 자동 높이 안착 ----
+   러그(두께 72.6mm)를 깔개로 보고, 그 위에 올라간 소품은 러그 상판에,
+   러그 밖 마루로 나간 소품은 마루(y=0)에 정확히 접지시킨다. */
+const RUG_R=1.08, RUG_LOB=0.036, RUG_BEVEL=0.016;   // prop('rug')와 같은 형상 값
+const NO_LIFT=new Set(['rug','shelf']);              // 깔개 자신·벽가구는 마루(y=0) 유지
+let _rugGeo=null;                                    // 러그 실측 캐시(동기화 1회당 1번만 잰다)
+function rugGeo(refresh){
+  if(_rugGeo && !refresh) return _rugGeo;
+  const r=propById('rug'); if(!r){ _rugGeo=null; return null; }
+  const b=solidBox(r);
+  _rugGeo={top:b.max.y, cx:(b.min.x+b.max.x)/2, cz:(b.min.z+b.max.z)/2,
+           s:r.scale.x||1, th:r.rotation.y||0};
+  return _rugGeo;
+}
+function rugTopY(){ const g=rugGeo(); return g?g.top:0; }
+/* (x,z)가 러그 상판(형상 그대로의 46로브 반경) 위인가 */
+function onRugTop(x,z,g){
+  g=g||rugGeo(); if(!g) return false;
+  const dx=x-g.cx, dz=z-g.cz;
+  let lx=dx, lz=dz;
+  if(g.th){ const c=Math.cos(g.th), sn=Math.sin(g.th); lx=c*dx-sn*dz; lz=sn*dx+c*dz; }  // 월드 → 러그 로컬
+  const d=Math.hypot(lx,lz)/g.s, a=Math.atan2(lz,lx);
+  return d <= RUG_R*(1-RUG_LOB+RUG_LOB*Math.cos(a*RUG_N)) - RUG_BEVEL;
+}
+/* 소품이 얹혀야 할 지지면 높이 — 러그 위면 러그 상판, 아니면 마루 */
+function supportY(p,g){
+  g=g||rugGeo();
+  if(!g || !g.top || NO_LIFT.has(p.userData.id)) return 0;
+  const b=solidBox(p), cx=(b.min.x+b.max.x)/2, cz=(b.min.z+b.max.z)/2;
+  if(onRugTop(cx,cz,g)) return g.top;
+  if(TOY_IDS.has(p.userData.id)){          // 공·개껌은 모서리만 걸쳐도 러그에 얹힌다
+    const hw=(b.max.x-b.min.x)*0.42, hd=(b.max.z-b.min.z)*0.42;
+    for(const [sx,sz] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[1,1],[-1,1]])
+      if(onRugTop(cx+sx*hw,cz+sz*hd,g)) return g.top;
+  }
+  return 0;
+}
+/* 높이 동기화 — list 를 주면 그 소품만(러그를 끌 때는 전체) */
+function syncPropHeights(list){
+  const arr=list||PROPS, g=rugGeo(true); let moved=0;
+  for(const p of arr){
+    if(!p) continue;
+    const y=(p.userData.baseY||0)+supportY(p,g);
+    if(Math.abs(p.position.y-y)>1e-7){ p.position.y=y; moved++; }
+  }
+  return moved;
+}
+
 /* ---- A* 격자 ---- */
 const CELL=0.10, GN=Math.round(W/CELL), DOG_R=0.11;
 const NAV_BLOCK_LOW=new Set(['ball','bowls']);   // 낮아도 밟고 지나갈 수 없는 소품(공 · 2구 밥그릇)
@@ -2205,7 +2253,8 @@ function dogReact(){
    8. 조작 — 가구 선택/끌기/벽 스냅/회전 · 마루 탭 산책 · 강아지 탭
    ===================================================================== */
 const ray=new THREE.Raycaster();
-const floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+const FLOOR_NORMAL=new THREE.Vector3(0,1,0);
+const floorPlane=new THREE.Plane(FLOOR_NORMAL,0);
 let selId=null, pd=null;
 let editMode=false;                        // 「가구 편집」 OFF = 가구는 절대 잡히지 않음
 const TOY_IDS=new Set(['ball','bone']);   // 바닥 장난감(낮은 소품이지만 밟고 올라서지 않는다)
@@ -2216,10 +2265,15 @@ const selRing=new THREE.Mesh(new THREE.RingGeometry(0.94,1.0,64),
 selRing.rotation.x=-Math.PI/2; selRing.position.y=0.010; selRing.renderOrder=7;
 room.add(selRing);
 
-function floorHit(ev){
+const _dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+function floorHit(ev,atY){
   ray.setFromCamera(ndcOf(ev),cam);
   const p=new THREE.Vector3();
-  return ray.ray.intersectPlane(floorPlane,p)?p:null;
+  let pl=floorPlane;
+  if(typeof atY==='number' && Math.abs(atY)>1e-6){
+    _dragPlane.set(FLOOR_NORMAL,-atY); pl=_dragPlane;   // 러그 위 소품은 그 높이 평면에서 끈다
+  }
+  return ray.ray.intersectPlane(pl,p)?p:null;
 }
 function rayPick(ev){
   ray.setFromCamera(ndcOf(ev),cam);
@@ -2285,6 +2339,7 @@ function clampRoom(p){
 function rotate90(p){
   const b=solidBox(p), cx=(b.min.x+b.max.x)/2, cz=(b.min.z+b.max.z)/2;
   const rot0=p.userData.rot, ry0=p.rotation.y, x0=p.position.x, z0=p.position.z, ws0=p.userData.wallSnap;
+  const y0=p.position.y;
   p.userData.rot=((p.userData.rot||0)+90)%360;
   p.rotation.y=p.userData.rot*Math.PI/180;
   const b2=solidBox(p);
@@ -2294,9 +2349,10 @@ function rotate90(p){
   const blocker=collides(p);                 // 돌린 자리에 다른 가구가 있으면 되돌린다
   if(blocker){
     p.userData.rot=rot0; p.rotation.y=ry0;
-    p.position.x=x0; p.position.z=z0; p.userData.wallSnap=ws0;
+    p.position.x=x0; p.position.z=z0; p.position.y=y0; p.userData.wallSnap=ws0;
     return blocker;
   }
+  syncPropHeights([p]);
   rebuildNav(); report();
   return null;
 }
@@ -2359,8 +2415,9 @@ cv.addEventListener('pointerdown',ev=>{
     const p=hit.prop;
     const b=solidBox(p);
     selId=p.userData.id; window.__SEL__=p.userData.id; updateSelRing(); showChip();
-    const fh=floorHit(ev);
+    const fh=floorHit(ev,p.position.y);
     pd={kind:'prop',prop:p,moved:false,blocked:false,x0:ev.clientX,y0:ev.clientY,point:fh,
+        planeY:p.position.y,
         off: fh? new THREE.Vector2((b.min.x+b.max.x)/2-fh.x,(b.min.z+b.max.z)/2-fh.z)
                : new THREE.Vector2()};
     try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
@@ -2381,7 +2438,7 @@ cv.addEventListener('pointermove',ev=>{
   if(!pd) return;
   if(!pd.moved && Math.hypot(ev.clientX-pd.x0, ev.clientY-pd.y0)>7) pd.moved=true;
   if(pd.kind!=='prop' || !pd.moved) return;
-  const fh=floorHit(ev); if(!fh) return;
+  const fh=floorHit(ev,pd.planeY||0); if(!fh) return;
   const p=pd.prop;
   const tx=Math.round((fh.x+pd.off.x)/0.1)*0.1, tz=Math.round((fh.z+pd.off.y)/0.1)*0.1;
   const px=p.position.x, pz=p.position.z, ws=p.userData.wallSnap;
@@ -2395,6 +2452,7 @@ cv.addEventListener('pointermove',ev=>{
     p.position.x=px; p.position.z=pz; p.userData.wallSnap=ws;
     pd.blocked=true;
   } else pd.blocked=false;
+  syncPropHeights(p.userData.id==='rug' ? PROPS : [p]);   // 러그 위/밖에 따라 높이 자동
   updateSelRing(); report();
 });
 function endPointer(ev){
@@ -2410,6 +2468,7 @@ function endPointer(ev){
       } else walkTo(d.point.x,d.point.z,{user:true});
     }
   }else if(d.kind==='prop'){
+    syncPropHeights();
     rebuildNav(); report();
     if(d.blocked) showChip('그 자리엔 다른 가구가 있어서 못 놓았어');
   }
@@ -2480,14 +2539,15 @@ bSnap.onclick=()=>{
   if(!editMode){ showChip('「가구 편집」을 먼저 켜줘'); return; }
   const p=selId?propById(selId):null;
   if(!p){ showChip('가구를 먼저 톡 골라줘'); return; }
-  const x0=p.position.x, z0=p.position.z, ws0=p.userData.wallSnap;
+  const x0=p.position.x, z0=p.position.z, ws0=p.userData.wallSnap, y0=p.position.y;
   p.userData.wallSnap=null;
   const s=snapToWalls(p); clampRoom(p);
   const blocker=collides(p);
   if(blocker){
-    p.position.x=x0; p.position.z=z0; p.userData.wallSnap=ws0;
+    p.position.x=x0; p.position.z=z0; p.position.y=y0; p.userData.wallSnap=ws0;
     rebuildNav(); report(); showChip(`${blocker.userData.label} 자리라서 못 붙였어`); return;
   }
+  syncPropHeights([p]);
   rebuildNav(); report();
   showChip(s?`${p.userData.label} · 벽에 붙였어`:'벽에 붙일 만큼 가까이 있지 않아');
 };
@@ -2495,12 +2555,13 @@ bReset.onclick=()=>{
   if(!editMode){ showChip('「가구 편집」을 먼저 켜줘'); return; }
   for(const p of PROPS){
     const h=p.userData.home;
-    p.position.x=h.x; p.position.z=h.z;
+    p.position.x=h.x; p.position.z=h.z; p.position.y=p.userData.baseY||0;
     p.userData.rot=h.rot; p.rotation.y=h.rot*Math.PI/180;
     p.userData.wallSnap=null;
   }
   dog.path=[]; zoomPinned=false; setDogPos(0.10,1.52);
   setZoom('room');
+  syncPropHeights();
   rebuildNav(); report(); showChip('처음 자리로 되돌렸어');
 };
 bCall.onclick=()=>{
@@ -2529,19 +2590,23 @@ function updateSelRing(){
   const b=solidBox(p);
   const r=Math.max(b.max.x-b.min.x,b.max.z-b.min.z)*0.60+0.12;
   selRing.scale.setScalar(r);
-  selRing.position.set((b.min.x+b.max.x)/2,0.011,(b.min.z+b.max.z)/2);
+  selRing.position.set((b.min.x+b.max.x)/2,
+    (p.position.y-(p.userData.baseY||0))+0.011,(b.min.z+b.max.z)/2);
   selRing.material.opacity=0.55;
 }
 
 const _dogBottom=new THREE.Vector3();
 function report(){
   const rows=[];
-  let worst=0;
+  let worst=0, liftMax=0;
   for(const p of PROPS){
     const b=solidBox(p);
-    const fl=+(b.min.y*1000).toFixed(3);
-    worst=Math.max(worst,Math.abs(fl));
+    const base=p.userData.baseY||0;
+    const lift=+(p.position.y-base).toFixed(6);
+    const fl=+((b.min.y-lift)*1000).toFixed(3);      // 지지면(러그 상단·마루) 기준 접지 오차
+    worst=Math.max(worst,Math.abs(fl)); liftMax=Math.max(liftMax,lift);
     rows.push({id:p.userData.id,label:p.userData.label,minY:+b.min.y.toFixed(6),floatMM:fl,
+      lift:+lift.toFixed(6), liftMM:+(lift*1000).toFixed(3), onRug:lift>1e-6,
       x:+p.position.x.toFixed(3),z:+p.position.z.toFixed(3),rot:p.userData.rot,
       topY:+b.max.y.toFixed(4)});
   }
@@ -2557,7 +2622,8 @@ function report(){
       frame:dog.frame, moving:dog.moving, face:dog.face, path:dog.path.length
     };
   }
-  window.__REPORT__={props:rows,worstFloatMM:worst,dog:dogInfo,
+  window.__REPORT__={props:rows,worstFloatMM:worst,maxLiftMM:+(liftMax*1000).toFixed(3),
+    onRug:rows.filter(r=>r.onRug).map(r=>r.id),dog:dogInfo,
     nightMix:+nightMix.toFixed(3),editMode,overlaps:overlapsNow(),
     rugTop:+(propById('rug')?solidBox(propById('rug')).max.y:0).toFixed(4)};
 }
@@ -2894,8 +2960,27 @@ window.__shelfMove=(x,z)=>{ const p=shelfRoot; if(!p) return null;
 window.__overlaps=()=>overlapsNow();
 window.__collides=id=>{ const p=propById(id); return p?collides(p):null; };
 window.__toys=()=>['ball','bone'].map(id=>{ const p=propById(id); if(!p) return {id,missing:true};
-  const b=solidBox(p); return {id,minY:+b.min.y.toFixed(6),floatMM:+(b.min.y*1000).toFixed(3),
+  const b=solidBox(p), base=p.userData.baseY||0, lift=+(p.position.y-base).toFixed(6);
+  return {id,minY:+b.min.y.toFixed(6),floatMM:+((b.min.y-lift)*1000).toFixed(3),
+    liftMM:+(lift*1000).toFixed(3),onRug:lift>1e-6,
     top:+b.max.y.toFixed(4),x:+p.position.x.toFixed(3),z:+p.position.z.toFixed(3)}; });
+window.__rugTop=()=>+rugTopY().toFixed(6);
+window.__onRug=(x,z)=>!!onRugTop(x,z,rugGeo(true));
+window.__sync=()=>syncPropHeights();
+window.__putProp=(id,x,z)=>{ const p=propById(id); if(!p) return {id,missing:true};
+  const x0=p.position.x, z0=p.position.z, y0=p.position.y, ws0=p.userData.wallSnap;
+  p.position.x=x; p.position.z=z; p.userData.wallSnap=null;
+  snapToWalls(p); clampRoom(p);
+  const bl=collides(p);
+  if(bl){ p.position.x=x0; p.position.z=z0; p.position.y=y0; p.userData.wallSnap=ws0; }
+  syncPropHeights(); rebuildNav(); report();
+  const b=solidBox(p), cx=(b.min.x+b.max.x)/2, cz=(b.min.z+b.max.z)/2;
+  const lift=+(p.position.y-(p.userData.baseY||0)).toFixed(6);
+  return {id,pos:[+p.position.x.toFixed(3),+p.position.z.toFixed(3)],
+    blocked:bl?bl.userData.id:null, lift:+lift.toFixed(6), minY:+b.min.y.toFixed(6),
+    floatMM:+((b.min.y-lift)*1000).toFixed(3), liftMM:+(lift*1000).toFixed(3),
+    onRug:lift>1e-6, centerOnRug:!!onRugTop(cx,cz), overlaps:overlapsNow().length};
+};
 window.__boxAll=()=>PROPS.map(p=>{ const f=fpOf(p); return {id:p.userData.id,round:!!f.round,
   box:f.round?[+f.cx.toFixed(3),+f.cz.toFixed(3),+f.r.toFixed(3)]
             :[+f.x0.toFixed(3),+f.x1.toFixed(3),+f.z0.toFixed(3),+f.z1.toFixed(3)]}; });
@@ -2906,6 +2991,7 @@ window.__dbg=()=>({nightMix,nightTarget,zoomMode,frames:window.__frames||0,errs:
   frustum:{l:cam.left,r:cam.right,t:cam.top,b:cam.bottom}});
 
 resize();
+syncPropHeights();                       // 러그에 걸친 소품을 러그 상판에 안착(초기 배치)
 rebuildNav();
 rebuildShelfAll();                       // 추모 선반 1·2·3단 소품(저장된 상태)
 for(const p of PROPS){ const b=solidBox(p); if(b.max.y<0.12 && p.userData.id!=='rug' && !TOY_IDS.has(p.userData.id)) walkables.push(p); }
