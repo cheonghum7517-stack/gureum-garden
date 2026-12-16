@@ -199,6 +199,16 @@
   #memDone{flex:1 1 auto;border:1px solid var(--accent);background:var(--glassOn);border-radius:14px;
     padding:10px;font:800 13px/1 inherit;color:var(--ink)}
   body.night #memDone{background:rgba(96,84,64,.9);color:#f3e9d4;border-color:#c9a670}
+  /* ── 추모함 줌인 스포트라이트 페이드 — 선택한 단 위·아래를 배경으로 부드럽게 덮는다 ── */
+  #zMaskT,#zMaskB{position:absolute;left:0;right:0;pointer-events:none;z-index:6;opacity:0;display:none;
+    background:rgba(247,239,225,.94);
+    -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - var(--zf,90px)),rgba(0,0,0,0) 100%);
+    mask-image:linear-gradient(to bottom,#000 calc(100% - var(--zf,90px)),rgba(0,0,0,0) 100%)}
+  #zMaskB{-webkit-mask-image:linear-gradient(to top,#000 calc(100% - var(--zf,90px)),rgba(0,0,0,0) 100%);
+    mask-image:linear-gradient(to top,#000 calc(100% - var(--zf,90px)),rgba(0,0,0,0) 100%)}
+  #zMaskT{top:0}
+  #zMaskB{bottom:0}
+  body.night #zMaskT,body.night #zMaskB{background:rgba(16,20,38,.94)}
   /* ── 추모함 줌인 하단 바 ── */
   #shelfBar{position:absolute;left:0;right:0;bottom:0;display:none;z-index:22;
     padding:20px 12px calc(12px + env(safe-area-inset-bottom));
@@ -329,6 +339,8 @@
   <div id="veil"></div>
   <div id="vig"></div>
   <div id="grain"></div>
+  <div id="zMaskT"></div>
+  <div id="zMaskB"></div>
 
   <header id="top">
     <h1>내 아이의 방</h1>
@@ -498,7 +510,9 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color('#efe2c9');
 
 const PITCH=30.0, YAW=32.0;
-const cam=new THREE.OrthographicCamera(-1,1,1,-1,0.1,180);
+const cam=new THREE.OrthographicCamera(-1,1,1,-1,0.1,180);   // 방 전체 — 아이소메트릭 정투영
+const pcam=new THREE.PerspectiveCamera(40,1,0.05,1400);       // 추모함 줌인 — 원근 카메라(정면 입체감)
+let viewCam=cam;                                              // 렌더·레이캐스트에 쓰는 현재 카메라
 const HOME=new THREE.Vector3(-0.02,0.50,0.02);
 const camTarget=HOME.clone();
 
@@ -519,7 +533,12 @@ let fit={hw:2.8,cx:0,cy:0,aspect:1};
 const _r=new THREE.Vector3(), _u=new THREE.Vector3(), _d=new THREE.Vector3();
 /* 현재 프러스텀 — 방 전체와 줌인 사이를 보간한다 */
 const fr={l:-1,r:1,t:1,b:-1};
-const ZOOM_SHELF={pitch:18.0, yaw:18.0, halfW:0.80, pan:-0.035};
+/* 추모함 줌인 — 선반 정면 법선(로컬 +z) 방향의 원근 카메라로 본다.
+   pitch: 살짝 내려다보는 각(바닥 슬롯·일기장이 보일 만큼만) · fov: 세로 화각
+   halfWFront: 선반 앞면 평면에서 보이는 반폭(m, 세로 화면) · halfWLand: 가로/데스크톱 */
+const ZOOM_SHELF={pitch:6.5, yaw:0.0, fov:42.0, halfWFront:0.80, halfWLand:0.84,
+  halfWest:0.62, pan:-0.05, time:0.62, d0:400};
+const SHELF_ZOOM_D0=ZOOM_SHELF.d0;
 
 function computeFit(){
   placeCam();
@@ -543,8 +562,8 @@ function goalFrustum(){
     const hh=camOverride.half, hw=hh*a;
     return {l:-hw,r:hw,t:hh,b:-hh};
   }
-  if(shelfZoomOn){                    // 추모함 줌인 — 단 정면
-    const hw=(a<0.62)?0.60:ZOOM_SHELF.halfW, hh=hw/a;
+  if(shelfZoomOn){                    // 추모함 줌인 — 단 정면(뒤에서 따라오는 정투영 상태)
+    const hw=(a<0.62)?ZOOM_SHELF.halfWest:0.82, hh=hw/a;
     return {l:-hw,r:hw,t:hh,b:-hh};
   }
   if(zoomMode==='dog'){
@@ -2418,7 +2437,7 @@ let dogMat=null, dogMesh=null, dogDepth=null, dogShadow=null;
 
 const camRight=new THREE.Vector3();
 let bFollowEl=null;
-function syncCamRight(){ camRight.setFromMatrixColumn(cam.matrixWorld,0); }
+function syncCamRight(){ camRight.setFromMatrixColumn(viewCam.matrixWorld,0); }
 
 async function loadDog(){
   for(let i=1;i<=8;i++){
@@ -2739,7 +2758,7 @@ const LINES=['엄마, 나 여기 잘 있어!','오늘도 같이 놀자','이 방
 const _p=new THREE.Vector3();
 function placeSay(){
   if(!dog.ready) return;
-  _p.set(dog.x, dogRoot.position.y+DOG_H*1.02, dog.z).project(cam);
+  _p.set(dog.x, dogRoot.position.y+DOG_H*1.02, dog.z).project(viewCam);
   const w=cv.clientWidth, h=cv.clientHeight;
   sayEl.style.left=((_p.x*0.5+0.5)*w).toFixed(1)+'px';
   sayEl.style.top=((-_p.y*0.5+0.5)*h).toFixed(1)+'px';
@@ -2750,7 +2769,7 @@ function say(text){
 }
 function hearts(n=4){
   const r=cv.getBoundingClientRect();
-  _p.set(dog.x, dogRoot.position.y+DOG_H*0.8, dog.z).project(cam);
+  _p.set(dog.x, dogRoot.position.y+DOG_H*0.8, dog.z).project(viewCam);
   const bx=(_p.x*0.5+0.5)*r.width, by=(-_p.y*0.5+0.5)*r.height;
   for(let i=0;i<n;i++){
     const d=document.createElement('div');
@@ -2787,7 +2806,7 @@ room.add(selRing);
 
 const _dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 function floorHit(ev,atY){
-  ray.setFromCamera(ndcOf(ev),cam);
+  ray.setFromCamera(ndcOf(ev),viewCam);
   const p=new THREE.Vector3();
   let pl=floorPlane;
   if(typeof atY==='number' && Math.abs(atY)>1e-6){
@@ -2807,7 +2826,7 @@ function partOf(o){
   return {tier,part,slot};
 }
 function rayPick(ev){
-  ray.setFromCamera(ndcOf(ev),cam);
+  ray.setFromCamera(ndcOf(ev),viewCam);
   const objs=[];
   if(dogMesh && !shelfZoomOn) objs.push(dogMesh);
   if(editMode) for(const p of PROPS) objs.push(p);   // 편집 모드에서만 가구가 잡힌다
@@ -3193,6 +3212,123 @@ function shelfTierCenter(i,out){
   shelfRoot.updateMatrixWorld(true);
   return tg.localToWorld(out.set(0, SHELF_BASE+i*TIER_H+TIER_H*0.5+ZOOM_SHELF.pan, 0.02));
 }
+
+/* ---- 선반 줌인: 정투영(방 전체) ↔ 원근(선반 정면) 전환 ----
+   정투영 카메라와 등가인 아주 먼 원근 자세에서 출발해, 선반 정면 앞 원근 자세로
+   거리·화각·좌표를 함께 보간한다(줌 시작 순간 화면이 튀지 않게). */
+let shelfMix=0;                 // 0 = 방 전체(정투영), 1 = 선반 원근 줌인
+let othersHidden=false;         // 줌인 중 방 가구·강아지 숨김 상태
+const _poseA={cx:0,cy:0,cz:0,yaw:0,pitch:0,dist:SHELF_ZOOM_D0,tan:0.1};
+const _poseB={cx:0,cy:0,cz:0,yaw:0,pitch:0,dist:1,tan:0.1};
+const _oeR=new THREE.Vector3(), _oeU=new THREE.Vector3(), _oeF=new THREE.Vector3();
+const _zTmp=new THREE.Vector3();
+const shelfFocus=new THREE.Vector3(); let shelfFocusInit=false;
+function orthoEquivPose(out){
+  cam.updateMatrixWorld(true);
+  _oeR.setFromMatrixColumn(cam.matrixWorld,0);
+  _oeU.setFromMatrixColumn(cam.matrixWorld,1);
+  _oeF.setFromMatrixColumn(cam.matrixWorld,2).negate();      // 앞쪽 방향
+  const ox=(fr.l+fr.r)*0.5, oy=(fr.t+fr.b)*0.5;
+  out.cx=camTarget.x+_oeR.x*ox+_oeU.x*oy;
+  out.cy=camTarget.y+_oeR.y*ox+_oeU.y*oy;
+  out.cz=camTarget.z+_oeR.z*ox+_oeU.z*oy;
+  out.yaw=Math.atan2(-_oeF.x,-_oeF.z)*180/Math.PI;
+  out.pitch=Math.asin(Math.max(-1,Math.min(1,-_oeF.y)))*180/Math.PI;
+  out.dist=SHELF_ZOOM_D0;
+  out.tan=((fr.t-fr.b)*0.5)/SHELF_ZOOM_D0;
+  return out;
+}
+function shelfZoomPose(aspect,out){
+  const tg=shelfTiers[uiTier];
+  if(!tg||!shelfRoot) return out;
+  shelfRoot.updateMatrixWorld(true);
+  const tanV=Math.tan(ZOOM_SHELF.fov*Math.PI/360);
+  const pr=ZOOM_SHELF.pitch*Math.PI/180;
+  const a=Math.max(0.2,aspect);
+  const hw=(a<0.72)?ZOOM_SHELF.halfWFront
+        :ZOOM_SHELF.halfWFront+(ZOOM_SHELF.halfWLand-ZOOM_SHELF.halfWFront)*Math.min(1,(a-0.72)/0.38);
+  const dist=hw/(Math.cos(pr)*tanV*a);                     // 선반 앞면 평면까지의 거리(시선축)
+  const depth=(SHELF_D*0.5+Math.abs(shelfRoot.scale.z||1)*SHELF_D*0.5)*1.0;  // 앞면→뒷벽
+  const barFrac=(typeof shelfBarFrac==='number'&&shelfBarFrac>0)?shelfBarFrac:0.10;
+  const panW=barFrac*0.92*(dist+depth)*tanV/Math.cos(pr);   // 하단 바에 가리지 않게 시야 중심을 아래로
+  const yLocal=SHELF_BASE+uiTier*TIER_H+TIER_H*0.5;
+  tg.localToWorld(_zTmp.set(0,yLocal,SHELF_D/2));
+  out.cx=_zTmp.x; out.cy=_zTmp.y-panW; out.cz=_zTmp.z;
+  out.yaw=shelfYawDeg()+ZOOM_SHELF.yaw;
+  out.pitch=ZOOM_SHELF.pitch;
+  out.dist=dist;
+  out.tan=tanV;
+  return out;
+}
+let shelfBarFrac=0.10;
+const zMT=document.getElementById('zMaskT'), zMB=document.getElementById('zMaskB');
+const _zmA=new THREE.Vector3(), _zmB=new THREE.Vector3();
+let _zmLast='';
+function updateZoomMasks(s){
+  if(!zMT||!zMB) return;
+  const op=Math.max(0,Math.min(1,(s-0.35)/0.45));
+  if(op<=0.001){ if(_zmLast!=='0'){ zMT.style.opacity='0'; zMB.style.opacity='0'; zMT.style.display='none'; zMB.style.display='none'; _zmLast='0'; } return; }
+  const tg=shelfTiers[uiTier];
+  if(!tg) return;
+  const H=cv.clientHeight||1;
+  const yb=tierFloorY(uiTier);
+  tg.localToWorld(_zmA.set(0,yb+TIER_IH+0.055,SHELF_D/2)).project(pcam);
+  tg.localToWorld(_zmB.set(0,Math.max(0,yb-0.11),SHELF_D/2)).project(pcam);
+  let topPx=(1-_zmA.y)*0.5*H, botPx=(1-_zmB.y)*0.5*H;
+  if(topPx>botPx||!isFinite(topPx)||!isFinite(botPx)) return;
+  topPx=Math.max(0,Math.min(H,topPx)); botPx=Math.max(0,Math.min(H,botPx));
+  const fade=Math.max(40,Math.min(110,H*0.085));
+  zMT.style.display='block'; zMB.style.display='block';
+  zMT.style.opacity=op.toFixed(3); zMB.style.opacity=op.toFixed(3);
+  zMT.style.height=topPx.toFixed(1)+'px';
+  zMB.style.height=Math.max(0,H-botPx).toFixed(1)+'px';
+  zMT.style.setProperty('--zf',fade.toFixed(0)+'px');
+  zMB.style.setProperty('--zf',fade.toFixed(0)+'px');
+  _zmLast=String(op.toFixed(2));
+}
+function measureShelfBar(){
+  if(!sbEl) return;
+  const h=sbEl.getBoundingClientRect().height, H=cv.clientHeight||1;
+  if(h>0&&H>0) shelfBarFrac=Math.min(0.25,h/H);
+}
+function setOthersHidden(on){
+  if(othersHidden===on) return;
+  othersHidden=on;
+  for(const p of PROPS){ if(p!==shelfRoot) p.visible=!on; }
+  if(typeof dogRoot!=='undefined' && dogRoot) dogRoot.visible=!on;
+}
+const _lerp=(a,b,t)=>a+(b-a)*t;
+const _sstep=t=>t*t*(3-2*t);
+function applyShelfCamera(dt){
+  const dir=shelfZoomOn?1:-1;
+  shelfMix=Math.max(0,Math.min(1,shelfMix+dir*dt/ZOOM_SHELF.time));
+  const s=_sstep(shelfMix);
+  if(s<=0 && !shelfZoomOn){ viewCam=cam; setOthersHidden(false); shelfFocusInit=false; updateZoomMasks(0); return; }
+  orthoEquivPose(_poseA);
+  const aspect=cv.clientWidth/Math.max(1,cv.clientHeight);
+  shelfZoomPose(aspect,_poseB);
+  if(!shelfFocusInit || shelfZoomOn && shelfMix<=0.0001){ shelfFocus.set(_poseB.cx,_poseB.cy,_poseB.cz); shelfFocusInit=true; }
+  else { const kf=1-Math.pow(0.004,Math.max(0.001,dt)); shelfFocus.lerp(_zTmp.set(_poseB.cx,_poseB.cy,_poseB.cz),kf); }
+  if(shelfZoomOn&&shelfMix>0.20) setOthersHidden(true);
+  else if(!shelfZoomOn&&shelfMix<0.20) setOthersHidden(false);
+  let dyaw=_poseB.yaw-_poseA.yaw; dyaw=((dyaw+540)%360)-180;
+  const yawD=_poseA.yaw+dyaw*s;
+  const pitchD=_lerp(_poseA.pitch,_poseB.pitch,s);
+  const dist=Math.exp(_lerp(Math.log(_poseA.dist),Math.log(_poseB.dist),s));
+  const tan=Math.exp(_lerp(Math.log(_poseA.tan),Math.log(_poseB.tan),s));
+  const cx=_lerp(_poseA.cx,shelfFocus.x,s), cy=_lerp(_poseA.cy,shelfFocus.y,s), cz=_lerp(_poseA.cz,shelfFocus.z,s);
+  const pr=pitchD*Math.PI/180, yr=yawD*Math.PI/180;
+  pcam.position.set(cx+Math.sin(yr)*Math.cos(pr)*dist, cy+Math.sin(pr)*dist, cz+Math.cos(yr)*Math.cos(pr)*dist);
+  pcam.up.set(0,1,0);
+  pcam.lookAt(cx,cy,cz);
+  pcam.fov=2*Math.atan(tan)*180/Math.PI;
+  pcam.aspect=aspect;
+  pcam.near=0.05; pcam.far=1400;
+  pcam.updateProjectionMatrix();
+  pcam.updateMatrixWorld(true);
+  viewCam=pcam;
+  updateZoomMasks(s);
+}
 function updateCamera(dt){
   const k=1-Math.pow(0.0016,Math.max(0.001,dt));
   const ka=Math.min(1,dt*5.0);
@@ -3201,6 +3337,11 @@ function updateCamera(dt){
     camTarget.lerp(_tierTgt,k);
     pitch+=(ZOOM_SHELF.pitch-pitch)*ka;
     yaw+=((ZOOM_SHELF.yaw+shelfYawDeg())-yaw)*ka;
+  }else if(shelfMix>0){
+    // 줌아웃 중에는 방 전체 자세로 복귀
+    camTarget.lerp(HOME,k);
+    pitch+=(PITCH-pitch)*ka;
+    yaw+=(YAW-yaw)*ka;
   }else if(zoomMode==='dog' && !camOverride){
     camTarget.lerp(followTarget(),k);
     pitch+=(PITCH-pitch)*ka;
@@ -3214,6 +3355,7 @@ function updateCamera(dt){
   fr.l+=(g.l-fr.l)*kf; fr.r+=(g.r-fr.r)*kf;
   fr.t+=(g.t-fr.t)*kf; fr.b+=(g.b-fr.b)*kf;
   placeCam();
+  applyShelfCamera(dt);
   syncCamRight();
   applyFrustum();
 }
@@ -3316,7 +3458,7 @@ function tick(now){
     if(dog.bubbleT<=0) sayEl.classList.remove('on');
   }
   updateSelRing();
-  renderer.render(scene,cam);
+  renderer.render(scene,viewCam);
   window.__frames=(window.__frames||0)+1;
 }
 
@@ -3353,6 +3495,7 @@ function setShelfTier(t){
 function enterShelfZoom(t){
   shelfZoomOn=true;
   document.body.classList.add('zoomed');
+  measureShelfBar();
   setShelfTier(typeof t==='number'?t:0);
   hideHint(); chipEl.classList.remove('on'); chipT=0;
 }
@@ -3788,7 +3931,8 @@ window.addEventListener('keydown',ev=>{
 });
 
 /* ---- 검수 훅 ---- */
-window.__THREE__=THREE; window.__PROPS__=PROPS; window.__CAM__=cam; window.__SCENE__=scene;
+window.__THREE__=THREE; window.__PROPS__=PROPS; window.__SCENE__=scene;
+Object.defineProperty(window,'__CAM__',{get:()=>viewCam});
 window.__setNight=v=>{ nightTarget=v; nightMix=v; lastVeil=v;
   // 검수용: CSS 전환을 건너뛰고 즉시 반영(느린 렌더 환경에서 캡처가 밤베일을 문지 않도록)
   veilEl.style.transition='none'; veilEl.style.opacity=String(v);
@@ -3833,7 +3977,12 @@ window.__shelfInfo=()=>({
   doors:shelfDoors.map(d=>d?{open:+d.open.toFixed(3),goal:d.goal}:null),
   cam:{pitch:+pitch.toFixed(2),yaw:+yaw.toFixed(2),
        fr:[+fr.l.toFixed(3),+fr.r.toFixed(3),+fr.t.toFixed(3),+fr.b.toFixed(3)],
-       target:[+camTarget.x.toFixed(3),+camTarget.y.toFixed(3),+camTarget.z.toFixed(3)]},
+       target:[+camTarget.x.toFixed(3),+camTarget.y.toFixed(3),+camTarget.z.toFixed(3)],
+       view:(viewCam===pcam?'persp':'ortho'), mix:+shelfMix.toFixed(3),
+       ppos:[+viewCam.position.x.toFixed(3),+viewCam.position.y.toFixed(3),+viewCam.position.z.toFixed(3)],
+       fov:+((viewCam===pcam)?pcam.fov:0).toFixed(2),
+       poseB:[+_poseB.cx.toFixed(3),+_poseB.cy.toFixed(3),+_poseB.cz.toFixed(3),+_poseB.dist.toFixed(3),+_poseB.yaw.toFixed(2)],
+       hidden:othersHidden, barFrac:+shelfBarFrac.toFixed(3)}, 
   tiersPresent:shelfTiers.filter(Boolean).length,
   boxes:shelfTiers.map(t=>{ if(!t) return null; const b=new THREE.Box3();
     b.setFromObject(t); return {minY:+b.min.y.toFixed(4),maxY:+b.max.y.toFixed(4)};}),
@@ -3932,7 +4081,8 @@ window.__dbg=()=>({nightMix,nightTarget,zoomMode,frames:window.__frames||0,errs:
   ctxLost:renderer.getContext().isContextLost(),
   size:[renderer.domElement.width,renderer.domElement.height],
   css:[cv.clientWidth,cv.clientHeight],
-  frustum:{l:cam.left,r:cam.right,t:cam.top,b:cam.bottom}});
+  frustum:{l:cam.left,r:cam.right,t:cam.top,b:cam.bottom},
+  view:(viewCam===pcam?'persp':'ortho'), mix:+shelfMix.toFixed(3), fov:+pcam.fov.toFixed(2)});
 
 resize();
 syncPropHeights();                       // 러그에 걸친 소품을 러그 상판에 안착(초기 배치)
