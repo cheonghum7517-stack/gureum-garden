@@ -2111,7 +2111,7 @@ function diaryShadowTex(){
 }
 function makeWallDiary(){
   const g=new THREE.Group();
-  const BW=0.338, BH=0.378, BD=0.034;
+  const BW=0.320, BH=0.378, BD=0.034;
   // 벽에 드리우는 부드러운 그림자
   const sh=new THREE.Mesh(new THREE.PlaneGeometry(BW+0.085,BH+0.095),
     new THREE.MeshBasicMaterial({map:diaryShadowTex(),transparent:true,depthWrite:false,toneMapped:false}));
@@ -2426,18 +2426,18 @@ function rebuildTier(i){
   const nameM=textPlane(0.40,0.042,(c,W,H)=>drawName(c,W,H,pet));
   nameM.position.set(0,0.079,WALL_Z+0.008); nameM.userData.part='profile'; g.add(nameM);
   /* --- 왼쪽: 「우리 아이 소개」 메모지(견종 + 소개글) --- */
-  const memo=textPlane(0.376,0.382,(c,W,H)=>drawMemo(c,W,H,pet.intro,pet.breed));
-  memo.position.set(-0.392,0.262,WALL_Z+0.010); memo.userData.part='profile'; g.add(memo);
+  const memo=textPlane(0.368,0.382,(c,W,H)=>drawMemo(c,W,H,pet.intro,pet.breed));
+  memo.position.set(-0.402,0.262,WALL_Z+0.010); memo.userData.part='profile'; g.add(memo);
   /* --- 오른쪽: 벽걸이 일기장(옛 하트 자리) --- */
   const wdiary=makeWallDiary();
-  wdiary.position.set(0.408,0.262,WALL_Z+0.024);
+  wdiary.position.set(0.378,0.262,WALL_Z+0.024);
   wdiary.rotation.z=-0.018;
   wdiary.userData.part='diary';
   wdiary.traverse(n=>{ if(n.isMesh) n.userData.noBounds=true; });
   g.add(wdiary);
   const wdpad=new THREE.Mesh(new THREE.BoxGeometry(0.37,0.46,0.05),
     new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,toneMapped:false}));
-  wdpad.position.set(0.408,0.274,WALL_Z+0.036);
+  wdpad.position.set(0.378,0.274,WALL_Z+0.036);
   wdpad.userData.part='diary'; wdpad.userData.noBounds=true; wdpad.userData.hitOnly=true;
   g.add(wdpad);
   /* --- 가운데 사진 히트패드(액자·생일—기일·이름) — 탭하면 바로 사진 고르기/바꾸기 --- */
@@ -2449,7 +2449,7 @@ function rebuildTier(i){
   /* --- 왼쪽 메모지 히트패드 --- */
   const mpad=new THREE.Mesh(new THREE.BoxGeometry(0.388,0.400,0.06),
     new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,toneMapped:false}));
-  mpad.position.set(-0.392,0.262,WALL_Z+0.034);
+  mpad.position.set(-0.402,0.262,WALL_Z+0.034);
   mpad.userData.part='profile'; mpad.userData.noBounds=true; mpad.userData.hitOnly=true;
   g.add(mpad);
 
