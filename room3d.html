@@ -284,22 +284,23 @@
   .dRow{display:flex;gap:6px;align-items:center}
   .dRow input[type=date]{flex:0 0 130px;border:1px solid var(--line);border-radius:10px;
     background:rgba(255,255,255,.82);padding:6px 8px;font:700 12px/1.2 inherit;color:inherit;font-family:inherit}
-  #guestName{flex:1 1 auto;min-width:0;border:1px solid var(--line);border-radius:10px;
+  #guestName,#flowerName{flex:1 1 auto;min-width:0;border:1px solid var(--line);border-radius:10px;
     background:rgba(255,255,255,.82);padding:8px 9px;font:700 12.5px/1.2 inherit;color:inherit;font-family:inherit}
-  body.night .dRow input,body.night #guestName{background:rgba(40,48,80,.82);
+  body.night .dRow input,body.night #guestName,body.night #flowerName{background:rgba(40,48,80,.82);
     border-color:rgba(160,175,215,.3);color:#eae6dc}
   #diaryPhoto{border:1px dashed rgba(180,150,110,.6);background:rgba(255,255,255,.5);border-radius:10px;
     padding:7px 10px;font:700 11.5px/1 inherit;color:var(--ink2);flex:0 0 auto}
-  #diarySave,#guestSave{border:1px solid var(--accent);background:var(--glassOn);border-radius:11px;
+  #diarySave,#guestSave,#flowerSave{border:1px solid var(--accent);background:var(--glassOn);border-radius:11px;
     padding:8px 13px;font:700 12px/1 inherit;color:var(--ink);flex:0 0 auto}
-  body.night #diarySave,body.night #guestSave{background:rgba(96,84,64,.9);color:#f3e9d4;border-color:#c9a670}
+  body.night #diarySave,body.night #guestSave,body.night #flowerSave{background:rgba(96,84,64,.9);color:#f3e9d4;border-color:#c9a670}
+  #flowerSave:disabled{opacity:.45;filter:grayscale(.4)}
   #diaryThumb{width:34px;height:34px;border-radius:8px;object-fit:cover;border:2px solid #fff;
     box-shadow:0 2px 6px -3px rgba(90,60,30,.6);display:none;flex:0 0 34px}
   .dWrite textarea{width:100%;height:64px;resize:none;border:1px solid var(--line);border-radius:12px;
     background:rgba(255,255,255,.82);padding:8px 10px;font:600 12.5px/1.4 inherit;color:inherit;font-family:inherit}
   body.night .dWrite textarea{background:rgba(40,48,80,.82);border-color:rgba(160,175,215,.3);color:#eae6dc}
-  #diaryTip,#guestTip{font-size:11px;font-weight:700;color:#a87464;opacity:0;transition:opacity .2s}
-  #diaryTip.on,#guestTip.on{opacity:1}
+  #diaryTip,#guestTip,#flowerTip{font-size:11px;font-weight:700;color:#a87464;opacity:0;transition:opacity .2s}
+  #diaryTip.on,#guestTip.on,#flowerTip.on{opacity:1}
   .dList{overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;min-height:0;
     display:flex;flex-direction:column;gap:7px;padding:2px 0 4px}
   .dIt{background:rgba(255,255,255,.62);border:1px solid rgba(190,163,124,.35);border-radius:12px;padding:8px 10px}
@@ -324,9 +325,44 @@
   .memFields input[type=date]{width:100%}
   label.memo{display:flex;flex-direction:column;gap:3px;margin-top:9px;font-size:10.5px;font-weight:700;color:var(--ink2)}
   body.night label.memo{color:#a9b4d4}
-  label.memo textarea{width:100%;height:58px;resize:none;border:1px solid var(--line);border-radius:11px;
-    background:rgba(255,255,255,.82);padding:8px 10px;font:600 12.5px/1.4 inherit;color:inherit;font-family:inherit}
+  label.memo textarea{width:100%;height:84px;resize:none;border:1px solid var(--line);border-radius:11px;
+    background:rgba(255,255,255,.82);padding:8px 10px;font:600 13px/1.45 inherit;color:inherit;font-family:inherit}
+  .memGrid{display:flex;flex-direction:column;gap:7px}
+  .memGrid input{width:100%;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.82);
+    padding:8px 9px;font:700 13px/1.2 inherit;color:inherit;font-family:inherit}
+  body.night .memGrid input{background:rgba(40,48,80,.82);border-color:rgba(160,175,215,.3);color:#eae6dc}
   body.night label.memo textarea{background:rgba(40,48,80,.82);border-color:rgba(160,175,215,.3);color:#eae6dc}
+  /* ── 추모하기(헌화·소품 놓기) 모달 ── */
+  .ftabs{display:flex;gap:6px;margin:8px 0 8px;flex:0 0 auto}
+  .ftabs button{flex:1 1 0;min-width:0;border:1px solid var(--line);background:rgba(255,255,255,.55);
+    border-radius:12px;padding:9px 4px;font:800 12.5px/1.15 inherit;color:inherit;
+    display:flex;align-items:center;justify-content:center;gap:5px}
+  .ftabs button .ic{width:17px;height:17px;display:flex;align-items:center;justify-content:center}
+  .ftabs button .ic svg{width:17px;height:17px}
+  body.night .ftabs button{background:rgba(52,62,98,.8);border-color:rgba(160,175,215,.3)}
+  .ftabs button.on{background:var(--glassOn);border-color:var(--accent);box-shadow:0 0 0 2px #ecd9b6 inset}
+  body.night .ftabs button.on{background:rgba(76,90,138,.95);border-color:#8fa4d8}
+  .fPane{display:none;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .fPane.on{display:block}
+  .hwaDone{display:flex;align-items:flex-start;gap:7px;background:#fff4df;border:1px solid rgba(201,166,112,.55);
+    border-radius:12px;padding:9px 11px;font:700 12px/1.45 inherit;color:#8a6238;margin:2px 0 8px}
+  body.night .hwaDone{background:rgba(96,84,64,.55);border-color:rgba(201,166,112,.5);color:#f0e2c8}
+  .hwaDone .fl{flex:0 0 auto;width:18px;height:18px;display:block;color:#b98a4e;margin-top:1px}
+  .hwaDone .fl svg{width:18px;height:18px;display:block}
+  #flowerWrite[hidden],#flowerDone[hidden]{display:none !important}
+  .slotPickRow{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:2px 0 8px}
+  .slotPickRow button{border:1px solid var(--line);background:rgba(255,255,255,.55);border-radius:10px;
+    padding:5px 0 4px;font:800 10.5px/1.1 inherit;color:inherit;
+    display:flex;flex-direction:column;align-items:center;gap:3px}
+  body.night .slotPickRow button{background:rgba(52,62,98,.8);border-color:rgba(160,175,215,.3)}
+  .slotPickRow button .dot{width:7px;height:7px;border-radius:50%;background:rgba(170,140,100,.28)}
+  .slotPickRow button.has .dot{background:#c9975a}
+  .slotPickRow button.on{border-color:var(--accent);background:var(--glassOn);box-shadow:0 0 0 2px #ecd9b6 inset}
+  body.night .slotPickRow button.on{background:rgba(76,90,138,.95);border-color:#8fa4d8}
+  .slotPickRow button .lb{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;font-weight:700}
+  /* 소개/사진 탭 강조 펄스 */
+  @keyframes memPulse{0%{box-shadow:0 0 0 0 rgba(201,166,112,.9)}100%{box-shadow:0 0 0 14px rgba(201,166,112,0)}}
+  .pulse{animation:memPulse .7s ease-out}
   @media (max-height:620px){
     #top h1{font-size:13.5px} #top p{display:none}
     #dock button{min-height:42px;font-size:12px}
@@ -409,28 +445,38 @@
       </div>
       <div class="memTabs" id="memTabs"></div>
       <div class="memBody">
-        <div class="memInfo">
-          <div class="memPic" id="memPicBox"><img id="memPic" alt="아이 사진"><span class="cam">사진</span></div>
-          <div class="memFields">
-            <label>아이 이름<input id="memName" maxlength="12" placeholder="이름을 적어요"></label>
-            <div class="two">
-              <label>생일<input id="memBirth" type="date"></label>
-              <label>기일<input id="memPassed" type="date"></label>
-            </div>
+        <div class="memFields memGrid">
+          <label>아이 이름<input id="memName" maxlength="12" placeholder="이름을 적어요"></label>
+          <label>견종 (품종)<input id="memBreed" maxlength="16" list="breedList" placeholder="예: 포메라니안"></label>
+          <datalist id="breedList">
+            <option value="포메라니안"></option>
+            <option value="말티즈"></option>
+            <option value="웰시코기"></option>
+            <option value="스피츠"></option>
+            <option value="푸들"></option>
+            <option value="비숑"></option>
+            <option value="시츄"></option>
+            <option value="치와와"></option>
+            <option value="닥스훈트"></option>
+            <option value="진돗개·믹스"></option>
+            <option value="고양이"></option>
+          </datalist>
+          <div class="two">
+            <label>태어난 날 (생일)<input id="memBirth" type="date"></label>
+            <label>떠난 날 (기일)<input id="memPassed" type="date"></label>
           </div>
         </div>
-        <button id="memPhotoBtn">사진 고르기 · 바꾸기</button>
-        <input id="memFile" type="file" accept="image/*" hidden>
-        <label class="memo">우리 아이 소개
+        <label class="memo">소개글
           <textarea id="memIntro" maxlength="120" placeholder="우리 아이를 한 줄로 소개해 주세요"></textarea>
         </label>
         <div class="memFoot">
           <button id="memClear">이 자리 비우기</button>
-          <button id="memDone">닫기</button>
+          <button id="memDone">저장하고 닫기</button>
         </div>
       </div>
     </div>
   </div>
+  <input id="photoFile" type="file" accept="image/*" hidden>
 
   <div id="slot" aria-hidden="true">
     <div id="slotDim"></div>
@@ -487,6 +533,50 @@
         <div id="guestTip"></div>
       </div>
       <div class="dList" id="guestList"></div>
+    </div>
+  </div>
+
+  <div id="flower" class="modal" aria-hidden="true">
+    <div class="modalDim" id="flowerDim"></div>
+    <div class="modalSheet" role="dialog" aria-modal="true" aria-label="추모하기">
+      <div class="grab"></div>
+      <div class="memTop">
+        <h2 id="flowerTitle">추모하기</h2>
+        <span class="sub" id="flowerSub"></span>
+        <button id="flowerClose">닫기</button>
+      </div>
+      <div class="ftabs" id="flowerTabs">
+        <button type="button" id="ftabHwa" class="on">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.4" r="2.4"/><circle cx="8.2" cy="10.9" r="2.1"/><circle cx="15.8" cy="10.9" r="2.1"/><circle cx="9.8" cy="14.6" r="2.1"/><circle cx="14.2" cy="14.6" r="2.1"/><path d="M12 15.8V21M12 18.2c1.6 0 2.8 1 2.8 2.2"/></svg></span>
+          <span>헌화 남기기</span>
+        </button>
+        <button type="button" id="ftabSlot">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.4c1.8 2 2.8 3.5 2.8 5a2.8 2.8 0 0 1-5.6 0c0-1.5 1-3 2.8-5z"/><rect x="9" y="11" width="6" height="8.4" rx="1.4"/><path d="M10.4 21h3.2"/></svg></span>
+          <span>소품 놓기</span>
+        </button>
+      </div>
+      <div class="fPane on" id="fPaneHwa">
+        <div class="dWrite" id="flowerWrite">
+          <p class="slotHelp">마음을 담은 글을 남기면 오른쪽 헌화칸에 하얀 국화꽃이 한 송이 놓여요. (한 아이에게 헌화는 한 번)</p>
+          <div class="dRow">
+            <input id="flowerName" maxlength="10" placeholder="닉네임">
+            <button id="flowerSave">헌화 남기기</button>
+          </div>
+          <textarea id="flowerText" maxlength="90" placeholder="아이에게 전하고 싶은 마음을 적어 주세요"></textarea>
+          <div id="flowerTip"></div>
+        </div>
+        <div class="hwaDone" id="flowerDone" hidden>
+          <span class="fl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.4" r="2.3"/><circle cx="8.3" cy="10.9" r="2"/><circle cx="15.7" cy="10.9" r="2"/><circle cx="9.9" cy="14.4" r="2"/><circle cx="14.1" cy="14.4" r="2"/><path d="M12 15.6V21M12 18.2c1.5 0 2.7.9 2.7 2.1"/></svg></span>
+          <span>이미 이 자리에 헌화를 남기셨어요. 한 아이에게는 한 번만 헌화할 수 있어요.<br>남겨 주신 마음과 다른 이들의 헌화글은 아래에서 볼 수 있어요.</span>
+        </div>
+        <div class="dList" id="flowerList"></div>
+      </div>
+      <div class="fPane" id="fPaneSlot">
+        <p class="slotHelp">놓을 소품 자리(1~8)를 고르고, 소품을 선택하세요</p>
+        <div class="slotPickRow" id="slotPickRow"></div>
+        <div class="slotGrid" id="flowerSlotGrid"></div>
+        <div id="flowerSlotTip" style="font-size:11px;font-weight:700;color:#a87464;opacity:0;transition:opacity .2s;margin-top:6px"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -1411,8 +1501,9 @@ function prop(id,label,build,x,z,rot,scale=1){
 
 /* ① 3단 유리 선반 추모함 — 꼬리별(별꾹, starkkuk.com) 스타일 · 최대 3마리
      1단·2단·3단 각 칸 = 아이 1마리. 칸을 톡 누르면 카메라가 그 단 정면으로 줌인하고
-     양쪽 유리문이 스르륵 열린다. 뒷벽 = 생일—기일 · 큰 사진 액자 · 이름·나이 ·
-     「우리 아이 소개」 메모지(연필 아이콘) / 바닥 = 일기장 + 8칸 추모 소품 슬롯 */
+     양쪽 유리문이 스르륵 열린다. 뒷벽(3등분) = 왼쪽「우리 아이 소개」 메모지 ·
+     가운데 생일—기일·큰 사진 액자·이름·나이 · 오른쪽 벽걸이 일기장 /
+     바닥 = 왼쪽~중앙 8칸 추모 소품 슬롯 + 오른쪽 헌화칸(하얀 국화꽃 쌓임) */
 const SHELF_KEY='gureum_room3d_shelf_v1';
 const DIARY_KEY='gureum_room3d_diary_v1';
 const SHELF_W=1.30, SHELF_D=0.44, SHELF_BASE=0.09, TIER_H=0.52;
@@ -1424,10 +1515,13 @@ const DOOR_ANGLE=1.95;                               // 문 열림 각(약 112°
 const shelfTiers=[], shelfCandles=[], shelfLights=[], shelfDoors=[];
 let shelfState=null, shelfRoot=null, uiTier=0;
 
-/* 8칸 슬롯 자리 — 0~3 뒷줄 · 4~7 앞줄 */
-const SLOT_X=[-0.45,-0.19,0.19,0.45];
-const SLOT_POS=SLOT_X.map(x=>[x,-0.150]).concat(SLOT_X.map(x=>[x,-0.005]));
-const DIARY_AT={x:0,z:0.128};
+/* 8칸 슬롯 자리 — 왼쪽~중앙 2줄(4×2): 0~3 뒷줄 · 4~7 앞줄 */
+const SLOT_X=[-0.520,-0.370,-0.220,-0.070];
+const SLOT_POS=SLOT_X.map(x=>[x,-0.150]).concat(SLOT_X.map(x=>[x,-0.008]));
+/* 오른쪽 바닥 헌화칸(린넨 매트) 중심·크기 — 앞쪽 턱에 가리지 않는 바닥 안쪽에 둔다 */
+const HWA_AREA={x:0.315,z:-0.022,w:0.50,d:0.35};
+const HWA_KEY='gureum_room3d_flowers_v1';
+const HWA_MAX=18;                                   // 3D에 쌓이는 국화꽃 최대 송이
 const ITEMS=[
   {id:'candle',label:'촛불'},
   {id:'flower',label:'국화꽃다발'},
@@ -1440,7 +1534,7 @@ const ITEMS=[
 const ITEM_LABEL={}; for(const it of ITEMS) ITEM_LABEL[it.id]=it.label;
 
 function emptyPet(){
-  return {filled:false,name:'',birth:'',passed:'',photo:null,intro:'',slots:new Array(8).fill(null)};
+  return {filled:false,name:'',breed:'',birth:'',passed:'',photo:null,intro:'',slots:new Array(8).fill(null)};
 }
 function defaultShelf(){
   const a=emptyPet();
@@ -1505,6 +1599,38 @@ function saveDiary(){
   try{ localStorage.setItem(DIARY_KEY,JSON.stringify(diaryStore)); return true; }catch(e){ return false; }
 }
 loadDiary();
+
+/* --- 헌화(국화꽃) 저장소(단별) — 헌화글 목록 + 이 기기에서 해당 단 헌화 완료 여부 ---
+   완료 여부(hwaDone[i])로 1인 1회 제한을 건다. 추후 로그인 연동 시 계정별 1회로 그대로 확장한다. */
+let flowerStore={0:[],1:[],2:[]};
+let hwaDone={0:false,1:false,2:false};
+function loadFlowers(){
+  try{
+    const raw=localStorage.getItem(HWA_KEY);
+    if(raw){
+      const o=JSON.parse(raw);
+      if(o&&typeof o==='object'){
+        const arr=Array.isArray(o)?o:null;
+        for(let i=0;i<3;i++){
+          const src=arr?arr[i]:(o.tiers&&o.tiers[i]);
+          flowerStore[i]=Array.isArray(src)?src.filter(e=>e&&typeof e==='object'):[];
+          hwaDone[i]=!!(o.done&&o.done[i]);
+        }
+        return;
+      }
+    }
+  }catch(e){}
+  flowerStore={0:[],1:[],2:[]}; hwaDone={0:false,1:false,2:false};
+}
+function saveFlowers(){
+  try{
+    localStorage.setItem(HWA_KEY,JSON.stringify({
+      tiers:[flowerStore[0],flowerStore[1],flowerStore[2]],
+      done:[!!hwaDone[0],!!hwaDone[1],!!hwaDone[2]]}));
+    return true;
+  }catch(e){ return false; }
+}
+loadFlowers();
 
 /* --- 기본 사진(실루엣) — 등록된 사진이 없을 때 액자에 들어가는 그림 --- */
 function photoPlaceholder(){
@@ -1578,18 +1704,18 @@ const photoMats=new Map();
 function photoMaterial(dataURL){
   const key=dataURL||'__ph';
   if(photoMats.has(key)) return photoMats.get(key);
-  const SW=256, SH=282, c=CV(SW,SH), g=c.getContext('2d');
-  g.fillStyle='#f6ecd8'; g.fillRect(0,0,SW,SH);
+  const S=320, c=CV(S,S), g=c.getContext('2d');
+  g.fillStyle='#f6ecd8'; g.fillRect(0,0,S,S);
   const t=TEX(c,1,1); t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;
   const m=new THREE.MeshStandardMaterial({map:t, roughness:0.55, metalness:0});
   photoMats.set(key,m);
   const img=new Image();
   img.onload=()=>{
-    g.fillStyle='#f6ecd8'; g.fillRect(0,0,SW,SH);
+    g.fillStyle='#f6ecd8'; g.fillRect(0,0,S,S);
     const ar=(img.width||1)/(img.height||1);
-    let dw=SW, dh=SW/ar;
-    if(dh>SH){ dh=SH; dw=SH*ar; }
-    g.drawImage(img,(SW-dw)/2,(SH-dh)/2,dw,dh);
+    let dw=S, dh=S/ar;
+    if(dh>S){ dh=S; dw=S*ar; }
+    g.drawImage(img,(S-dw)/2,(S-dh)/2,dw,dh);
     t.needsUpdate=true;
   };
   img.src=dataURL||PH_PHOTO;
@@ -1656,12 +1782,12 @@ function petAge(p){
 function drawDate(g,W,H,p){
   const l=fmtDot(p.birth)||'생일', r=fmtDot(p.passed)||'기일';
   g.textAlign='center'; g.textBaseline='middle';
-  let fs=Math.round(H*0.50);
-  g.font='600 '+fs+'px'+FONT;
+  let fs=Math.round(H*0.58);
+  g.font='700 '+fs+'px'+FONT;
   while(fs>10 && g.measureText(l+'  —  '+r).width>W*0.96){
-    fs-=2; g.font='600 '+fs+'px'+FONT;
+    fs-=2; g.font='700 '+fs+'px'+FONT;
   }
-  g.fillStyle='rgba(126,100,70,.92)';
+  g.fillStyle='rgba(116,90,60,.96)';
   g.fillText(l+'  —  '+r,W*0.5,H*0.53);
 }
 function drawName(g,W,H,p){
@@ -1669,8 +1795,10 @@ function drawName(g,W,H,p){
   const age=petAge(p);
   const nm=(p.name||'우리 아이').trim();
   const txt=age!==null?(nm+' · '+age+'살'):nm;
-  g.font='700 '+Math.round(H*0.60)+'px'+FONT;
-  g.fillStyle='rgba(108,82,54,.95)';
+  let fs=Math.round(H*0.62);
+  g.font='700 '+fs+'px'+FONT;
+  while(fs>10 && g.measureText(txt).width>W*0.94){ fs-=2; g.font='700 '+fs+'px'+FONT; }
+  g.fillStyle='rgba(100,74,48,.96)';
   g.fillText(txt,W/2,H*0.54);
 }
 function drawPencil(g,cx,cy,s){
@@ -1685,24 +1813,34 @@ function drawPencil(g,cx,cy,s){
   g.fillRect(-s*0.10,-s*0.62,s*0.20,s*0.12);
   g.restore();
 }
-function drawMemo(g,W,H,intro){
+function drawMemo(g,W,H,intro,breed){
   g.save();
-  const r=Math.round(H*0.055);
+  const r=Math.round(H*0.06);
   const grd=g.createLinearGradient(0,0,W,H);
   grd.addColorStop(0,'#fef8dc'); grd.addColorStop(.55,'#fbf1cb'); grd.addColorStop(1,'#f6e8bd');
   g.fillStyle=grd; rrPath(g,3,3,W-6,H-6,r); g.fill();
-  g.strokeStyle='rgba(198,170,116,.6)'; g.lineWidth=Math.max(2,H*0.008); g.stroke();
-  g.fillStyle='rgba(255,255,255,.42)'; g.fillRect(W*0.08,H*0.07,W*0.84,H*0.018);
+  g.strokeStyle='rgba(198,170,116,.65)'; g.lineWidth=Math.max(2,H*0.008); g.stroke();
+  g.fillStyle='rgba(255,255,255,.42)'; g.fillRect(W*0.07,H*0.065,W*0.86,H*0.016);
   g.textAlign='left'; g.textBaseline='top';
-  g.font='800 '+Math.round(H*0.115)+'px'+FONT;
-  g.fillStyle='rgba(152,116,60,.95)';
-  g.fillText('우리 아이 소개',W*0.105,H*0.105);
-  g.strokeStyle='rgba(196,168,116,.42)'; g.lineWidth=Math.max(1,H*0.006);
-  g.beginPath(); g.moveTo(W*0.105,H*0.30); g.lineTo(W*0.895,H*0.30); g.stroke();
-  g.font='600 '+Math.round(H*0.085)+'px'+FONT;
-  g.fillStyle='rgba(124,96,60,.94)';
-  wrapText(g,intro||'우리 아이를 한 줄로 소개해 주세요',W*0.105,H*0.365,W*0.66,H*0.115,4);
-  drawPencil(g,W*0.815,H*0.795,H*0.22);
+  g.font='800 '+Math.round(H*0.118)+'px'+FONT;
+  g.fillStyle='rgba(152,116,60,.96)';
+  g.fillText('우리 아이 소개',W*0.085,H*0.085);
+  g.strokeStyle='rgba(196,168,116,.5)'; g.lineWidth=Math.max(1,H*0.006);
+  g.beginPath(); g.moveTo(W*0.085,H*0.268); g.lineTo(W*0.915,H*0.268); g.stroke();
+  // 견종(품종) — 있으면 소개글 위에 함께 표시
+  const br=String(breed||'').trim();
+  let y0=H*0.335, maxL=5;
+  if(br){
+    const btxt='견종 · '+br;
+    g.font='700 '+Math.round(H*0.082)+'px'+FONT;
+    g.fillStyle='rgba(126,92,52,.95)';
+    wrapText(g,btxt,W*0.085,H*0.305,W*0.80,H*0.105,1);
+    y0=H*0.435; maxL=4;
+  }
+  g.font='600 '+Math.round(H*(br?0.090:0.094))+'px'+FONT;
+  g.fillStyle='rgba(112,84,52,.96)';
+  wrapText(g,intro||'우리 아이를 한 줄로 소개해 주세요',W*0.085,y0,W*0.75,H*0.122,maxL);
+  drawPencil(g,W*0.855,H*0.86,H*0.17);
   g.restore();
 }
 function drawAdopt(g,W,H){
@@ -1735,18 +1873,18 @@ function drawSlotHint(g,W,H){
   g.moveTo(W/2,H*0.40); g.lineTo(W/2,H*0.60); g.stroke();
 }
 
-/* --- 사진 액자 --- */
+/* --- 사진 액자(뒷벽 가운데 — 뒷벽 높이를 꽉 채우는 큰 액자) --- */
 function makePhotoFrame(photo){
   const g=new THREE.Group();
-  const fw=0.230, fh=0.232, ft=0.016;
+  const fw=0.356, fh=0.356, ft=0.026, fd=0.032;
   for(const [w,h,x2,y2] of [[fw,ft,0,fh/2-ft/2],[fw,ft,0,-fh/2+ft/2],
                             [ft,fh-ft*2,-fw/2+ft/2,0],[ft,fh-ft*2,fw/2-ft/2,0]]){
-    const p=RB(w,h,0.028,0.008,matWoodD,4); p.position.set(x2,y2,0); g.add(p);
+    const p=RB(w,h,fd,0.008,matWoodD,4); p.position.set(x2,y2,0); g.add(p);
   }
   const board=RB(fw-ft*2,fh-ft*2,0.010,0.003,clay('#fbf2df',0.95),4);
   board.position.z=-0.004; g.add(board);
-  const pic=new THREE.Mesh(new THREE.PlaneGeometry(fw-ft*2-0.012,fh-ft*2-0.012), photoMaterial(photo));
-  pic.position.z=0.0045; g.add(pic);
+  const pic=new THREE.Mesh(new THREE.PlaneGeometry(fw-ft*2-0.014,fh-ft*2-0.014), photoMaterial(photo));
+  pic.position.z=0.006; g.add(pic);
   return g;
 }
 
@@ -1898,51 +2036,341 @@ function envTexture(){
 }
 const ENV_TEX=envTexture();
 
-/* --- 일기장(펼친 노트) --- */
-function makeDiary(){
-  const g=new THREE.Group();
-  const cover=RB(0.262,0.016,0.152,0.007,matWoodD,5); cover.position.y=0.008; g.add(cover);
-  const leather=RB(0.250,0.010,0.142,0.005,clay('#b46a4a',0.9),4);
-  leather.position.y=0.019; g.add(leather);
-  for(const sx of [-1,1]){
-    const pg=new THREE.Mesh(new THREE.PlaneGeometry(0.112,0.130),
-      new THREE.MeshStandardMaterial({color:'#fdf8ec',roughness:0.96}));
-    pg.rotation.x=-Math.PI/2; pg.rotation.y=sx*0.055;
-    pg.position.set(sx*0.058,0.0275,0.002); g.add(pg);
-    // 손글씨 줄
-    const lines=new THREE.Mesh(new THREE.PlaneGeometry(0.092,0.112),
-      new THREE.MeshBasicMaterial({map:paperLineTex(),transparent:true,depthWrite:false,toneMapped:false}));
-    lines.rotation.x=-Math.PI/2; lines.rotation.y=sx*0.055;
-    lines.position.set(sx*0.058,0.0285,0.002); g.add(lines);
+/* --- 둥근 직사각형 평면 지오메트리(UV 0~1 정귀화) — 벽걸이 일기장 앞면에 쓴다 --- */
+function roundedRectShape(w,h,r){
+  const s=new THREE.Shape(), x=-w/2, y=-h/2;
+  s.moveTo(x+r,y); s.lineTo(x+w-r,y); s.quadraticCurveTo(x+w,y,x+w,y+r);
+  s.lineTo(x+w,y+h-r); s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  s.lineTo(x+r,y+h); s.quadraticCurveTo(x,y+h,x,y+h-r);
+  s.lineTo(x,y+r); s.quadraticCurveTo(x,y,x+r,y); s.closePath();
+  return s;
+}
+function roundedPlaneGeo(w,h,r){
+  const geo=new THREE.ShapeGeometry(roundedRectShape(w,h,r),10);
+  const uv=geo.attributes.uv, pos=geo.attributes.position;
+  for(let i=0;i<uv.count;i++) uv.setXY(i,pos.getX(i)/w+0.5,pos.getY(i)/h+0.5);
+  uv.needsUpdate=true;
+  return geo;
+}
+
+/* --- 벽걸이 일기장(사진 오른쪽 뒷벽) — 가죽 커버 · 라벨 · 갈피 리본 · 그림자 --- */
+let _diaryCoverTex=null;
+function diaryCoverTex(){
+  if(_diaryCoverTex) return _diaryCoverTex;
+  const W_=512, H_=560, c=CV(W_,H_), g=c.getContext('2d');
+  g.clearRect(0,0,W_,H_);
+  // 가죽 커버
+  const grd=g.createLinearGradient(0,0,W_,H_);
+  grd.addColorStop(0,'#b67856'); grd.addColorStop(.55,'#aa6a4a'); grd.addColorStop(1,'#945a3d');
+  g.fillStyle=grd; rrPath(g,0,0,W_,H_,30); g.fill();
+  // 가죽 질감
+  g.globalAlpha=.09; g.strokeStyle='#5e3624'; g.lineWidth=2;
+  for(let y=16;y<H_;y+=17){ g.beginPath(); g.moveTo(8,y+Math.sin(y*.13)*3); g.lineTo(W_-8,y+Math.cos(y*.11)*3); g.stroke(); }
+  g.globalAlpha=1;
+  // 테두리 스티치
+  g.strokeStyle='rgba(246,226,196,.75)'; g.lineWidth=4;
+  if(g.setLineDash) g.setLineDash([12,10]);
+  rrPath(g,20,20,W_-40,H_-40,20); g.stroke();
+  if(g.setLineDash) g.setLineDash([]);
+  // 책등(왼쪽)
+  g.fillStyle='rgba(92,52,34,.52)'; g.fillRect(0,0,68,H_);
+  g.fillStyle='rgba(246,226,196,.5)'; g.fillRect(61,22,3,H_-44);
+  // 위·아래 문구
+  g.textAlign='center'; g.textBaseline='middle';
+  g.font='700 26px'+FONT; g.fillStyle='rgba(252,236,208,.86)';
+  g.fillText('우리 아이에게',W_*0.55,H_*0.13);
+  g.fillText('오늘의 마음',W_*0.55,H_*0.89);
+  // 크림 라벨 판
+  const lx=W_*0.215, ly=H_*0.255, lw=W_*0.675, lh=H_*0.29;
+  g.fillStyle='rgba(52,30,18,.3)'; rrPath(g,lx+4,ly+6,lw,lh,18); g.fill();
+  const lg=g.createLinearGradient(0,ly,0,ly+lh);
+  lg.addColorStop(0,'#fdf5e2'); lg.addColorStop(1,'#efe0bf');
+  g.fillStyle=lg; rrPath(g,lx,ly,lw,lh,18); g.fill();
+  g.strokeStyle='rgba(150,112,66,.6)'; g.lineWidth=3; rrPath(g,lx+8,ly+8,lw-16,lh-16,12); g.stroke();
+  g.font='900 104px'+FONT; g.fillStyle='#7a5228';
+  g.fillText('일기장',W_*0.552,ly+lh*0.46);
+  g.font='600 25px'+FONT; g.fillStyle='rgba(140,104,62,.92)';
+  g.fillText('오늘의 마음 적기',W_*0.552,ly+lh*0.79);
+  // 아래 장식 줄
+  g.strokeStyle='rgba(250,232,204,.55)'; g.lineWidth=3;
+  for(const yy of [0.62,0.68,0.74]){
+    g.beginPath(); g.moveTo(W_*0.22,H_*yy); g.lineTo(W_*0.86,H_*yy); g.stroke();
   }
-  const spine=RB(0.014,0.012,0.132,0.004,clay('#8e4f38',0.92),3);
-  spine.position.set(0,0.024,0.002); g.add(spine);
-  // 갈피 리본
-  const rib=RB(0.012,0.002,0.070,0.001,clay('#e2a08a',0.92),2);
-  rib.position.set(0.086,0.030,0.058); rib.rotation.y=0.28; g.add(rib);
-  // 「일기장」 라벨
-  const label=textPlane(0.098,0.026,(c,W,H)=>drawDiaryLabel(c,W,H));
-  label.rotation.x=-Math.PI/2;
-  label.position.set(-0.010,0.0305,0.098);
-  g.add(label);
-  // 옆에 놓인 작은 연필
-  const pen=new THREE.Group();
-  const body=CYL(0.005,0.005,0.086,clay('#c9a670',0.7),8); body.rotation.z=Math.PI/2; pen.add(body);
-  const tip=new THREE.Mesh(new THREE.ConeGeometry(0.005,0.016,8),clay('#5a4432',0.9));
-  tip.rotation.z=-Math.PI/2; tip.position.x=0.050; pen.add(tip);
-  pen.position.set(0.112,0.006,0.108); pen.rotation.y=0.30; g.add(pen);
+  _diaryCoverTex=TEX(c,1,1); _diaryCoverTex.wrapS=_diaryCoverTex.wrapT=THREE.ClampToEdgeWrapping;
+  return _diaryCoverTex;
+}
+let _diaryShadowTex=null;
+function diaryShadowTex(){
+  if(_diaryShadowTex) return _diaryShadowTex;
+  const W_=256,H_=256,c=CV(W_,H_),g=c.getContext('2d');
+  g.clearRect(0,0,W_,H_);
+  g.save(); g.shadowColor='rgba(66,38,18,.6)'; g.shadowBlur=26; g.shadowOffsetX=10; g.shadowOffsetY=12;
+  g.fillStyle='rgba(66,38,18,.6)'; rrPath(g,46,40,W_-92,H_-96,16); g.fill(); g.restore();
+  _diaryShadowTex=TEX(c,1,1); _diaryShadowTex.wrapS=_diaryShadowTex.wrapT=THREE.ClampToEdgeWrapping;
+  return _diaryShadowTex;
+}
+function makeWallDiary(){
+  const g=new THREE.Group();
+  const BW=0.338, BH=0.378, BD=0.034;
+  // 벽에 드리우는 부드러운 그림자
+  const sh=new THREE.Mesh(new THREE.PlaneGeometry(BW+0.085,BH+0.095),
+    new THREE.MeshBasicMaterial({map:diaryShadowTex(),transparent:true,depthWrite:false,toneMapped:false}));
+  sh.position.set(0.012,-0.010,-0.013); g.add(sh);
+  // 두툼한 가죽 커버
+  const cover=RB(BW,BH,BD,0.014,clay('#a96a4b',0.86),6);
+  g.add(cover);
+  // 커버 앞면(가죽·라벨·스티치)
+  const face=new THREE.Mesh(roundedPlaneGeo(BW-0.004,BH-0.004,0.012),
+    new THREE.MeshStandardMaterial({map:diaryCoverTex(),roughness:0.8,metalness:0}));
+  face.position.z=BD/2+0.0012; g.add(face);
+  // 책등 두께감
+  const spine=RB(0.040,BH+0.004,BD+0.006,0.010,clay('#8b5238',0.88),5);
+  spine.position.set(-BW/2+0.020,0,0.001); g.add(spine);
+  // 종이 단면
+  const pages=RB(BW-0.030,BH-0.028,BD-0.012,0.004,clay('#f8eed9',0.95),3);
+  pages.position.set(0.008,0,0.003); g.add(pages);
+  // 갈피 리본(책 아래로 짧게 늘어짐 — 오른쪽 모서리)
+  const rib=RB(0.018,0.038,0.004,0.002,clay('#e7a892',0.9),2);
+  rib.position.set(BW/2-0.030,-BH/2-0.012,BD/2+0.003); rib.rotation.z=-0.04; g.add(rib);
+  const ribTip=RB(0.020,0.012,0.004,0.001,clay('#d9927c',0.9),2);
+  ribTip.position.set(BW/2-0.028,-BH/2-0.034,BD/2+0.003); ribTip.rotation.z=-0.04; g.add(ribTip);
+  // 위쪽 걸이 끈 + 황동 못
+  const peg=SPH(0.010,matBrass,12,10); peg.scale.set(1,1,0.55);
+  peg.position.set(0,BH/2+0.044,BD/2-0.002); g.add(peg);
+  for(const sx of [-1,1]){
+    const ax=sx*0.062, ay=BH/2-0.004, bx=0, by=BH/2+0.040;
+    const len=Math.hypot(bx-ax,by-ay);
+    const cord=CYL(0.0028,0.0028,len,clay('#d9c6a2',0.9),6);
+    cord.position.set((ax+bx)/2,(ay+by)/2,BD/2-0.004);
+    cord.rotation.z=Math.atan2(by-ay,bx-ax)-Math.PI/2;
+    g.add(cord);
+  }
   return g;
 }
-let _paperTex=null;
-function paperLineTex(){
-  if(_paperTex) return _paperTex;
-  const W_=256,H_=312,c=CV(W_,H_),g=c.getContext('2d');
-  g.strokeStyle='rgba(190,168,132,.55)'; g.lineWidth=3;
-  for(let y=54;y<H_-16;y+=32){ g.beginPath(); g.moveTo(14,y); g.lineTo(W_-14,y); g.stroke(); }
-  g.strokeStyle='rgba(206,150,120,.5)'; g.lineWidth=2;
-  g.beginPath(); g.moveTo(34,10); g.lineTo(34,H_-10); g.stroke();
-  _paperTex=TEX(c,1,1); _paperTex.wrapS=_paperTex.wrapT=THREE.ClampToEdgeWrapping;
-  return _paperTex;
+
+/* --- 헌화칸 하얀 국화꽃(초록 줄기 + 잎 + 풍성한 흰 꽃송이) ---
+   국화꽃 그룹 로컬: 꽃송이 중심이 원점, 초록 줄기는 -z(뒷벽 쪽)로 뻗는다.
+   바닥에 눕혔을 때 줄기 끝이 안쪽(-z), 꽃이 바깥쪽(+z, 보는 사람 쪽)을 향한다. */
+let _chrysGeo=null;
+function chrysGeo(){
+  if(_chrysGeo) return _chrysGeo;
+  _chrysGeo={
+    petal:new THREE.SphereGeometry(1,6,4),
+    dome:new THREE.SphereGeometry(1,12,8),
+    leaf:new THREE.SphereGeometry(1,8,5),
+    stem:new THREE.CylinderGeometry(0.0042,0.0054,1,6,1),
+    calyx:new THREE.CylinderGeometry(0.016,0.021,0.010,12,1),
+    core:new THREE.SphereGeometry(1,8,6)
+  };
+  return _chrysGeo;
+}
+const CHRYS_MATS={
+  stem:clay('#6d8c4e',0.9),
+  leaf:clay('#7a9957',0.9),
+  leaf2:clay('#67854b',0.92),
+  calyx:clay('#7b9855',0.9),
+  p1:clay('#ffffff',0.82),
+  p2:clay('#fdfaf1',0.84),
+  p3:clay('#f7f2e4',0.86),
+  core:clay('#ecd98c',0.9)
+};
+/* 국화꽃 — 초록 줄기·잎·꽃받침은 메시, 꽃잎은 InstancedMesh로 한 번에 그린다.
+   꽃잎을 구면 위에 황금각으로 흩뿌려(고리 없이) 위에서든 옆에서든 풍성한 폼폼 꽃송이가 된다. */
+const CHRYS_PETALS=84;                       // 꽃 한 송이당 꽃잎 수
+const _chrysV=new THREE.Vector3(), _chrysQ=new THREE.Quaternion(), _chrysM=new THREE.Matrix4();
+const _chrysZ=new THREE.Vector3(0,0,1);
+function chrysFlowerParts(scale=1){
+  const G=chrysGeo(), M=CHRYS_MATS;
+  const g=new THREE.Group();
+  // 초록 줄기 — 끝(-z)이 안쪽(뒷벽 방향)
+  const stem=new THREE.Mesh(G.stem,M.stem);
+  stem.scale.y=0.170; stem.rotation.x=Math.PI/2;
+  stem.position.set(0,0.008,-0.084); stem.castShadow=true; stem.receiveShadow=true; g.add(stem);
+  // 초록 꽃받침(꽃잎 아래로 살짝 보이게)
+  const calyx=new THREE.Mesh(G.calyx,M.calyx);
+  calyx.position.set(0,0.004,0.006); calyx.castShadow=true; calyx.receiveShadow=true; g.add(calyx);
+  // 잎 3장
+  const leaves=[[0.034,-0.060, 0.72,0.95],[-0.038,-0.100,-0.66,0.88],[0.026,-0.140, 0.46,0.70]];
+  for(const [lx,lz,lry,lsc] of leaves){
+    const lf=new THREE.Mesh(G.leaf,lry>0?M.leaf:M.leaf2);
+    lf.scale.set(0.018*lsc,0.0044*lsc,0.030*lsc);
+    lf.position.set(lx,0.013,lz);
+    lf.rotation.set(0,lry,0.26*(lry>0?1:-1));
+    lf.castShadow=true; lf.receiveShadow=true; g.add(lf);
+  }
+  // 꽃잎 밑을 채우는 속살(작게)
+  const ball=new THREE.Mesh(G.dome,M.p3);
+  ball.scale.set(0.026*scale,0.026*scale,0.026*scale); ball.position.set(0,0.040*scale,0);
+  ball.castShadow=true; ball.receiveShadow=true; g.add(ball);
+  if(scale!==1) g.scale.setScalar(scale);
+  return g;
+}
+/* 한 송이의 꽃잎 행렬을 구해 배열에 담는다 (x·y·z = 꽃 중심, ry = 꽃 회전) */
+function chrysPetalMatrices(ox,oy,oz,ry,sc,out){
+  const R=0.036*sc, PH=Math.PI*2, GA=2.39996323;
+  for(let i=0;i<CHRYS_PETALS;i++){
+    const t=(i+0.5)/CHRYS_PETALS;
+    const y=1-1.66*t;                                  // 1 → -0.66 (아래쪽 꽃잎까지)
+    const el=Math.asin(Math.max(-1,Math.min(1,y)));
+    const th=i*GA+ry*1.7;
+    const cy=Math.cos(el);
+    // 꽃잎이 향하는 방향(바깥) — 꽃 회전 반영
+    const dx=cy*Math.cos(th), dy=Math.sin(el), dz=cy*Math.sin(th);
+    const q1=new THREE.Quaternion().setFromUnitVectors(_chrysZ, _chrysV.set(dx,dy,dz));
+    const qf=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), ry);
+    const q=qf.clone().multiply(q1);
+    // 위치 — 중심에서 바깥으로
+    const p=new THREE.Vector3(dx,dy,dz).multiplyScalar(R*0.72).applyAxisAngle(new THREE.Vector3(0,1,0), ry);
+    const j=(n)=>{ const x=Math.sin(i*7.13+n)*43758.5453; return (x-Math.floor(x))-0.5; };
+    const s=new THREE.Vector3(0.0118*sc*(1+j(1)*0.24), 0.0050*sc, 0.0205*sc*(1+j(2)*0.26));
+    const m=new THREE.Matrix4().compose(new THREE.Vector3(ox+p.x, oy+0.040*sc+p.y, oz+p.z), q, s);
+    out.push(m);
+  }
+}
+/* 국화꽃 배치 — 바닥에 나란히(3송이) → 그 위에 엇갈려(2송이) 겹겹이 쌓임.
+   x·z는 헌화칸 중심 기준, y는 층 높이. 꽃송이 중심은 바닥 안쪽(z≈-0.026)에 두어
+   앞쪽 나무 턱에 가리지 않고 꽃이 다 보이게 한다. */
+const FL_POS=(()=>{
+  const out=[];
+  // 꽃 회전(rad) — 줄기 끝이 안쪽(뒷벽)을 향하되, 비스듬히 눕혀 줄기가 옆으로 보이게
+  const ry=[0.58,-0.66,0.34,-0.42,0.72,-0.52,0.46,-0.30,0.62,-0.58,0.40,-0.36,0.68,-0.48,0.30,-0.62,0.54,-0.40];
+  const dz=[-0.004,0.004,-0.002,0.006,-0.004,0.004,-0.005,0.003,0.004,-0.004,0.003,-0.003,0.005,-0.005,0.002,-0.003,0.004,-0.002];
+  let k=0;
+  for(let layer=0;k<HWA_MAX;layer++){
+    const xs=(layer%2===0)?[-0.155,0,0.155]:[-0.078,0.078];
+    for(let j=0;j<xs.length && k<HWA_MAX;j++,k++){
+      out.push({x:xs[j]+(layer>0?(layer%2?0.008:-0.006):0),
+                z:-0.026+dz[k]+(layer>0?0.014:0), y:layer*0.055, ry:ry[k], sc:0.95+(k%3)*0.035});
+    }
+  }
+  return out;
+})();
+/* 헌화칸 린넨 매트 위 점선 테두리 텍스처 */
+const _hwaTexCache=new Map();
+function hwaMatTex(count){
+  const key=Math.min(count,HWA_MAX);
+  if(_hwaTexCache.has(key)) return _hwaTexCache.get(key);
+  const W_=750,H_=525,c=CV(W_,H_),g=c.getContext('2d');
+  g.clearRect(0,0,W_,H_);
+  // 안쪽 밝은 판(린넨 매트 위 헌화 자리)
+  const gr=g.createLinearGradient(0,0,0,H_);
+  gr.addColorStop(0,'rgba(255,252,245,.82)'); gr.addColorStop(1,'rgba(252,246,233,.62)');
+  g.fillStyle=gr; rrPath(g,16,16,W_-32,H_-32,30); g.fill();
+  // 점선 헌화 구역
+  g.strokeStyle='rgba(132,96,58,.9)'; g.lineWidth=7;
+  if(g.setLineDash) g.setLineDash([26,18]);
+  rrPath(g,22,22,W_-44,H_-44,34); g.stroke();
+  if(g.setLineDash) g.setLineDash([]);
+  // 안쪽 얇은 실선
+  g.strokeStyle='rgba(172,138,96,.45)'; g.lineWidth=2;
+  rrPath(g,40,40,W_-80,H_-80,24); g.stroke();
+  const t=TEX(c,1,1); t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;
+  _hwaTexCache.set(key,t);
+  return t;
+}
+/* 헌화칸 작은 세움 카드 — 「헌화 · N송이」(뒤쪽에 세워 읽기 쉽게) */
+const _hwaCardCache=new Map();
+function hwaCardTex(count){
+  const key=Math.min(count,HWA_MAX);
+  if(_hwaCardCache.has(key)) return _hwaCardCache.get(key);
+  const W_=360,H_=192,c=CV(W_,H_),g=c.getContext('2d');
+  g.clearRect(0,0,W_,H_);
+  const grd=g.createLinearGradient(0,0,0,H_);
+  grd.addColorStop(0,'#fffbf1'); grd.addColorStop(1,'#f6ecd6');
+  g.fillStyle=grd; rrPath(g,4,4,W_-8,H_-8,24); g.fill();
+  g.strokeStyle='rgba(170,136,92,.7)'; g.lineWidth=4; rrPath(g,4,4,W_-8,H_-8,24); g.stroke();
+  // 국화 아이콘
+  const ix=74, iy=H_/2;
+  g.strokeStyle='rgba(122,90,54,.9)'; g.lineWidth=5; g.fillStyle='#fffef9';
+  for(let k=0;k<8;k++){
+    const a=k/8*Math.PI*2;
+    g.save(); g.translate(ix+Math.cos(a)*19,iy+Math.sin(a)*19); g.rotate(a);
+    g.beginPath(); g.ellipse(0,0,19,11,0,0,Math.PI*2); g.fill(); g.stroke();
+    g.restore();
+  }
+  g.fillStyle='rgba(214,168,84,.96)'; g.beginPath(); g.arc(ix,iy,10,0,7); g.fill();
+  g.textAlign='left'; g.textBaseline='middle';
+  g.font='900 60px'+FONT; g.fillStyle='#7a5228';
+  g.fillText('헌화',124,H_*(count>0?0.40:0.52));
+  if(count>0){
+    g.font='700 32px'+FONT; g.fillStyle='rgba(138,104,62,.95)';
+    g.fillText(count+'송이',126,H_*0.72);
+  }
+  const t=TEX(c,1,1); t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;
+  _hwaCardCache.set(key,t);
+  return t;
+}
+let _hwaHintTex=null;
+function hwaHintTex(){
+  if(_hwaHintTex) return _hwaHintTex;
+  const hintC=CV(750,260), hg=hintC.getContext('2d');
+  hg.clearRect(0,0,750,260);
+  hg.textAlign='center'; hg.textBaseline='middle';
+  hg.font='800 54px'+FONT; hg.fillStyle='rgba(132,102,66,.9)';
+  hg.fillText('＋ 눌러서 헌화 남기기',375,84);
+  hg.font='600 35px'+FONT; hg.fillStyle='rgba(154,126,88,.86)';
+  hg.fillText('마음을 글로 남기면 하얀 국화꽃이 쌓여요',375,168);
+  const ht=TEX(hintC,1,1); ht.wrapS=ht.wrapT=THREE.ClampToEdgeWrapping;
+  return _hwaHintTex=ht;
+}
+function buildHwaArea(g,count){
+  const cx=HWA_AREA.x, cz=HWA_AREA.z, w=HWA_AREA.w, d=HWA_AREA.d;
+  // 은은한 린넨 매트(바닥 데크 위)
+  const mat=RB(w,0.010,d,0.02,cloth('#e2d3b8',0.6,0.97),5);
+  mat.position.set(cx,0.0140,cz); mat.castShadow=false; mat.receiveShadow=true;
+  mat.userData.part='hwa'; mat.userData.noBounds=true; g.add(mat);
+  // 점선 테두리 + 빈 상태 안내
+  const guide=new THREE.Mesh(new THREE.PlaneGeometry(w-0.008,d-0.008),
+    new THREE.MeshBasicMaterial({map:hwaMatTex(count),transparent:true,depthWrite:false,toneMapped:false}));
+  guide.rotation.x=-Math.PI/2; guide.position.set(cx,0.0187,cz);
+  guide.userData.part='hwa'; guide.userData.noBounds=true; guide.renderOrder=3; g.add(guide);
+  if(count===0){
+    // 빈 상태 — 매트 위에 은은한 온기 글로우(글씨는 휴대폰 정면에서 가려져 글로 안내)
+    const glow=new THREE.Mesh(new THREE.PlaneGeometry(w*0.92,d*0.92),
+      new THREE.MeshBasicMaterial({map:SHELF_GLOW,transparent:true,opacity:0.16,
+        blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
+    glow.rotation.x=-Math.PI/2; glow.position.set(cx,0.0195,cz);
+    glow.userData.part='hwa'; glow.userData.noBounds=true; glow.renderOrder=4; g.add(glow);
+  }else{
+    // 작은 세움 카드 「헌화 · N송이」 (뒤쪽 왼쪽 모서리 — 빈 상태에서만 앞에 둔다)
+    const card=new THREE.Mesh(new THREE.PlaneGeometry(0.094,0.050),
+      new THREE.MeshBasicMaterial({map:hwaCardTex(count),transparent:true,depthWrite:false,toneMapped:false}));
+    card.position.set(cx+w/2-0.055,0.044,cz-d/2+0.018);
+    card.rotation.x=-0.24;
+    card.userData.part='hwa'; card.userData.noBounds=true; card.renderOrder=4; g.add(card);
+  }
+  // 히트패드(헌화칸 전체)
+  const pad=new THREE.Mesh(new THREE.BoxGeometry(w,0.030,d),
+    new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,toneMapped:false}));
+  pad.position.set(cx,0.032,cz);
+  pad.userData.part='hwa'; pad.userData.noBounds=true; pad.userData.hitOnly=true; g.add(pad);
+  // 국화꽃 쌓기 — 한 송이씩 나란히·겹겹이 (꽃잎은 InstancedMesh 두 장으로)
+  const n=Math.min(count,HWA_MAX);
+  if(n>0){
+    const fg=new THREE.Group(); fg.userData.part='hwa'; fg.userData.noBounds=true;
+    const matsA=[], matsB=[];
+    for(let k=0;k<n;k++){
+      const fx=cx+FL_POS[k].x, fy=0.0185+FL_POS[k].y, fz=cz+FL_POS[k].z;
+      const f=chrysFlowerParts(FL_POS[k].sc);
+      f.position.set(fx,fy+0.008,fz);
+      f.rotation.y=FL_POS[k].ry; f.rotation.x=-0.20;   // 꽃송이를 살짝 들어 정면에서 잘 보이게
+      f.userData.part='hwa'; f.userData.noBounds=true;
+      fg.add(f);
+      const tmp=[]; chrysPetalMatrices(fx,fy,fz,FL_POS[k].ry,FL_POS[k].sc,tmp);
+      for(let i=0;i<tmp.length;i++) (i%2?matsB:matsA).push(tmp[i]);
+    }
+    const G=chrysGeo();
+    for(const [list,mat] of [[matsA,CHRYS_MATS.p1],[matsB,CHRYS_MATS.p2]]){
+      if(!list.length) continue;
+      const im=new THREE.InstancedMesh(G.petal,mat,list.length);
+      for(let i=0;i<list.length;i++) im.setMatrixAt(i,list[i]);
+      im.instanceMatrix.needsUpdate=true;
+      im.castShadow=true; im.receiveShadow=true;
+      im.userData.part='hwa'; im.userData.noBounds=true;
+      fg.add(im);
+    }
+    g.add(fg);
+  }
 }
 
 /* --- 칸 내용 다시 그리기 --- */
@@ -1983,46 +2411,54 @@ function rebuildTier(i){
         blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
     glowP.rotation.x=-Math.PI/2; glowP.position.set(0,0.010,0.02);
     glowP.userData.noBounds=true; glowP.userData.noBox=true; g.add(glowP);
+    g.traverse(n=>{ if(n.isMesh) n.userData.noBounds=true; });
     return;
   }
 
-  /* --- 뒷벽: 생일 — 기일 --- */
-  const dateM=textPlane(0.36,0.034,(c,W,H)=>drawDate(c,W,H,pet));
-  dateM.position.set(0,0.348,WALL_Z+0.008); dateM.userData.part='profile'; g.add(dateM);
-  /* --- 큰 사진 액자 --- */
+  /* ===== 뒷벽 3등분 — 왼쪽 메모지 · 가운데 사진(생일—기일·이름·나이) · 오른쪽 벽걸이 일기장 ===== */
+  /* --- 가운데: 생일 — 기일 --- */
+  const dateM=textPlane(0.44,0.036,(c,W,H)=>drawDate(c,W,H,pet));
+  dateM.position.set(0,0.484,WALL_Z+0.008); dateM.userData.part='profile'; g.add(dateM);
+  /* --- 가운데: 큰 사진 액자 --- */
   const frame=makePhotoFrame(pet.photo);
-  frame.position.set(0,0.212,WALL_Z+0.020); frame.userData.part='photo'; g.add(frame);
-  /* --- 이름 · 나이 --- */
-  const nameM=textPlane(0.212,0.038,(c,W,H)=>drawName(c,W,H,pet));
-  nameM.position.set(0,0.068,WALL_Z+0.008); nameM.userData.part='profile'; g.add(nameM);
-  /* --- 우리 아이 소개 메모지(연필 아이콘) --- */
-  const memo=textPlane(0.232,0.206,(c,W,H)=>drawMemo(c,W,H,pet.intro));
-  memo.position.set(-0.386,0.216,WALL_Z+0.010); memo.userData.part='profile'; g.add(memo);
-  /* --- 왼쪽 여백 장식(황동 하트 + 리본) --- */
-  const heart=new THREE.Group();
-  const hs=new THREE.Shape();
-  hs.moveTo(0,-0.026);
-  hs.bezierCurveTo(0.030,-0.002,0.038,0.026,0.016,0.026);
-  hs.bezierCurveTo(0.005,0.026,0,0.016,0,0.011);
-  hs.bezierCurveTo(0,0.016,-0.005,0.026,-0.016,0.026);
-  hs.bezierCurveTo(-0.038,0.026,-0.030,-0.002,0,-0.026);
-  const hm=new THREE.Mesh(new THREE.ExtrudeGeometry(hs,{depth:0.008,bevelEnabled:true,
-    bevelSize:0.002,bevelThickness:0.002,bevelSegments:1,curveSegments:10}),matBrass);
-  heart.add(hm);
-  heart.position.set(0.386,0.216,WALL_Z+0.014); g.add(heart);
-  /* --- 프로필 히트패드(액자·메모지 주변) --- */
-  const ppad=new THREE.Mesh(new THREE.BoxGeometry(0.38,0.31,0.06),
+  frame.position.set(0,0.281,WALL_Z+0.024); frame.userData.part='photo'; g.add(frame);
+  /* --- 가운데: 이름 · 나이 --- */
+  const nameM=textPlane(0.40,0.042,(c,W,H)=>drawName(c,W,H,pet));
+  nameM.position.set(0,0.079,WALL_Z+0.008); nameM.userData.part='profile'; g.add(nameM);
+  /* --- 왼쪽: 「우리 아이 소개」 메모지(견종 + 소개글) --- */
+  const memo=textPlane(0.376,0.382,(c,W,H)=>drawMemo(c,W,H,pet.intro,pet.breed));
+  memo.position.set(-0.392,0.262,WALL_Z+0.010); memo.userData.part='profile'; g.add(memo);
+  /* --- 오른쪽: 벽걸이 일기장(옛 하트 자리) --- */
+  const wdiary=makeWallDiary();
+  wdiary.position.set(0.408,0.262,WALL_Z+0.024);
+  wdiary.rotation.z=-0.018;
+  wdiary.userData.part='diary';
+  wdiary.traverse(n=>{ if(n.isMesh) n.userData.noBounds=true; });
+  g.add(wdiary);
+  const wdpad=new THREE.Mesh(new THREE.BoxGeometry(0.37,0.46,0.05),
     new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,toneMapped:false}));
-  ppad.position.set(0,0.214,WALL_Z+0.030);
-  ppad.userData.part='profile'; ppad.userData.noBounds=true; ppad.userData.hitOnly=true;
+  wdpad.position.set(0.408,0.274,WALL_Z+0.036);
+  wdpad.userData.part='diary'; wdpad.userData.noBounds=true; wdpad.userData.hitOnly=true;
+  g.add(wdpad);
+  /* --- 가운데 사진 히트패드(액자·생일—기일·이름) — 탭하면 바로 사진 고르기/바꾸기 --- */
+  const ppad=new THREE.Mesh(new THREE.BoxGeometry(0.372,0.452,0.06),
+    new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,toneMapped:false}));
+  ppad.position.set(0,0.290,WALL_Z+0.042);
+  ppad.userData.part='photo'; ppad.userData.noBounds=true; ppad.userData.hitOnly=true;
   g.add(ppad);
+  /* --- 왼쪽 메모지 히트패드 --- */
+  const mpad=new THREE.Mesh(new THREE.BoxGeometry(0.388,0.400,0.06),
+    new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,toneMapped:false}));
+  mpad.position.set(-0.392,0.262,WALL_Z+0.034);
+  mpad.userData.part='profile'; mpad.userData.noBounds=true; mpad.userData.hitOnly=true;
+  g.add(mpad);
 
-  /* --- 바닥: 8칸 슬롯 --- */
+  /* --- 바닥 왼쪽~중앙: 8칸 슬롯 --- */
   for(let k=0;k<8;k++){
     const [sx,sz]=SLOT_POS[k];
-    const hint=textPlane(0.118,0.118,(c,W,H)=>drawSlotHint(c,W,H));
+    const hint=textPlane(0.112,0.112,(c,W,H)=>drawSlotHint(c,W,H));
     hint.rotation.x=-Math.PI/2;
-    hint.position.set(sx,0.0108,sz);
+    hint.position.set(sx,0.0110,sz);
     hint.userData.slotTier=i; hint.userData.noBox=true; hint.visible=false;
     g.add(hint); slotHintMeshes.push({mesh:hint,tier:i});
     const kind=pet.slots[k];
@@ -2036,25 +2472,16 @@ function rebuildTier(i){
       g.add(root);
       if(it.flame||it.glow) shelfCandles[i].list.push({flame:it.flame,glow:it.glow});
     }
-    const pad=new THREE.Mesh(new THREE.BoxGeometry(0.168,0.030,0.148),
+    const pad=new THREE.Mesh(new THREE.BoxGeometry(0.142,0.030,0.135),
       new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,toneMapped:false}));
     pad.position.set(sx,0.026,sz);
     pad.userData.part='slot'; pad.userData.slot=k; pad.userData.noBounds=true; pad.userData.hitOnly=true;
     g.add(pad);
   }
 
-  /* --- 바닥: 일기장 --- */
-  const diary=makeDiary();
-  diary.position.set(DIARY_AT.x,0.0105,DIARY_AT.z);
-  diary.rotation.y=-0.045;
-  diary.userData.part='diary';
-  diary.traverse(n=>{ if(n.isMesh) n.userData.noBounds=true; });
-  g.add(diary);
-  const dpad=new THREE.Mesh(new THREE.BoxGeometry(0.30,0.032,0.20),
-    new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,toneMapped:false}));
-  dpad.position.set(DIARY_AT.x,0.030,DIARY_AT.z);
-  dpad.userData.part='diary'; dpad.userData.noBounds=true; dpad.userData.hitOnly=true;
-  g.add(dpad);
+  /* --- 바닥 오른쪽: 헌화칸(린넨 매트 + 점선 헌화 구역 + 국화꽃 쌓임) --- */
+  buildHwaArea(g,(flowerStore[i]||[]).length);
+  g.traverse(n=>{ if(n.isMesh) n.userData.noBounds=true; });
 }
 function rebuildShelfAll(){
   slotHintMeshes=[];
@@ -3498,6 +3925,12 @@ function enterShelfZoom(t){
   measureShelfBar();
   setShelfTier(typeof t==='number'?t:0);
   hideHint(); chipEl.classList.remove('on'); chipT=0;
+  // 처음 들어온 사람에게 헌화칸 안내 한 번
+  if(!enterShelfZoom._hinted){
+    enterShelfZoom._hinted=true;
+    if(!(flowerStore[uiTier]||[]).length)
+      setTimeout(()=>{ if(shelfZoomOn) showChip('오른쪽 헌화칸을 누르면 하얀 국화꽃을 남길 수 있어요',3200); },900);
+  }
 }
 function exitShelfZoom(){
   if(!shelfZoomOn) return;
@@ -3509,10 +3942,10 @@ function onShelfTap(d){
   if(!shelfZoomOn){ enterShelfZoom(d.tier); return; }
   if(typeof d.tier==='number' && d.tier!==uiTier){ setShelfTier(d.tier); return; }
   const part=d.part;
-  if(part==='profile'||part==='photo'||part==='adopt'||part==='diary'){ 
-    if(part==='diary') openDiary(uiTier); else openMem(uiTier);
-    return;
-  }
+  if(part==='photo'){ pickPhoto(uiTier); return; }              // 액자 탭 = 바로 사진 고르기/바꾸기
+  if(part==='diary'){ openDiary(uiTier); return; }              // 벽걸이 일기장 = 일기장 모달
+  if(part==='hwa'){ openFlower(uiTier,'hwa'); return; }          // 헌화칸 = 추모하기(헌화) 모달
+  if(part==='profile'||part==='adopt'){ openMem(uiTier); return; } // 메모지 = 소개 편집 모달
   if(part==='slot'){ openSlotSheet(d.slot, uiTier); return; }
   if(!shelfState.tiers[uiTier].filled) openMem(uiTier);
 }
@@ -3537,8 +3970,7 @@ document.getElementById('sbClose').onclick=()=>exitShelfZoom();
 sbTributeEl.onclick=()=>{
   const p=shelfState.tiers[uiTier];
   if(!p.filled){ showChip('먼저 이 자리에 아이를 모셔 주세요'); openMem(uiTier); return; }
-  const k=firstEmptySlot(uiTier);
-  openSlotSheet(k>=0?k:0, uiTier);
+  openFlower(uiTier,'hwa');
 };
 
 /* ---------- 작은 도우미 ---------- */
@@ -3572,20 +4004,20 @@ function shrinkPhoto(file){
   });
 }
 
-/* ---------- 우리 아이 소개 편집 팝업 ---------- */
+/* ---------- 우리 아이 소개 편집 팝업(메모지 탭 — 이름·태어난 날·떠난 날·견종·소개글) ---------- */
 const memEl=document.getElementById('mem');
 const memSubEl=document.getElementById('memSub');
 const memTabsEl=document.getElementById('memTabs');
-const memPicEl=document.getElementById('memPic');
-const memPicBox=document.getElementById('memPicBox');
 const memNameEl=document.getElementById('memName');
+const memBreedEl=document.getElementById('memBreed');
 const memBirthEl=document.getElementById('memBirth');
 const memPassedEl=document.getElementById('memPassed');
 const memIntroEl=document.getElementById('memIntro');
-const memFileEl=document.getElementById('memFile');
+const photoFileEl=document.getElementById('photoFile');
 const memClearEl=document.getElementById('memClear');
 const memDoneEl=document.getElementById('memDone');
 let memOpen=false, clearArm=false, rebuildTimer=0, tipTimer=0;
+let photoTier=0;
 
 function memTip(text){
   memSubEl.textContent=text;
@@ -3605,8 +4037,8 @@ function renderMem(){
   }
   memSubEl.textContent=(uiTier+1)+'단';
   const p=shelfState.tiers[uiTier];
-  memPicEl.src=p.photo||PH_PHOTO;
   if(memNameEl.value!==(p.name||'')) memNameEl.value=p.name||'';
+  if(memBreedEl.value!==(p.breed||'')) memBreedEl.value=p.breed||'';
   memBirthEl.value=p.birth||'';
   memPassedEl.value=p.passed||'';
   if(memIntroEl.value!==(p.intro||'')) memIntroEl.value=p.intro||'';
@@ -3628,16 +4060,36 @@ function closeMem(){
 memDoneEl.onclick=closeMem;
 document.getElementById('memClose').onclick=closeMem;
 document.getElementById('memDim').onclick=closeMem;
-memPicBox.onclick=()=>memFileEl.click();
-document.getElementById('memPhotoBtn').onclick=()=>memFileEl.click();
+
+/* 가운데 사진 액자 탭 → 바로 사진 고르기/바꾸기(파일 선택) */
+function pickPhoto(t){
+  photoTier=Math.max(0,Math.min(2,(typeof t==='number')?t:uiTier));
+  photoFileEl.value='';
+  photoFileEl.click();
+}
+photoFileEl.addEventListener('change',async()=>{
+  const f=photoFileEl.files&&photoFileEl.files[0];
+  if(!f) return;
+  try{
+    const data=await shrinkPhoto(f);
+    const p=shelfState.tiers[photoTier];
+    if(!p) return;
+    p.photo=data; p.filled=true;
+    const ok=saveShelf();
+    rebuildTier(photoTier); updateSlotHints(); updateShelfBar(); report();
+    showChip(ok?'사진을 놓았어요':'사진이 커서 저장하지 못했어요');
+  }catch(e){ showChip('사진을 읽지 못했어요'); }
+  photoFileEl.value='';
+});
 
 function touchProfile(){
   const p=shelfState.tiers[uiTier];
   p.name=memNameEl.value.slice(0,12);
+  p.breed=memBreedEl.value.slice(0,16);
   p.birth=memBirthEl.value||'';
   p.passed=memPassedEl.value||'';
   p.intro=memIntroEl.value.slice(0,120);
-  if(p.name.trim()||p.photo||p.birth||p.passed) p.filled=true;
+  if(p.name.trim()||p.photo||p.birth||p.passed||p.breed.trim()) p.filled=true;
   saveShelf();
   const b=memTabsEl.children[uiTier];
   if(b){ const n=b.querySelector('.n'); if(n) n.textContent=tierNameOf(uiTier); }
@@ -3648,23 +4100,10 @@ function touchProfile(){
   },280);
 }
 memNameEl.addEventListener('input',touchProfile);
+memBreedEl.addEventListener('input',touchProfile);
 memIntroEl.addEventListener('input',touchProfile);
 memBirthEl.addEventListener('change',touchProfile);
 memPassedEl.addEventListener('change',touchProfile);
-memFileEl.addEventListener('change',async()=>{
-  const f=memFileEl.files&&memFileEl.files[0];
-  if(!f) return;
-  try{
-    const data=await shrinkPhoto(f);
-    const p=shelfState.tiers[uiTier];
-    p.photo=data; p.filled=true;
-    const ok=saveShelf();
-    memPicEl.src=data;
-    rebuildTier(uiTier); updateSlotHints(); report();
-    memTip(ok?'사진을 놓았어요':'사진이 커서 저장하지 못했어요');
-  }catch(e){ memTip('사진을 읽지 못했어요'); }
-  memFileEl.value='';
-});
 memClearEl.onclick=()=>{
   const p=shelfState.tiers[uiTier];
   const any=p.filled||p.name||p.photo||p.slots.some(Boolean);
@@ -3920,10 +4359,159 @@ document.getElementById('guestSave').onclick=()=>{
   guestTip(ok?'한마디를 남겼어요':'저장 공간이 부족해서 남기지 못했어요');
 };
 
+/* ---------- 추모하기 모달 — 헌화(오른쪽 헌화칸 · 1인 1회) + 소품 놓기 탭 ---------- */
+const flowerEl=document.getElementById('flower');
+const flowerTitleEl=document.getElementById('flowerTitle');
+const flowerSubEl=document.getElementById('flowerSub');
+const flowerWriteEl=document.getElementById('flowerWrite');
+const flowerDoneEl=document.getElementById('flowerDone');
+const flowerListEl=document.getElementById('flowerList');
+const flowerNameEl=document.getElementById('flowerName');
+const flowerTextEl=document.getElementById('flowerText');
+const flowerTipEl=document.getElementById('flowerTip');
+const tabHwaEl=document.getElementById('ftabHwa');
+const tabSlotEl=document.getElementById('ftabSlot');
+const paneHwaEl=document.getElementById('fPaneHwa');
+const paneSlotEl=document.getElementById('fPaneSlot');
+const slotPickRowEl=document.getElementById('slotPickRow');
+const flowerSlotGridEl=document.getElementById('flowerSlotGrid');
+const flowerSlotTipEl=document.getElementById('flowerSlotTip');
+const sbFlowerEl=document.getElementById('flowerSave');
+let flowerOpen=false, flowerTier=0, flowerTab='hwa', flowerSlot=0, flowerDelAt=0, flowerTipT=0, flowerSlotTipT=0;
+
+function flowerTip(t){
+  flowerTipEl.textContent=t||'';
+  flowerTipEl.classList.add('on');
+  clearTimeout(flowerTipT);
+  flowerTipT=setTimeout(()=>flowerTipEl.classList.remove('on'),2400);
+}
+function hwaSlotTip(t){
+  flowerSlotTipEl.textContent=t||'';
+  flowerSlotTipEl.style.opacity=t?'1':'0';
+  clearTimeout(flowerSlotTipT);
+  if(t) flowerSlotTipT=setTimeout(()=>{ flowerSlotTipEl.style.opacity='0'; },2200);
+}
+function renderFlower(){
+  const list=flowerStore[flowerTier]||[];
+  flowerSubEl.textContent=(flowerTier+1)+'단 · '+tierNameOf(flowerTier)+' · '+list.length+'송이';
+  const done=!!hwaDone[flowerTier];
+  flowerWriteEl.hidden=done;
+  flowerDoneEl.hidden=!done;
+  flowerListEl.innerHTML='';
+  if(!list.length){
+    const e=document.createElement('div'); e.className='dEmpty';
+    e.textContent='아직 남긴 헌화가 없어요 — 첫 마음을 남기면 오른쪽 헌화칸에 하얀 국화꽃이 한 송이 놓여요.';
+    flowerListEl.appendChild(e);
+    return;
+  }
+  const sorted=list.map((e,i)=>({e,i})).sort((a,b)=>(b.e.at||0)-(a.e.at||0));
+  for(const {e} of sorted){
+    const d=document.createElement('div'); d.className='dIt';
+    const head=document.createElement('div'); head.className='dHead';
+    const nm=document.createElement('b');
+    nm.textContent=(e.mine?'내 헌화 · ':'')+(e.name||'익명')+' · '+isoDot(new Date(e.at||Date.now()).toISOString().slice(0,10));
+    head.appendChild(nm);
+    if(e.mine){
+      const del=document.createElement('button'); del.type='button'; del.className='dDel';
+      del.textContent=(flowerDelAt===e.at)?'정말 삭제?':'삭제';
+      del.onclick=()=>{
+        if(flowerDelAt!==e.at){ flowerDelAt=e.at; renderFlower(); return; }
+        flowerDelAt=0;
+        const arr=flowerStore[flowerTier]||[];
+        const idx=arr.indexOf(e);
+        if(idx>=0) arr.splice(idx,1);
+        hwaDone[flowerTier]=false;               // 내 헌화를 거두면 그 단에 다시 헌화할 수 있다
+        saveFlowers(); renderFlower(); rebuildTier(flowerTier); updateSlotHints(); report();
+        flowerTip('내 헌화를 거뒀어요');
+      };
+      head.appendChild(del);
+    }
+    d.appendChild(head);
+    const p=document.createElement('p'); p.className='dText'; p.textContent=e.text||'';
+    d.appendChild(p);
+    flowerListEl.appendChild(d);
+  }
+}
+function renderSlotPane(){
+  const p=shelfState.tiers[flowerTier];
+  if(!p) return;
+  if(flowerSlot<0||flowerSlot>7) flowerSlot=0;
+  slotPickRowEl.innerHTML='';
+  for(let k=0;k<8;k++){
+    const b=document.createElement('button'); b.type='button';
+    const cur=p.slots[k];
+    b.className=(k===flowerSlot?'on ':'')+(cur?'has':'');
+    b.innerHTML='<span class="dot"></span><span>'+(k+1)+'</span><span class="lb">'+(cur?ITEM_LABEL[cur]:'빈칸')+'</span>';
+    b.onclick=()=>{ flowerSlot=Math.max(0,Math.min(7,k)); renderSlotPane(); };
+    slotPickRowEl.appendChild(b);
+  }
+  flowerSlotGridEl.innerHTML='';
+  const curSlot=p.slots[flowerSlot];
+  for(const it of ITEMS){
+    const b=document.createElement('button'); b.type='button'; b.className='it'+(curSlot===it.id?' on':'');
+    b.innerHTML='<span class="ic">'+itemIcon(it.id)+'</span><span class="lb">'+it.label+'</span>';
+    b.onclick=()=>{
+      setSlot(flowerTier,flowerSlot,it.id);
+      renderSlotPane(); renderFlower();
+      hwaSlotTip(it.label+'을(를) '+(flowerSlot+1)+'번 자리에 놓았어요');
+    };
+    flowerSlotGridEl.appendChild(b);
+  }
+  if(curSlot){
+    const b=document.createElement('button'); b.type='button'; b.className='it clear';
+    b.innerHTML='<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span><span class="lb">비우기</span>';
+    b.onclick=()=>{ setSlot(flowerTier,flowerSlot,null); renderSlotPane(); renderFlower(); hwaSlotTip('자리를 비웠어요'); };
+    flowerSlotGridEl.appendChild(b);
+  }
+}
+function setFlowerTab(tab){
+  flowerTab=(tab==='slot')?'slot':'hwa';
+  tabHwaEl.classList.toggle('on',flowerTab==='hwa');
+  tabSlotEl.classList.toggle('on',flowerTab==='slot');
+  paneHwaEl.classList.toggle('on',flowerTab==='hwa');
+  paneSlotEl.classList.toggle('on',flowerTab==='slot');
+  flowerTitleEl.textContent=(flowerTab==='slot')?'소품 놓기':'추모하기';
+  if(flowerTab==='slot') renderSlotPane();
+}
+function openFlower(t,tab){
+  flowerTier=Math.max(0,Math.min(2,(typeof t==='number')?t:uiTier));
+  flowerOpen=true; flowerDelAt=0;
+  const k=firstEmptySlot(flowerTier); flowerSlot=(k>=0)?k:0;
+  renderFlower();
+  setFlowerTab((tab==='slot')?'slot':'hwa');
+  flowerEl.classList.add('on'); flowerEl.setAttribute('aria-hidden','false');
+  hideHint(); chipEl.classList.remove('on'); chipT=0;
+}
+function closeFlower(){
+  flowerOpen=false;
+  flowerEl.classList.remove('on'); flowerEl.setAttribute('aria-hidden','true');
+}
+tabHwaEl.onclick=()=>setFlowerTab('hwa');
+tabSlotEl.onclick=()=>setFlowerTab('slot');
+document.getElementById('flowerClose').onclick=closeFlower;
+document.getElementById('flowerDim').onclick=closeFlower;
+sbFlowerEl.onclick=()=>{
+  if(hwaDone[flowerTier]){ flowerTip('이미 이 자리에 헌화를 남기셨어요 — 한 아이에게 헌화는 한 번만'); renderFlower(); return; }
+  const t=(flowerTextEl.value||'').trim();
+  if(!t){ flowerTip('헌화의 마음을 먼저 적어 주세요'); return; }
+  const nm=(flowerNameEl.value||'').trim().slice(0,10)||'익명';
+  if(!Array.isArray(flowerStore[flowerTier])) flowerStore[flowerTier]=[];
+  flowerStore[flowerTier].push({at:Date.now(),name:nm,text:t.slice(0,90),mine:true});
+  if(flowerStore[flowerTier].length>60) flowerStore[flowerTier]=flowerStore[flowerTier].slice(-60);
+  hwaDone[flowerTier]=true;
+  const ok=saveFlowers();
+  if(!ok){ flowerStore[flowerTier].pop(); hwaDone[flowerTier]=false; flowerTip('저장 공간이 부족해서 남기지 못했어요'); return; }
+  flowerTextEl.value='';
+  renderFlower();
+  rebuildTier(flowerTier); updateSlotHints(); report();
+  flowerTip('헌화를 남겼어요 — 국화꽃이 한 송이 놓였어요');
+};
+
 /* ---------- 키보드 ---------- */
 window.addEventListener('keydown',ev=>{
   if(ev.key!=='Escape') return;
   if(slotSheetOpen){ ev.stopPropagation(); closeSlotSheet(); return; }
+  if(flowerOpen){ ev.stopPropagation(); closeFlower(); return; }
   if(diaryOpen){ ev.stopPropagation(); closeDiary(); return; }
   if(guestOpen){ ev.stopPropagation(); closeGuest(); return; }
   if(memOpen){ ev.stopPropagation(); closeMem(); return; }
@@ -3969,9 +4557,11 @@ window.__mode=()=>editMode;
 /* ---- 추모 선반(3단) · 줌인 · 일기장 · 방명록 검수 훅 ---- */
 window.__shelf=()=>JSON.parse(JSON.stringify(shelfState));
 window.__shelfInfo=()=>({
-  open:shelfZoomOn, uiTier, tier:shelfTier, memOpen, diaryOpen, guestOpen, slotSheetOpen, slotTarget,
-  tiers:shelfState.tiers.map((p,i)=>({i,filled:p.filled,name:p.name,birth:p.birth,passed:p.passed,
+  open:shelfZoomOn, uiTier, tier:shelfTier, memOpen, diaryOpen, guestOpen, slotSheetOpen, slotTarget, flowerOpen, flowerTier, flowerTab,
+  tiers:shelfState.tiers.map((p,i)=>({i,filled:p.filled,name:p.name,breed:p.breed||'',birth:p.birth,passed:p.passed,
     intro:p.intro,photo:!!p.photo,slots:p.slots.slice()})),
+  flowers:[0,1,2].map(i=>(Array.isArray(flowerStore[i])?flowerStore[i].length:0)),
+  hwaDone:{0:!!hwaDone[0],1:!!hwaDone[1],2:!!hwaDone[2]},
   candles:shelfCandles.map(c=>({n:(c&&c.list)?c.list.length:0})),
   lights:shelfLights.map(l=>l?+l.intensity.toFixed(3):null),
   doors:shelfDoors.map(d=>d?{open:+d.open.toFixed(3),goal:d.goal}:null),
@@ -4004,15 +4594,57 @@ window.__closeMem=()=>{ closeMem(); return memOpen; };
 window.__memTier=i=>{ uiTier=i; renderMem(); return uiTier; };
 window.__memName=v=>{ memNameEl.value=v; memNameEl.dispatchEvent(new Event('input'));
   return window.__shelfInfo(); };
-window.__memField=(f,v)=>{ const el={birth:memBirthEl,passed:memPassedEl,intro:memIntroEl,name:memNameEl}[f];
+window.__memField=(f,v)=>{ const el={birth:memBirthEl,passed:memPassedEl,intro:memIntroEl,name:memNameEl,breed:memBreedEl}[f];
   if(!el) return null;
   el.value=v;
   el.dispatchEvent(new Event(f==='birth'||f==='passed'?'change':'input'));
   return window.__shelfInfo(); };
 window.__memClear=()=>{ memClearEl.click(); memClearEl.click(); return window.__shelfInfo(); };
-window.__shelfReset=()=>{ try{localStorage.removeItem(SHELF_KEY);localStorage.removeItem(DIARY_KEY);}catch(e){}
+window.__pickPhoto=t=>{ pickPhoto(t); return photoTier; };
+window.__flower=()=>JSON.parse(JSON.stringify({tiers:[flowerStore[0],flowerStore[1],flowerStore[2]],
+  done:[!!hwaDone[0],!!hwaDone[1],!!hwaDone[2]]}));
+window.__flowerOpen=(t,tab)=>{ openFlower(t,tab); return {open:flowerOpen,tier:flowerTier,tab:flowerTab}; };
+window.__flowerTab=tab=>{ setFlowerTab(tab); return flowerTab; };
+window.__flowerAdd=(name,text)=>{
+  if(name!==undefined) flowerNameEl.value=name||'';
+  if(text!==undefined) flowerTextEl.value=text||'';
+  sbFlowerEl.click();
+  return window.__flower();
+};
+window.__flowerSeed=(tier,entries,done)=>{
+  const t=Math.max(0,Math.min(2,tier|0));
+  const arr=Array.isArray(entries)?entries.filter(e=>e&&typeof e==='object').map(e=>({
+    at:e.at||Date.now(), name:e.name||'익명', text:e.text||'', mine:!!e.mine})):[];
+  flowerStore[t]=arr;
+  if(done!==undefined) hwaDone[t]=!!done; else hwaDone[t]=arr.some(e=>e.mine);
+  saveFlowers(); rebuildTier(t); updateSlotHints(); report();
+  if(flowerOpen && flowerTier===t) renderFlower();
+  return window.__flower();
+};
+window.__flowerSlotPick=k=>{ flowerSlot=Math.max(0,Math.min(7,k|0)); renderSlotPane(); return flowerSlot; };
+/* 검수용 시드 — 프로필/국화 상태를 한 번에 만든다 (mode 1: 채움+국화 5송이, 0: 기본) */
+window.__seedV7=(mode)=>{
+  try{ localStorage.removeItem(SHELF_KEY); localStorage.removeItem(HWA_KEY); localStorage.removeItem(DIARY_KEY); }catch(e){}
   shelfState=defaultShelf(); diaryStore={0:[],1:[],2:[]};
-  rebuildShelfAll(); if(memOpen) renderMem(); updateShelfBar();
+  flowerStore={0:[],1:[],2:[]}; hwaDone={0:false,1:false,2:false};
+  if(mode===1){
+    const p=shelfState.tiers[0];
+    p.filled=true; p.name='포메'; p.breed='포메라니안'; p.birth='2019-04-12'; p.passed='2025-11-02';
+    p.intro='간식만 보면 꼬리를 흔들던 우리 아가';
+    p.photo=PH_PHOTO;
+    const names=['하늘','보리엄마','지호','민수','달님'];
+    const txts=['우리 아가, 구름 위에서도 신나게 뛰어놀아','보고 싶어요. 늘 고마웠어.','하얀 국화꽃 한 송이 놓고 갑니다.','따뜻한 별이 되어줘서 고마워.','편히 쉬렴, 우리 아가.'];
+    flowerStore[0]=names.map((n,i)=>({at:1765000000000-i*60000,name:n,text:txts[i],mine:i===0}));
+    hwaDone[0]=true;
+  }
+  saveShelf(); saveDiary(); saveFlowers();
+  rebuildShelfAll(); updateShelfBar();
+  return window.__shelfInfo();
+};
+window.__shelfReset=()=>{ try{localStorage.removeItem(SHELF_KEY);localStorage.removeItem(DIARY_KEY);localStorage.removeItem(HWA_KEY);}catch(e){}
+  shelfState=defaultShelf(); diaryStore={0:[],1:[],2:[]};
+  flowerStore={0:[],1:[],2:[]}; hwaDone={0:false,1:false,2:false};
+  rebuildShelfAll(); if(memOpen) renderMem(); if(flowerOpen) renderFlower(); updateShelfBar();
   return window.__shelfInfo(); };
 window.__slotSheet=k=>{ openSlotSheet(k,uiTier); return {open:slotSheetOpen,slot:slotTarget}; };
 window.__slot=(k,kind)=>{ setSlot(uiTier,k,kind); return window.__shelfInfo(); };
