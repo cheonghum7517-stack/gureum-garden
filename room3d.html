@@ -96,6 +96,9 @@
   /* 편집 도구 줄 — 「가구 편집」이 켜졌을 때만 */
   #rowTools{display:none}
   body.editing #rowTools{display:flex}
+  #rowWin{display:none}
+  #rowWin.on{display:flex}
+  #rowWin button{font-size:12px}
   #dock button.on{background:var(--glassOn);border-color:var(--accent);
     box-shadow:0 0 0 2px #ecd9b6 inset,0 2px 8px -3px rgba(120,90,55,.4)}
   body.night #dock button.on{background:rgba(70,84,128,.95);border-color:#8fa4d8;
@@ -476,6 +479,13 @@
         <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 10.4A8 8 0 1 1 4 14.4"/><path d="M4.2 5.2v5.4h5.4"/></svg>
         <span class="lb">처음으로</span>
       </button>
+    </div>
+    <div class="row" id="rowWin">
+      <button id="bWin" aria-label="창문 보관하거나 꺼내기" hidden>
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.2" y="3.4" width="15.6" height="17.2" rx="2.6"/><path d="M12 3.4v17.2M4.2 12h15.6"/></svg>
+        <span class="lb">창문 보관하기</span>
+      </button>
+    </div>
     </div>
   </nav>
 
@@ -1231,49 +1241,47 @@ function rectShape(x0,x1,y0,y1){
 const WIN={ z:-0.34, w:1.24, h:1.48, sill:0.62 };
 const DOOR={ x:1.14, w:0.90, h:1.84 };
 
-/* 왼쪽 벽 (로컬 x → 월드 -z) */
-{
+/* ---- 벽 — 창문이 가구로 옮겨질 때마다 아치 구멍을 다시 뚫는다 ---- */
+let leftWallMesh=null, backWallMesh=null;
+function archHolePath(cx,w,h,sill){
+  const p2=new THREE.Path(), r=w/2;
+  p2.moveTo(cx-r, sill);
+  p2.lineTo(cx-r, sill+h-r);
+  p2.absarc(cx, sill+h-r, r, Math.PI, 0, true);
+  p2.lineTo(cx+r, sill);
+  p2.lineTo(cx-r, sill);
+  return p2;
+}
+function buildLeftWallMesh(holeZ){          // holeZ: 월드 z 중심(없으면 구멍 없음)
+  if(leftWallMesh){ room.remove(leftWallMesh); leftWallMesh.geometry.dispose(); leftWallMesh=null; }
   const sh=rectShape(-D/2-0.02, D/2+0.02, 0, H);
-  const r=WIN.w/2, zc=-WIN.z;
-  const hole=new THREE.Path();
-  hole.moveTo(zc-r, WIN.sill);
-  hole.lineTo(zc-r, WIN.sill+WIN.h-r);
-  hole.absarc(zc, WIN.sill+WIN.h-r, r, Math.PI, 0, true);
-  hole.lineTo(zc+r, WIN.sill);
-  hole.lineTo(zc-r, WIN.sill);
-  sh.holes.push(hole);
-
+  if(holeZ!==null && holeZ!==undefined) sh.holes.push(archHolePath(-holeZ, WIN.w, WIN.h, WIN.sill));
   const wm=wallMesh(sh,T);
-  wm.rotation.y=Math.PI/2;
-  wm.position.set(X0,0,0);
-  room.add(wm);
+  wm.rotation.y=Math.PI/2; wm.position.set(X0,0,0);
+  room.add(wm); leftWallMesh=wm; return wm;
+}
+function buildBackWallMesh(holeX){          // holeX: 월드 x 중심(없으면 문 구멍만)
+  if(backWallMesh){ room.remove(backWallMesh); backWallMesh.geometry.dispose(); backWallMesh=null; }
+  const sh=rectShape(X0-0.02, X1+0.02, 0, H);
+  sh.holes.push(archHolePath(DOOR.x, DOOR.w, DOOR.h, 0));        // 문 구멍은 늘 있다
+  if(holeX!==null && holeX!==undefined) sh.holes.push(archHolePath(holeX, WIN.w, WIN.h, WIN.sill));
+  const wm=wallMesh(sh,T);
+  wm.position.set(0,0,Z0);
+  room.add(wm); backWallMesh=wm; return wm;
+}
+buildLeftWallMesh(null);
+buildBackWallMesh(null);
 
+/* 걸레받이 (벽과 별개 — 구멍 재생성과 무관) */
+{
   const bb=RB(D+0.02,0.14,0.05,0.022,matWoodL,5);
   bb.rotation.y=Math.PI/2; bb.position.set(X0+0.024,0.07,0); room.add(bb);
   const bbTop=RB(D+0.02,0.024,0.058,0.012,matWoodL,4);
   bbTop.rotation.y=Math.PI/2; bbTop.position.set(X0+0.028,0.142,0); room.add(bbTop);
-}
-
-/* 뒤쪽 벽 (로컬 x → 월드 x) */
-{
-  const sh=rectShape(X0-0.02, X1+0.02, 0, H);
-  const r=DOOR.w/2;
-  const hole=new THREE.Path();
-  hole.moveTo(DOOR.x-r, 0);
-  hole.lineTo(DOOR.x-r, DOOR.h-r);
-  hole.absarc(DOOR.x, DOOR.h-r, r, Math.PI, 0, true);
-  hole.lineTo(DOOR.x+r, 0);
-  hole.lineTo(DOOR.x-r, 0);
-  sh.holes.push(hole);
-
-  const wm=wallMesh(sh,T);
-  wm.position.set(0,0,Z0);
-  room.add(wm);
-
-  const bb=RB(W+0.02,0.14,0.05,0.022,matWoodL,5);
-  bb.position.set(0,0.07,Z0+0.024); room.add(bb);
-  const bbTop=RB(W+0.02,0.024,0.058,0.012,matWoodL,4);
-  bbTop.position.set(0,0.142,Z0+0.028); room.add(bbTop);
+  const bb2=RB(W+0.02,0.14,0.05,0.022,matWoodL,5);
+  bb2.position.set(0,0.07,Z0+0.024); room.add(bb2);
+  const bb2Top=RB(W+0.02,0.024,0.058,0.012,matWoodL,4);
+  bb2Top.position.set(0,0.142,Z0+0.028); room.add(bb2Top);
 }
 
 function wallCap(x,z,w,ry){
@@ -1283,39 +1291,8 @@ function wallCap(x,z,w,ry){
 wallCap(0, Z0-T/2, W+0.03, 0);
 wallCap(X0-T/2, 0, D+0.03, Math.PI/2);
 
-/* --- 창문 --- */
+/* 창밖 하늘/마을은 낮·밤 두 벌 — nightMix 로 opacity 를 바꾼다 */
 const dayGroup=[], nightGroup=[];
-{
-  const zc=WIN.z;
-  const ring=new THREE.Mesh(archRingGeo(WIN.w, WIN.h, 0.105, 0.26, 0.030), matWoodD);
-  ring.rotation.y=Math.PI/2;
-  ring.position.set(X0-0.02, WIN.sill, zc);
-  ring.castShadow=true; ring.receiveShadow=true; room.add(ring);
-
-  const sill=RB(0.38,0.085,WIN.w+0.40,0.032,matWoodD,5);
-  sill.position.set(X0+0.09, WIN.sill-0.018, zc); room.add(sill);
-
-  const mv=RB(0.062, WIN.h-0.02, 0.082, 0.028, matWoodD, 5);
-  mv.position.set(X0-0.085, WIN.sill+(WIN.h-0.02)/2, zc); room.add(mv);
-  const mh=RB(0.062, 0.082, WIN.w-0.10, 0.028, matWoodD, 5);
-  mh.position.set(X0-0.085, WIN.sill+WIN.h*0.54, zc); room.add(mh);
-
-  const glass=new THREE.Mesh(new THREE.PlaneGeometry(WIN.w-0.03, WIN.h-0.03),
-    new THREE.MeshPhysicalMaterial({color:'#e8f4fb', transparent:true, opacity:0.09,
-      roughness:0.15, metalness:0, side:THREE.DoubleSide}));
-  glass.rotation.y=Math.PI/2; glass.position.set(X0-0.10, WIN.sill+WIN.h/2, zc); room.add(glass);
-
-  const skyGeo=archPlaneGeo(WIN.w, WIN.h, 1.04);
-  const mkSky=(night)=>{
-    const t=skyMap(night); t.repeat.set(1,1); t.offset.set(0,0);
-    const p=new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({map:t, transparent:true,
-      opacity:night?0:1, toneMapped:false}));
-    p.rotation.y=Math.PI/2; p.position.set(X0-T-0.015, WIN.sill-0.02, zc);
-    room.add(p); return p;
-  };
-  dayGroup.push(mkSky(false));
-  nightGroup.push(mkSky(true));
-}
 
 /* --- 문 --- */
 const doorGlows=[];
@@ -1377,8 +1354,10 @@ const AX_WZ=new THREE.Vector3(0,0,1);            // 창·문 평면의 가로축
 const AX_WY=new THREE.Vector3(0,1,0);            // 높이축
 const AX_STEP=new THREE.Vector3(BEAM_DIR.x/-BEAM_DIR.y,0,BEAM_DIR.z/-BEAM_DIR.y); // 높이 1m당 바닥에서 밀리는 거리
 
-/* 빛기둥: 단면을 개구부 도형 그대로 뽑고, 진행 거리에 따라 알파를 줄인다 */
-function lightShaft(shape,origin,e1,e2,len,alpha=0.22,pow=1.45){
+/* 빛기둥: 단면을 개구부 도형 그대로 뽑고, 진행 거리에 따라 알파를 줄인다
+   dir: 창문이 있는 벽 기준 로컬 빛 진행 방향 · parent: 창문 가구 그룹(창문과 함께 움직인다) */
+function lightShaft(shape,origin,e1,e2,len,alpha=0.22,pow=1.45,dir,parent){
+  const dd=(dir||BEAM_DIR).clone().normalize();
   const g=new THREE.ExtrudeGeometry(shape,{depth:len,bevelEnabled:false,curveSegments:26,steps:1});
   const pos=g.attributes.position, n=pos.count, col=new Float32Array(n*4);
   for(let i=0;i<n;i++){
@@ -1387,25 +1366,25 @@ function lightShaft(shape,origin,e1,e2,len,alpha=0.22,pow=1.45){
     col[i*4+3]=alpha*Math.pow(1-t,pow);
   }
   g.setAttribute('color',new THREE.BufferAttribute(col,4));
-  const mtx=new THREE.Matrix4().makeBasis(e1,e2,BEAM_DIR.clone());
+  const mtx=new THREE.Matrix4().makeBasis(e1,e2,dd);
   mtx.setPosition(origin);
   g.applyMatrix4(mtx);
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,
-    blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.FrontSide,toneMapped:false}));
+    blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
   m.renderOrder=6; m.userData.baseOp=1;
-  room.add(m); beams.push(m); return m;
+  (parent||room).add(m); beams.push(m); return m;
 }
 /* 바닥 빛무늬: 개구부 도형을 빛 방향으로 밀어 눕힌 형태 */
-function lightPatch(shape,origin,tex,baseOp=0.34){
+function lightPatch(shape,origin,tex,baseOp=0.34,step,e1,e2,parent){
   const g=new THREE.ShapeGeometry(shape,30);
   planarUV(g,0.02);
-  const mtx=new THREE.Matrix4().makeBasis(AX_WZ,AX_STEP,AX_WY);
+  const mtx=new THREE.Matrix4().makeBasis(e1||AX_WZ,step||AX_STEP,e2||AX_WY);
   mtx.setPosition(origin);
   g.applyMatrix4(mtx);
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:baseOp,
     blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
   m.renderOrder=5; m.userData.baseOp=baseOp;
-  room.add(m); beams.push(m); return m;
+  (parent||room).add(m); beams.push(m); return m;
 }
 const beamSoftTex=radialTex('rgba(255,255,255,.9)','rgba(255,255,255,0)',.45);
 /* 창문 빛무늬: 가장자리만 살찍 풀어준 평면 채움 — 아치 윤곽이 그대로 읽힌다 */
@@ -1425,26 +1404,6 @@ const beamFillTex=(()=>{
   g.fillStyle=gy; g.fillRect(0,0,S,S);
   return TEX(c,1,1);
 })();
-{
-  /* --- 창문: 아치 개구부 그대로 (폭1.24 · 턱0.62 · 높이1.48 · 아치 상단) --- */
-  const w=WIN.w-0.05, h=WIN.h-0.02, bot=WIN.sill+0.012;
-  const winShape=archShape(w,h,bot);            // 로컬 x 중심 0 → 월드 z=WIN.z
-  const winLen=(bot+h)/-BEAM_DIR.y;             // 창의 가장 높은 곳이 바닥에 닿는 거리
-  lightShaft(winShape,new THREE.Vector3(X0+0.015,0,WIN.z),AX_WZ,AX_WY,winLen,0.062,2.2);
-  /* 바닥 빛무늬는 러그(73mm) 위로 얹는다 — 러그에 가려 빛 모양이 반만 보이면 개구부와 안 맞음 */
-  lightPatch(winShape,new THREE.Vector3(X0+0.015,0.079,WIN.z),beamFillTex,0.36);
-
-  /* 2026-12-17 사용자 지시 — 문 열린 틈의 바닥 빛 레이어(빛무늬)는 없앴다. 창문 빛줄기만 남긴다. */
-
-  /* 창빛이 마루에 번지는 부드러운 바운스(작게, 밤에는 달빛으로 물든다) */
-  const pool=new THREE.Mesh(new THREE.PlaneGeometry(2.0,1.6),
-    new THREE.MeshBasicMaterial({map:radialTex('rgba(255,226,168,.45)','rgba(255,226,168,0)',.45),
-      transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false}));
-  pool.rotation.x=-Math.PI/2;
-  pool.position.set(-0.62, 0.080, -0.02);
-  pool.userData.baseOp=0.16; pool.renderOrder=5; room.add(pool); beams.push(pool);
-}
-
 /* --- AO --- */
 {
   const aoT=linearTex('rgba(84,50,22,.32)','rgba(84,50,22,0)');
@@ -1505,10 +1464,11 @@ function prop(id,label,build,x,z,rot,scale=1){
   if(scale!==1) g.scale.setScalar(scale);
   g.updateMatrixWorld(true);
   const raw=solidBox(g).min.y;
-  if(g.userData.hang) g.position.y=(g.userData.hangY||1.72);   // 공중에 거는 가구
+  if(g.userData.wallOnly) g.position.y=0;                   // 벽에 붙는 가구 — 절대 높이 그대로
+  else if(g.userData.hang) g.position.y=(g.userData.hangY||1.72);   // 공중에 거는 가구
   else g.position.y-=raw;
   const b=solidBox(g);
-  if(!g.userData.hang) addContact(g,b.max.x-b.min.x,b.max.z-b.min.z);
+  if(!g.userData.hang && !g.userData.wallOnly) addContact(g,b.max.x-b.min.x,b.max.z-b.min.z);
   Object.assign(g.userData,{id,label,rot:rot||0,
     fw:b.max.x-b.min.x, fd:b.max.z-b.min.z,
     wallSnap:null, rawMinY:raw, baseY:g.position.y, home:{x,z,rot:rot||0}});
@@ -2878,6 +2838,132 @@ prop('lamp','달빛 조명', ()=>{
 const lampRoot=PROPS[PROPS.length-1];
 wallLamp.g=lampRoot;
 
+/* =====================================================================
+   창문 — 가구 편집에서 옮길 수 있는 벽 전용 가구 (2026-12-17 사용자 지시)
+   · 왼쪽 벽(X0)·뒤쪽 벽(Z0) 위만 붙을 수 있고, 옮기면 벽 아치 구멍을 다시 뚫는다
+   · 창밖 하늘·사선 햇빛기둥·바닥 빛무늬·바닥 바운스가 창문과 한 몸으로 따라온다
+   ===================================================================== */
+function buildWindowProp(){
+  const g=new THREE.Group();
+  const ring=new THREE.Mesh(archRingGeo(WIN.w, WIN.h, 0.105, 0.26, 0.030), matWoodD);
+  ring.rotation.y=Math.PI/2; ring.position.set(-0.02, WIN.sill, 0);
+  ring.castShadow=true; ring.receiveShadow=true; g.add(ring);
+
+  const sill=RB(0.38,0.085,WIN.w+0.40,0.032,matWoodD,5);
+  sill.position.set(0.09, WIN.sill-0.018, 0); g.add(sill);
+
+  const mv=RB(0.062, WIN.h-0.02, 0.082, 0.028, matWoodD, 5);
+  mv.position.set(-0.085, WIN.sill+(WIN.h-0.02)/2, 0); g.add(mv);
+  const mh=RB(0.062, 0.082, WIN.w-0.10, 0.028, matWoodD, 5);
+  mh.position.set(-0.085, WIN.sill+WIN.h*0.54, 0); g.add(mh);
+
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(WIN.w-0.03, WIN.h-0.03),
+    new THREE.MeshPhysicalMaterial({color:'#e8f4fb', transparent:true, opacity:0.09,
+      roughness:0.15, metalness:0, side:THREE.DoubleSide}));
+  glass.rotation.y=Math.PI/2; glass.position.set(-0.10, WIN.sill+WIN.h/2, 0); g.add(glass);
+
+  const skyGeo=archPlaneGeo(WIN.w, WIN.h, 1.04);
+  const mkSky=(night)=>{
+    const t=skyMap(night); t.repeat.set(1,1); t.offset.set(0,0);
+    const p=new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({map:t, transparent:true,
+      opacity:night?0:1, toneMapped:false}));
+    p.rotation.y=Math.PI/2; p.position.set(-T-0.015, WIN.sill-0.02, 0);
+    p.userData.noBox=true; p.userData.noBounds=true;
+    g.add(p); return p;
+  };
+  const dsky=mkSky(false), nsky=mkSky(true);
+  dayGroup.push(dsky); nightGroup.push(nsky);
+  g.userData.sky={day:dsky,night:nsky};
+
+  /* 빛 레이어를 담는 그룹 — 창문과 함께 움직이고, 보관하면 통째로 사라진다 */
+  const lr=new THREE.Group(); lr.userData.noBox=true; g.add(lr);
+  g.userData.lightRoot=lr;
+  g.userData.wallOnly=true;
+  g.userData.noNav=true;
+  return g;
+}
+prop('window','아치 창문', buildWindowProp, X0, WIN.z, 0, 1);
+const windowRoot=PROPS[PROPS.length-1];
+Object.assign(windowRoot.userData,{wall:'left',zone:'left'});
+
+/* 창문이 놓일 수 있는 구간 — 선반·문 아치와 겹치지 않게 클램프 */
+function windowRanges(){
+  const half=WIN.w/2+0.12;                       // 아치 링 바깥 반폭 + 여유
+  let lz0=Z0+half+0.02, lz1=Z1-half-0.02;
+  const shelf=shelfRoot?solidBox(shelfRoot):null;
+  if(shelf && shelf.min.x<X0+0.85) lz0=Math.max(lz0, shelf.max.z+0.10);   // 선반 자리 비켜가기
+  const doorL=DOOR.x-DOOR.w/2-0.10;
+  let bx0=X0+half+0.02, bx1=doorL-half-0.02;
+  if(bx1<bx0) bx1=bx0;
+  return {lz0,lz1,bx0,bx1};
+}
+/* 벽 아치 구멍을 현재 창문 위치에 맞춰 다시 뚫는다 */
+let wallSyncKey='', lastWallBuild=-1e9;
+function syncWindowWall(force){
+  const p=propById('window');
+  const on=!!(p && p.visible);
+  const wall=p?(p.userData.wall||'left'):'left';
+  const key=on?(wall+':'+(wall==='back'?p.position.x.toFixed(2):p.position.z.toFixed(2))):'off';
+  if(!force && key===wallSyncKey) return;
+  const now=performance.now();
+  if(!force && now-lastWallBuild<70) return;      // 드래그 중 과도한 재생성 방지
+  wallSyncKey=key; lastWallBuild=now;
+  if(!on){ buildLeftWallMesh(null); buildBackWallMesh(null); return; }
+  if(wall==='back'){ buildLeftWallMesh(null); buildBackWallMesh(p.position.x); }
+  else { buildLeftWallMesh(p.position.z); buildBackWallMesh(null); }
+}
+/* 창빛이 마루에 번지는 부드러운 바운스 텍스처(재생성 대신 재사용) */
+const winPoolTex=radialTex('rgba(255,226,168,.45)','rgba(255,226,168,0)',.45);
+/* 창밖 하늘 + 햇빛기둥 + 바닥 빛무늬 + 바닥 바운스를 창문과 같은 자리·방향으로 다시 만든다 */
+function rebuildWindowLight(){
+  const p=propById('window'); if(!p) return;
+  const lr=p.userData.lightRoot; if(!lr) return;
+  for(const m of lr.children.slice()){
+    lr.remove(m);
+    const i=beams.indexOf(m); if(i>=0) beams.splice(i,1);
+    if(m.geometry) m.geometry.dispose();
+    if(m.material) m.material.dispose();
+  }
+  if(!p.visible) return;
+  const ry=p.rotation.y||0;
+  const lb=BEAM_DIR.clone().applyAxisAngle(new THREE.Vector3(0,1,0),-ry);   // 벽 로컬 빛 방향
+  const step=new THREE.Vector3(lb.x/-lb.y,0,lb.z/-lb.y);
+  const w=WIN.w-0.05, h=WIN.h-0.02, bot=WIN.sill+0.012;
+  const winShape=archShape(w,h,bot);
+  const winLen=(bot+h)/-lb.y;
+  lightShaft(winShape,new THREE.Vector3(0.015,0,0),AX_WZ,AX_WY,winLen,0.062,2.2,lb,lr);
+  lightPatch(winShape,new THREE.Vector3(0.015,0.079,0),beamFillTex,0.36,step,AX_WZ,AX_WY,lr);
+  /* 창빛이 마루에 번지는 부드러운 바운스 */
+  const pool=new THREE.Mesh(new THREE.PlaneGeometry(2.0,1.6),
+    new THREE.MeshBasicMaterial({map:winPoolTex,
+      transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false}));
+  pool.rotation.x=-Math.PI/2;
+  pool.position.set(1.28,0.080,0.32);
+  pool.userData.baseOp=0.16; pool.renderOrder=5; lr.add(pool); beams.push(pool);
+  for(const m of lr.children){ m.userData.noBox=true; m.userData.noBounds=true; }
+}
+/* 창문을 벽 위 원하는 자리로 (드래그) — 벽을 벗어나면 가장 가까운 벽으로 붙는다 */
+function placeWallProp(p,ev,pd){
+  const fh=floorHit(ev); if(!fh) return p.userData.wall;
+  const R=windowRanges();
+  const dL=Math.abs(fh.x-X0), dB=Math.abs(fh.z-Z0);
+  let wall=(dL<=dB)?'left':'back';
+  if(pd && pd.grabU!==undefined){
+    if(wall==='left'){ const z=pd.grabP+(fh.z-pd.grabU); p.position.z=Math.max(R.lz0,Math.min(R.lz1,z)); }
+    else { const x=pd.grabP+(fh.x-pd.grabU); p.position.x=Math.max(R.bx0,Math.min(R.bx1,x)); }
+  }else{
+    if(wall==='left') p.position.z=Math.max(R.lz0,Math.min(R.lz1,fh.z));
+    else p.position.x=Math.max(R.bx0,Math.min(R.bx1,fh.x));
+  }
+  if(wall==='left'){ p.position.x=X0; p.position.z=p.position.z||WIN.z; p.rotation.y=0; p.userData.rot=0; }
+  else { p.position.z=Z0; p.rotation.y=-Math.PI/2; p.userData.rot=-90; }
+  p.position.y=0;
+  const changed=(p.userData.wall!==wall);
+  if(changed){ p.userData.wall=wall; p.userData.zone=wall; snapPulse=1; rebuildWindowLight(); }
+  syncWindowWall();
+  return wall;
+}
+
 /* 밤 웜 라이트 풀 (바닥) */
 const warmPools=[];
 {
@@ -2920,16 +3006,19 @@ const innerFill=new THREE.PointLight('#ffd7a8',2.9,10,2); innerFill.position.set
 
 const DAY={hemiSky:'#ffeed7',hemiGround:'#b3906a',hemiI:1.14,sunC:'#ffe9bb',sunI:2.95,
   moonI:0,bounceI:1.15,innerC:'#ffdcb0',innerI:2.9,beamC:'#ffe6b4',beamScale:1.0,
-  lampI:1.30,candleI:0.55,bg:'#f3e7cf',exposure:1.05};
-const NIGHT={hemiSky:'#5a6fa6',hemiGround:'#2a2233',hemiI:0.66,sunC:'#9db4e0',sunI:0.0,
+  lampI:1.30,candleI:0.55,bg:'#f3e7cf',exposure:1.05,ambI:0.46};
+const NIGHT={hemiSky:'#5a6fa6',hemiGround:'#2a2233',hemiI:0.82,sunC:'#9db4e0',sunI:0.0,
   moonI:1.5,bounceI:0.24,innerC:'#9fb6e0',innerI:0.5,beamC:'#a8c0ea',beamScale:0.45,
-  lampI:4.4,candleI:3.2,bg:'#22314f',exposure:1.0};
+  lampI:4.4,candleI:3.2,bg:'#22314f',exposure:1.02,ambI:0.66};
 let nightMix=0, nightTarget=0;
 
 /* 추모함 촛불 — 단별 포인트 라이트(켜짐 상태에서만 세기를 준다) */
 const SHELF_CANDLE={day:0.18, night:1.55};
 /* 칸 안쪽 기본 채움광 — 위에서 들어오는 햇빛이 상판에 가려 3단 안쪽이 검게 죽지 않게 */
 const TIER_FILL={day:3.2, night:1.2};
+/* 추모함 줌인에서만 차분하게 낮추는 감광 비율 (2026-12-17 사용자 지시 — 낮 줌인이 너무 밝아 사진·글자가 날아감) */
+const SHELF_DIM={exp:0.88,sun:0.42,hemi:0.60,inner:0.40,bounce:0.45,amb:0.68,
+  tierDay:0.46,tierNight:0.86};
 
 /* 씬 전체를 종이 위 디오라마처럼 받쳐주는 부드러운 그림자 */
 {
@@ -3033,7 +3122,10 @@ function dogGround(x,z){
   let y=groundAt(x,z);
   const a=groundAt(x-camRight.x*0.14, z-camRight.z*0.14);
   const b=groundAt(x+camRight.x*0.14, z+camRight.z*0.14);
-  return Math.max(y,a,b);
+  y=Math.max(y,a,b);
+  const bt=(typeof bedTopAt==='function')?bedTopAt(x,z):null;   // 쿠션 위면 쿠션 윗면
+  if(bt!==null && bt>y) y=bt;
+  return y;
 }
 function setDogPos(x,z){
   dog.x=x; dog.z=z;
@@ -3084,7 +3176,7 @@ function supportY(p,g){
 function syncPropHeights(list){
   const arr=list||PROPS, g=rugGeo(true); let moved=0;
   for(const p of arr){
-    if(!p||p.userData.hang) continue;
+    if(!p||p.userData.hang||p.userData.wallOnly) continue;
     const y=(p.userData.baseY||0)+supportY(p,g);
     if(Math.abs(p.position.y-y)>1e-7){ p.position.y=y; moved++; }
   }
@@ -3104,7 +3196,7 @@ function rebuildNav(){
     if(x<X0+DOG_R||x>X1-DOG_R||z<Z0+DOG_R||z>Z1-DOG_R) navBlocked[j*GN+i]=1;
   }
   for(const p of PROPS){
-    if(p.userData.id==='rug'||p.userData.hang) continue;   // 공중 가구는 길찾기 장애물 아님
+    if(p.userData.id==='rug'||p.userData.hang||p.userData.wallOnly||p.userData.noNav) continue;   // 공중·벽 가구는 길찾기 장애물 아님
     const b=solidBox(p);
     if(b.max.y<=0.20 && !NAV_BLOCK_LOW.has(p.userData.id)) continue;   // 밥그릇·개껌처럼 낮은 소품은 스쳐 지나간다
     const x0=b.min.x-DOG_R, x1=b.max.x+DOG_R, z0=b.min.z-DOG_R, z1=b.max.z+DOG_R;
@@ -3256,10 +3348,33 @@ function updateDog(dt,now){
     dogPivot.scale.y=1+Math.sin(now*0.0018)*0.012;
   }
 
+  /* 60fps 프로시저럴 보간 — 스프라이트가 바뀌는 사이에도 몸이 숨쉬고 흔들린다 */
+  if(!dog.act){
+    const kd=Math.min(1,dt*8);
+    dogAnim.sy+=(1-dogAnim.sy)*kd; dogAnim.sx+=(1-dogAnim.sx)*kd;
+    dogAnim.rz+=(0-dogAnim.rz)*kd; dogAnim.dy+=(0-dogAnim.dy)*kd;
+  }
+  if(dogMesh){
+    dogMesh.scale.set(dogAnim.sx,dogAnim.sy,1);
+    dogMesh.rotation.z=dogAnim.rz;
+    dogMesh.position.y=dogAnim.dy;
+  }
+
   // 접지: 올라갈 땐 즉시(발이 묻히지 않게), 내려올 땐 부드럽게
   dog.gy=dogGround(dog.x,dog.z);
   if(dog.gy>dog.y) dog.y=dog.gy;
   else dog.y+=(dog.gy-dog.y)*Math.min(1,dt*9);
+
+  // 쿠션 위로 올라가는 짧은 이동(직접 트윈) — 경로 탐색 대신 부드럽게 얹힌다
+  if(dog.tween){
+    const w=dog.tween; w.t+=dt;
+    const p=Math.min(1,w.t/w.dur), e=p*p*(3-2*p);
+    dog.x=w.x0+(w.x1-w.x0)*e; dog.z=w.z0+(w.z1-w.z0)*e;
+    dog.y=w.y0+(w.y1-w.y0)*e+Math.sin(p*Math.PI)*(w.arc||0);
+    dogRoot.position.set(dog.x,dog.y,dog.z);
+    dogFocus.set(dog.x,dog.y+0.34,dog.z);
+    if(p>=1){ dog.tween=null; if(w.onEnd) w.onEnd(); }
+  }
 
   // 점프/기쁨 반응
   let hopY=0;
@@ -3390,7 +3505,7 @@ function rayPick(ev){
       continue;
     }
     if(q.userData.id==='mailbox' && !editMode) return {kind:'guest',prop:q};
-    if(!editMode && (q.userData.id==='ball'||q.userData.id==='bone'||q.userData.id==='bowls'||q.userData.id==='pad'))
+    if(!editMode && (q.userData.id==='ball'||q.userData.id==='bone'||q.userData.id==='bowls'||q.userData.id==='pad'||q.userData.id==='bed'))
       return {kind:q.userData.id,prop:q,point:h.point};
     return {kind:'prop',prop:q};
   }
@@ -3536,11 +3651,11 @@ function fpHit(a,b,m=COL_M){
 }
 /* p가 다른 가구와 겹치는지 — 겹치는 상대를 돌려준다 (러그는 깔개라 제외) */
 function collides(p){
-  if(p.userData.id==='rug'||p.userData.hang) return null;
+  if(p.userData.id==='rug'||p.userData.hang||p.userData.wallOnly) return null;
   const a=fpOf(p);
   for(const q of PROPS){
     if(q===p) continue;
-    if(q.userData.id==='rug'||q.userData.hang) continue;
+    if(q.userData.id==='rug'||q.userData.hang||q.userData.wallOnly) continue;
     if(fpHit(a,fpOf(q))) return q;
   }
   return null;
@@ -3551,6 +3666,7 @@ function overlapsNow(){
     const a=PROPS[i], b=PROPS[j];
     if(a.userData.id==='rug'||b.userData.id==='rug') continue;
     if(a.userData.hang||b.userData.hang) continue;
+    if(a.userData.wallOnly||b.userData.wallOnly) continue;
     if(fpHit(fpOf(a),fpOf(b),0)) out.push([a.userData.id,b.userData.id]);
   }
   return out;
@@ -3560,6 +3676,12 @@ cv.addEventListener('pointerdown',ev=>{
   if(pd) return;
   if(ev.pointerType==='touch' && ev.isPrimary===false) return;
   const hit=hitTest(ev);
+  /* 밤 모드 — 강아지 관련 상호작용(이동·공·개껌·밥그릇·패드·쿠션·쓰다듬기)은 잠근다.
+     추모함(선반)·우편함·가구 편집은 밤에도 그대로. */
+  if(nightTarget===1 && !editMode && !(hit && (hit.kind==='shelf' || hit.kind==='guest'))){
+    nightBlock();
+    return;
+  }
   if(hit && hit.kind==='dog'){
     pd={kind:'dog',x0:ev.clientX,y0:ev.clientY,moved:false};
     try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
@@ -3588,6 +3710,11 @@ cv.addEventListener('pointerdown',ev=>{
     hideHint();
     return;
   }
+  if(!editMode && hit && hit.kind==='bed'){            // 쿠션 탭 — 쿠션 위에 앉아 쉬기
+    hideHint();
+    goCushion();
+    return;
+  }
   if(editMode && hit && hit.kind==='prop'){              // 편집 ON에서만 가구 선택·끌기
     const p=hit.prop;
     const b=solidBox(p);
@@ -3596,7 +3723,9 @@ cv.addEventListener('pointerdown',ev=>{
     pd={kind:'prop',prop:p,moved:false,blocked:false,x0:ev.clientX,y0:ev.clientY,point:fh,
         planeY:p.position.y,
         off: fh? new THREE.Vector2((b.min.x+b.max.x)/2-fh.x,(b.min.z+b.max.z)/2-fh.z)
-               : new THREE.Vector2()};
+               : new THREE.Vector2(),
+        grabU: fh? ((p.userData.wall==='back')? fh.x : fh.z) : 0,
+        grabP: (p.userData.wall==='back')? p.position.x : p.position.z};
     try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
     report();
     return;
@@ -3636,6 +3765,10 @@ cv.addEventListener('pointermove',ev=>{
     return;
   }
   if(pd.kind!=='prop' || !pd.moved) return;
+  if(pd.prop.userData.wallOnly){            // 창문 — 벽 위로만 이동 (벽 구멍도 따라온다)
+    placeWallProp(pd.prop,ev,pd); updateSelRing(); report();
+    return;
+  }
   if(pd.prop.userData.hang){                 // 조명 — 벽/천장 부착
     placeHang(pd.prop,ev); updateSelRing(); report();
     return;
@@ -3681,7 +3814,17 @@ function endPointer(ev){
   }else if(d.kind==='prop'){
     syncPropHeights();
     rebuildNav(); report();
-    if(d.prop && d.prop.userData.hang){
+    if(d.prop && d.prop.userData.wallOnly){
+      syncWindowWall(true);
+      const hidden=(()=>{
+        const p=d.prop, sh=shelfRoot?solidBox(shelfRoot):null;
+        if(!sh||p.userData.wall!=='back') return false;
+        const b=solidBox(p);
+        return b.min.x<sh.max.x-0.15 && b.max.x>sh.min.x+0.15;
+      })();
+      showChip(hidden?'뒤쪽 벽 · 지금은 선반에 조금 가려져요'
+        :(d.prop.userData.wall==='back'?'뒤쪽 벽에 창문을 달았어':'왼쪽 벽에 창문을 달았어'),2400);
+    }else if(d.prop && d.prop.userData.hang){
       const z=d.prop.userData.zone;
       showChip(z==='left'?'왼쪽 벽에 달았어':z==='back'?'뒤쪽 벽에 달았어':'천장에 달았어');
     }else if(d.blocked) showChip('그 자리엔 다른 가구가 있어서 못 놓았어');
@@ -3716,6 +3859,16 @@ function showChip(text,ms=2200){
   chipEl.classList.add('on'); chipT=ms/1000;
 }
 function hideHint(){ hintEl.classList.remove('on'); }
+/* 밤 모드에서는 강아지 상호작용을 모두 잠근다 (추모함·우편함·가구 편집은 그대로) */
+function nightBlock(){
+  if(nightTarget!==1) return false;
+  const t=performance.now();
+  if(t-(nightBlock._at||0)>1500){
+    nightBlock._at=t;
+    showChip('밤에는 쿨쿨 자고 있어요 · 낮으로 바꾸면 깨어나요',2200);
+  }
+  return true;
+}
 setTimeout(()=>hintEl.classList.add('on'),700);
 setTimeout(hideHint,7000);
 
@@ -3732,6 +3885,7 @@ function setEditMode(on){
   document.body.classList.toggle('editing',editMode);
   if(!editMode && selId){ selId=null; window.__SEL__=null; updateSelRing(); }
   hideHint();
+  if(typeof updateWinBtn==='function') updateWinBtn();
   showChip(editMode?'가구 편집 켜짐 · 가구를 톡 골라 옮겨요'
                    :'가구 편집 꺼짐 · 바닥을 누르면 아이가 걸어가요',2600);
   report();
@@ -3773,12 +3927,48 @@ bReset.onclick=()=>{
     p.userData.rot=h.rot; p.rotation.y=h.rot*Math.PI/180;
     p.userData.wallSnap=null;
   }
+  const wp=propById('window');
+  if(wp){ wp.visible=true; wp.userData.wall='left'; wp.userData.zone='left'; }
+  syncWindowWall(true); rebuildWindowLight(); updateWinBtn();
   dog.path=[]; zoomPinned=false; setDogPos(0.10,1.52);
   setZoom('room');
   syncPropHeights();
   rebuildNav(); report(); showChip('처음 자리로 되돌렸어');
 };
+/* ---- 창문 보관 / 꺼내기 (벽 아치 구멍도 같이 닫힌다) ---- */
+const bWin=document.getElementById('bWin');
+let winBtnState=null;
+function updateWinBtn(){
+  if(!bWin) return;
+  const p=propById('window');
+  const stored=!!(p && !p.visible);
+  const show=!!(editMode && (stored || selId==='window'));
+  const st=(show?'1':'0')+(stored?'s':'b');
+  if(st===winBtnState) return;          // 매 프레임 불러도 DOM 은 바뀐 때만
+  winBtnState=st;
+  const lb=bWin.querySelector('.lb');
+  if(lb) lb.textContent=stored?'창문 다시 달기':'창문 보관하기';
+  bWin.setAttribute('aria-label',stored?'창문 꺼내기':'창문 보관');
+  bWin.classList.toggle('on',stored);
+  bWin.hidden=!show;
+  const row=document.getElementById('rowWin');
+  if(row) row.classList.toggle('on',show);
+}
+if(bWin) bWin.onclick=()=>{
+  if(!editMode){ showChip('「가구 편집」을 먼저 켜줘'); return; }
+  const p=propById('window'); if(!p) return;
+  const restore=!p.visible;
+  p.visible=restore;
+  if(restore){
+    p.position.set(X0,0,WIN.z); p.rotation.y=0;
+    p.userData.wall='left'; p.userData.zone='left'; p.userData.rot=0;
+  }
+  syncWindowWall(true); rebuildWindowLight(); updateWinBtn(); rebuildNav(); report();
+  selId=null; window.__SEL__=null; updateSelRing();
+  showChip(restore?'창문을 다시 달았어':'창문을 보관했어 · 「창문 꺼내기」로 다시 달 수 있어요',2600);
+};
 bCall.onclick=()=>{
+  if(nightBlock()) return;
   if(dog.asleep) wakeUp();
   walkTo(dog.x+0.02, 0.98, {call:true,user:true});
   hideHint();
@@ -3801,6 +3991,7 @@ window.addEventListener('keydown',ev=>{
 
 function updateSelRing(){
   const p=selId?propById(selId):null;
+  updateWinBtn();
   if(!p){ selRing.material.opacity=0; return; }
   const b=solidBox(p);
   const r=Math.max(b.max.x-b.min.x,b.max.z-b.min.z)*0.60+0.12;
@@ -4030,11 +4221,16 @@ function tick(now){
   hemi.intensity=lerp(DAY.hemiI,NIGHT.hemiI,n);
   lerpC(hemi.color,DAY.hemiSky,NIGHT.hemiSky,n);
   lerpC(hemi.groundColor,DAY.hemiGround,NIGHT.hemiGround,n);
-  sun.intensity=lerp(DAY.sunI,NIGHT.sunI,n); lerpC(sun.color,DAY.sunC,NIGHT.sunC,n);
+  /* 추모함 줌인(shelfMix)에서만 감광 — 방 전체 뷰의 낮 밝기는 그대로 둔다 */
+  const zd=_sstep(Math.max(0,Math.min(1,shelfMix)));
+  const dim=k=>1-(1-k)*zd;
+  sun.intensity=lerp(DAY.sunI,NIGHT.sunI,n)*dim(SHELF_DIM.sun); lerpC(sun.color,DAY.sunC,NIGHT.sunC,n);
   moon.intensity=lerp(DAY.moonI,NIGHT.moonI,n);
-  bounce.intensity=lerp(DAY.bounceI,NIGHT.bounceI,n);
-  innerFill.intensity=lerp(DAY.innerI,NIGHT.innerI,n); lerpC(innerFill.color,DAY.innerC,NIGHT.innerC,n);
-  renderer.toneMappingExposure=lerp(DAY.exposure,NIGHT.exposure,n);
+  bounce.intensity=lerp(DAY.bounceI,NIGHT.bounceI,n)*dim(SHELF_DIM.bounce);
+  innerFill.intensity=lerp(DAY.innerI,NIGHT.innerI,n)*dim(SHELF_DIM.inner); lerpC(innerFill.color,DAY.innerC,NIGHT.innerC,n);
+  hemi.intensity*=dim(SHELF_DIM.hemi);
+  amb.intensity=lerp(DAY.ambI,NIGHT.ambI,n)*dim(SHELF_DIM.amb);
+  renderer.toneMappingExposure=lerp(DAY.exposure,NIGHT.exposure,n)*dim(SHELF_DIM.exp);
   lerpC(scene.background,DAY.bg,NIGHT.bg,n);
 
   flick=0.86+Math.sin(now*0.0105)*0.09+Math.sin(now*0.0271+1.3)*0.05+Math.random()*0.05;
@@ -4067,9 +4263,11 @@ function tick(now){
     }
   }
   // 8칸 슬롯 촛불(단별 불빛)
+  const tierTf=1-(1-lerp(SHELF_DIM.tierDay,SHELF_DIM.tierNight,n))*zd;
   for(let i=0;i<3;i++){
     const c=shelfCandles[i], light=shelfLights[i];
     const cnt=(c&&c.list)?c.list.length:0;
+    const fill=lerp(TIER_FILL.day,TIER_FILL.night,n)*tierTf;
     if(cnt){
       for(const it of c.list){
         if(it.flame){
@@ -4078,9 +4276,9 @@ function tick(now){
         }
         if(it.glow) it.glow.material.opacity=lerp(0.12,0.58,n)*(0.85+flick*0.22);
       }
-      if(light) light.intensity=lerp(TIER_FILL.day,TIER_FILL.night,n)
+      if(light) light.intensity=fill
         +lerp(SHELF_CANDLE.day,SHELF_CANDLE.night,n)*(0.85+flick*0.22)*Math.min(2,cnt)*0.75;
-    }else if(light) light.intensity=lerp(TIER_FILL.day,TIER_FILL.night,n);
+    }else if(light) light.intensity=fill;
   }
 
   // 강아지: 3D 조명 + 밤 틴트
@@ -4963,19 +5161,29 @@ const MOT_TABLE={
   carry1:[215,198,6],carry2:[215,198,7],carry3:[215,198,6]
 };
 const MOTS={
-  eat:{names:['eat1','eat2','eat3'],fps:2.4},
-  drink:{names:['water1','water2','water3'],fps:2.4},
-  pet:{names:['pet1','pet2'],fps:1.4},
-  belly:{names:['belly1','belly2','belly3','belly4'],fps:2.2},
-  sleep:{names:['sleep1','sleep2','sleep3','sleep4'],fps:0.85,scale:0.92},
-  lie:{names:['lie1','lie2','lie3','lie4'],fps:3.0},
-  idleq:{names:['idle1','idle2','idle3','idle4','idle5','idle6'],fps:2.2},
-  chew:{names:['bone1','bone2','bone3'],fps:2.2},
-  play:{names:['ball1','ball2','ball3'],fps:2.2},
-  carry:{names:['carry1','carry2','carry3'],fps:2.6}
+  eat:{names:['eat1','eat2','eat3'],fps:4.2},
+  drink:{names:['water1','water2','water3'],fps:4.2},
+  pet:{names:['pet1','pet2'],fps:3.6},
+  belly:{names:['belly1','belly2','belly3','belly4'],fps:3.8},
+  /* 쿠션에서 자는 모션은 2D 쿠션이 베이크된 sleep 시트 대신 바닥 자세(lie)를 쓴다
+     — 3D 쿠션(prop 'bed') 위에 얹혀 자게 하고 2D 쿠션 겹침을 없앤다 */
+  sleep:{names:['lie3','lie4'],fps:1.15},
+  lie:{names:['lie1','lie2','lie3','lie4'],fps:3.6},
+  idleq:{names:['idle1','idle2','idle3','idle4','idle5','idle6'],fps:2.6},
+  chew:{names:['bone1','bone2','bone3'],fps:4.2},
+  play:{names:['ball1','ball2','ball3'],fps:4.2},
+  carry:{names:['carry1','carry2','carry3'],fps:3.6}
 };
+/* 모션별 체구 보정 배율 (2026-12-17 사용자 제보 — 모션마다 강아지 크기가 달라짐)
+   기준: 8프레임 걷기(pome_walk_f*) 스프라이트 속 강아지 코(nose) 크기 = 기준 1.00.
+   각 모션 시트에서 코의 픽셀 크기를 실측해 '걷기와 같은 체구'가 되는 배율을 넣는다. */
+const MOT_SCALE={walk:1.00, eat:1.12, drink:1.11, pet:1.00, belly:1.02,
+  sleep:1.06, lie:1.05, idleq:1.05, chew:1.06, play:1.04, carry:1.32};
+/* 모션별 몸통 가로 중심 보정(캔버스 폭 대비 비율) — 포즈가 바뀔 때 옆으로 튀지 않게 */
+const MOT_OFFX={walk:0, eat:0.02, drink:0.01, pet:-0.01, belly:0, sleep:0, lie:0,
+  idleq:0, chew:0, play:0, carry:0};
 const SPR={};                       // 키 → THREE.Texture
-const INTERACT_IDS=['ball','bone','bowls','pad'];
+const INTERACT_IDS=['ball','bone','bowls','pad','bed'];
 let dogPoseKey='';
 Object.assign(dog,{act:null,fetch:null,carrying:false,asleep:false,pendingBowl:null,pendingSleep:null});
 
@@ -5024,13 +5232,13 @@ function setDogPose(g,n){
   const key=names[((n|0)%names.length+names.length)%names.length];
   const tex=SPR[key]; if(!tex) return false;
   const dims=(g==='walk')?WALK_DIMS:MOT_TABLE[names[0]];
-  const sc=(grp&&grp.scale)?grp.scale:1;
-  const k=DOG_H/250*sc;
-  const gk=g+'|'+dims[0]+'|'+sc.toFixed(2);
+  const ms=MOT_SCALE[g]||1;                 // 모션별 체구 1:1 보정
+  const k=DOG_H/250*ms;
+  const gk=g+'|'+dims[0]+'|'+ms.toFixed(3);
   if(!dogMesh.geometry.userData||dogMesh.geometry.userData.gkey!==gk){
     const w=dims[0]*k, h=dims[1]*k, gnd=(dims[2]||0)*k;
     const geo=new THREE.PlaneGeometry(w,h);
-    geo.translate(0,h/2-gnd,0);         // 캔버스 아래 여백만큼 내려 발바닥 = y0
+    geo.translate((MOT_OFFX[g]||0)*w, h/2-gnd, 0);   // 몸통 가로 중심 + 발바닥 = y0
     geo.userData.gkey=gk;
     if(dogMesh.geometry) dogMesh.geometry.dispose();
     dogMesh.geometry=geo;
@@ -5071,15 +5279,29 @@ function showPin(x,z){
 function hidePin(){ if(pinRoot.visible) pinRoot.visible=false; }
 
 /* ---------- 11-2. 모션 상태머신 (한 번짜리 · 반복 · 리스트) ---------- */
-/* act = {g, list(재생할 프레임 번호 배열), fps, t, dur, loop, onEnd, fi, fAcc, n} */
+/* act = {g, list, fps, t, dur, loop, onEnd, fi, fAcc, n} */
+/* 왕복(ping-pong) 재생 순서 — 0→1→2→1→0 ... 로 이어져 스톱모션처럼 끊기지 않는다 */
+function pingPongSeq(n){
+  if(n<=1) return [0];
+  if(n===2) return [0,1];
+  const s=[];
+  for(let i=0;i<n;i++) s.push(i);
+  for(let i=n-2;i>=1;i--) s.push(i);
+  return s;
+}
+/* 60fps 프로시저럴 보간값 — 프레임이 바뀌는 사이에도 몸이 숨쉬고 끄덕인다 */
+const dogAnim={sx:1,sy:1,rz:0,dy:0,tx:0};
 function startDogAct(g,o){
   o=o||{};
   hidePin();
   if(!motionReady(g)) return false;
   const m=MOTS[g];
+  const seqN=o.list?o.list.length:m.names.length;
+  const ping=(o.ping!==undefined)?!!o.ping:!o.list;
   dog.act={g, list:o.list||null, fps:o.fps||m.fps, t:0,
     dur:(o.dur===undefined)?Infinity:o.dur,
-    loop:o.loop!==false, onEnd:o.onEnd||null, fi:0, fAcc:0, n:m.names.length};
+    loop:o.loop!==false, onEnd:o.onEnd||null, fi:0, fAcc:0, n:m.names.length,
+    seq:ping?pingPongSeq(seqN):null, si:0};
   dog.busy=true;
   endFetchIfIdle();
   setDogPose(g, dog.act.list?dog.act.list[0]:0);
@@ -5098,11 +5320,31 @@ function updateDogAct(dt){
   const step=1/Math.max(0.2,a.fps);
   while(a.fAcc>=step){
     a.fAcc-=step;
-    if(a.fi<seqN-1) a.fi++;
-    else a.fi=a.loop?0:seqN-1;
+    if(a.seq && a.seq.length>1){
+      a.si=(a.si+1)%a.seq.length;
+      a.fi=a.seq[a.si];
+    }else if(seqN>1){
+      a.fi=(a.fi+1)%seqN;
+    }
   }
-  setDogPose(a.g, a.list?a.list[Math.min(seqN-1,a.fi)]:a.fi);
-  dogPivot.scale.y=(a.g==='sleep')?(1+Math.sin(performance.now()*0.0016)*0.02):1;
+  setDogPose(a.g, a.list?a.list[Math.min(seqN-1,a.fi)]:(a.fi%a.n));
+  const tg=performance.now()*0.001;
+  let sy=1, sx=1, rz=0, dy=0;
+  if(a.g==='eat'||a.g==='drink'||a.g==='chew'){
+    const sp=(a.g==='chew')?6.4:4.8, ph=tg*sp;
+    dy=Math.sin(ph)*0.011-0.003;
+    rz=Math.sin(ph*0.5)*0.013;
+    sy=1+Math.sin(ph*0.5)*0.010; sx=1-Math.sin(ph*0.5)*0.006;
+  }else if(a.g==='pet'||a.g==='belly'||a.g==='play'){
+    rz=Math.sin(tg*2.6)*0.030;
+    sy=1+Math.sin(tg*3.1)*0.015; sx=1-Math.sin(tg*3.1)*0.010;
+    dy=Math.abs(Math.sin(tg*3.1))*0.008;
+  }else if(a.g==='sleep'||a.g==='lie'){
+    sy=1+Math.sin(tg*1.45)*0.018; sx=1-Math.sin(tg*1.45)*0.009;
+  }else{
+    sy=1+Math.sin(tg*1.9)*0.012; sx=1-Math.sin(tg*1.9)*0.008;
+  }
+  dogAnim.sy=sy; dogAnim.sx=sx; dogAnim.rz=rz; dogAnim.dy=dy;
   if(a.t>=a.dur) endDogAct();
 }
 function endFetchIfIdle(){ if(dog.fetch && dog.fetch.phase==='go') dog.fetch=null; }
@@ -5164,10 +5406,13 @@ let idleBeatAt=5, whineAt=14, stAcc=0, saveAcc=0;
 
 function onDogArrive(){
   hidePin();
+  if(dog.pendingSettle){ const s=dog.pendingSettle; dog.pendingSettle=null;
+    settleTo(s.x,s.z,()=>{ eatNow(s.kind); }); return; }
   if(dog.pendingBowl){ const k=dog.pendingBowl; dog.pendingBowl=null; eatNow(k); return; }
+  if(dog.pendingCushion){ dog.pendingCushion=null; hopToBed(restOnCushion); return; }
+  if(dog.pendingSleep){ dog.pendingSleep=null; hopToBed(beginSleep); return; }
   if(dog.fetch && dog.fetch.phase==='go'){ fetchArrive(); return; }
   if(dog.fetch && dog.fetch.phase==='carry'){ endCarry(); return; }
-  if(dog.pendingSleep){ dog.pendingSleep=null; beginSleep(); }
 }
 function lookAround(){
   if(!motionReady('idleq')) return;
@@ -5177,55 +5422,122 @@ function lookAround(){
 }
 function lieDown(sec){
   if(!motionReady('lie')) return;
-  startDogAct('lie',{fps:3.2,dur:(sec||8),loop:false,onEnd:()=>{
-    startDogAct('lie',{list:[2,1,0],fps:3.4,dur:0.85,onEnd:()=>{ stopDogAct(); }});
+  startDogAct('lie',{dur:(sec||8),loop:false,onEnd:()=>{
+    startDogAct('lie',{list:[2,1,0],dur:0.85,onEnd:()=>{ stopDogAct(); }});
   }});
 }
 function bellyRoll(){
   if(!motionReady('belly')){ stopDogAct(); return; }
   say('배 좀 긁어줘~');
-  startDogAct('belly',{fps:2.2,dur:1.9,onEnd:()=>{
-    startDogAct('belly',{list:[3],dur:1.2,fps:1,onEnd:()=>{
+  startDogAct('belly',{dur:1.9,onEnd:()=>{
+    startDogAct('belly',{list:[3],dur:1.2,onEnd:()=>{
       hearts(2); addNeed('happy',4); stopDogAct();
     }});
   }});
 }
 function petDog(){
   if(!dog.ready) return;
+  if(nightBlock()) return;
   if(dog.asleep){ say('음… 자는 중이야'); hearts(1); return; }
   if(dog.fetch) return;
   hearts(2+Math.floor(Math.random()*3));
   say(PET_LINES[Math.floor(Math.random()*PET_LINES.length)]);
   addNeed('happy',8);
   if(!motionReady('pet')){ dogReact(); return; }
-  startDogAct('pet',{fps:1.4,dur:2.6,onEnd:()=>{
+  startDogAct('pet',{dur:2.6,onEnd:()=>{
     if(Math.random()<0.5) bellyRoll(); else stopDogAct();
   }});
 }
 
 /* ---------- 11-5. 밥 · 물 ---------- */
-/* 그릇 위치에서 아이가 서는 자리(아이 머리가 그릇 위로) */
-const BOWL_DOG_OFF={food:{x:-0.03,z:-0.10}, water:{x:0.29,z:-0.08}};   // 그릇 로컬 기준
-/* 그릇을 90/180도 돌려 놓아도 그 정면에 서도록 회전 변환 */
-function bowlSpot(kind){
+/* 그릇 로컬 좌표(밥 -0.16 · 물 +0.16 · 입 높이 0.10) — 2D 스프라이트 입/그릇이
+   3D 그릇 위에 오도록 강아지 설 자리를 역산한다 */
+const BOWL_LOCAL={food:new THREE.Vector3(-0.16,0.10,0), water:new THREE.Vector3(0.16,0.10,0)};
+function bowlWorld(kind){
   const b=propById('bowls'); if(!b) return null;
-  const off=BOWL_DOG_OFF[kind==='water'?'water':'food'];
-  const th=b.rotation.y||0, c=Math.cos(th), s=Math.sin(th);
-  return {x:b.position.x+off.x*c+off.z*s, z:b.position.z-off.x*s+off.z*c};
+  b.updateMatrixWorld(true);
+  return BOWL_LOCAL[kind==='water'?'water':'food'].clone().applyMatrix4(b.matrixWorld);
+}
+/* 포즈 그룹의 캔버스(u,v)가 강아지 발밑 원점에서 얼마나 떨어졌는지 */
+const _camR=new THREE.Vector3(), _camU=new THREE.Vector3();
+function poseCanvasOffset(g,u,v,face,out){
+  const dims=(g==='walk')?WALK_DIMS:MOT_TABLE[MOTS[g].names[0]];
+  const ms=MOT_SCALE[g]||1, k=DOG_H/250*ms;
+  const w=dims[0]*k, h=dims[1]*k, gnd=(dims[2]||0)*k;
+  const lx=(MOT_OFFX[g]||0)*w+(u-0.5)*w;
+  const ly=(h-gnd)-v*h;
+  const sx=(face==='right')?-1:1, px=sx*lx;
+  const c=Math.cos(YAW*Math.PI/180), s=Math.sin(YAW*Math.PI/180);
+  return out.set(px*c, ly, -px*s);
+}
+/* 그 캔버스 지점이 화면에서 targetWorld와 같은 자리에 오는 강아지 (x,z) */
+function dogSpotForCanvasPoint(g,u,v,target,face,y0){
+  cam.updateMatrixWorld(true);
+  _camR.setFromMatrixColumn(cam.matrixWorld,0);
+  _camU.setFromMatrixColumn(cam.matrixWorld,1);
+  const d=poseCanvasOffset(g,u,v,face,new THREE.Vector3());
+  const br=target.dot(_camR)-d.dot(_camR)-(y0||0)*_camR.y;
+  const bu=target.dot(_camU)-d.dot(_camU)-(y0||0)*_camU.y;
+  const det=_camR.x*_camU.z-_camR.z*_camU.x;
+  if(Math.abs(det)<1e-6) return null;
+  const X=(br*_camU.z-bu*_camR.z)/det;
+  const Z=(_camR.x*bu-_camU.x*br)/det;
+  return {x:Math.max(X0+DOG_R,Math.min(X1-DOG_R,X)),z:Math.max(Z0+DOG_R,Math.min(Z1-DOG_R,Z))};
+}
+/* 스프라이트 속 2D 그릇 중심(캔버스 비율) — 프레임 평골 */
+const BOWL_UV={eat:{u:0.327,v:0.806}, drink:{u:0.314,v:0.862}};
+function bowlSpot(kind){
+  const k=(kind==='water')?'water':'food';
+  const g=(k==='water')?'drink':'eat';
+  const bw=bowlWorld(k); if(!bw) return null;
+  const uv=BOWL_UV[g];
+  let sp=dogSpotForCanvasPoint(g,uv.u,uv.v,bw,'left',0);
+  if(!sp) return null;
+  const y0=groundAt(sp.x,sp.z);
+  sp=dogSpotForCanvasPoint(g,uv.u,uv.v,bw,'left',y0)||sp;
+  return sp;
+}
+function faceLeft(){
+  if(dog.face!=='left'){ dog.face='left'; dogPivot.scale.x=1; }
+}
+/* 발밑 제자리로 살짝 들어가기(그릇 앞 반 보) */
+function settleTo(x,z,cb){
+  dog.path=[];
+  dog.tween={t:0,dur:0.34,x0:dog.x,z0:dog.z,y0:dog.y,
+    x1:x,z1:z,y1:dogGround(x,z),arc:0.02,onEnd:cb||null};
+}
+/* 그릇 자리는 길찾기에서 막혀 있으니, 아이 쪽에서 그릇으로 다가가는 선 위의 첫 빈 칸 */
+function approachPoint(sp){
+  const dx=dog.x-sp.x, dz=dog.z-sp.z, L=Math.hypot(dx,dz)||1;
+  for(let r=0.08;r<=1.5;r+=0.06){
+    const x=sp.x+dx/L*r, z=sp.z+dz/L*r;
+    if(x<X0+DOG_R||x>X1-DOG_R||z<Z0+DOG_R||z>Z1-DOG_R) break;
+    const i=Math.floor((x-X0)/CELL), j=Math.floor((z-Z0)/CELL);
+    if(navFree(i,j)) return {x,z};
+  }
+  return null;
 }
 function goBowl(kind){
   if(!dog.ready||dog.asleep||dog.fetch) return;
+  if(nightBlock()) return;
   const b=propById('bowls'); if(!b) return;
   const k=(kind==='water')?'water':'food';
   const sp=bowlSpot(k);
-  const tx=sp.x, tz=sp.z;
-  if(Math.hypot(dog.x-tx,dog.z-tz)<0.34){ eatNow(k); return; }
+  if(!sp) return;
+  faceLeft();
   dog.pendingBowl=k;
-  if(!walkTo(tx,tz,{user:true})){ dog.pendingBowl=null; showChip('그릇까지 갈 길이 없어요'); }
+  const ap=approachPoint(sp);
+  if(Math.hypot(dog.x-sp.x,dog.z-sp.z)<0.34){
+    settleTo(sp.x,sp.z,()=>{ dog.pendingBowl=null; eatNow(k); }); return;
+  }
+  if(!ap){ dog.pendingBowl=null; showChip('그릇까지 갈 길이 없어요'); return; }
+  dog.pendingSettle={x:sp.x,z:sp.z,kind:k};
+  if(!walkTo(ap.x,ap.z,{user:true})){ dog.pendingSettle=null; dog.pendingBowl=null; showChip('그릇까지 갈 길이 없어요'); }
 }
 function eatNow(kind){
   const water=(kind==='water');
   dog.pendingBowl=null;
+  faceLeft();
   const g=water?'drink':'eat';
   const up=()=>{
     addNeed(water?'thirst':'hunger', water?46:38);
@@ -5235,7 +5547,7 @@ function eatNow(kind){
     stopDogAct();
   };
   if(!motionReady(g)){ up(); return; }
-  startDogAct(g,{fps:2.4,dur:2.7,onEnd:up});
+  startDogAct(g,{dur:2.7,onEnd:up});
 }
 
 /* ---------- 11-6. 공 던지기 · 물어오기 ---------- */
@@ -5275,7 +5587,7 @@ function updateBallPhys(dt){
   if(ballPhys.z>Z1-R){ ballPhys.z=Z1-R; ballPhys.vz=-Math.abs(ballPhys.vz)*0.5; }
   for(const q of PROPS){                        // 가구에 튕김
     const id=q.userData.id;
-    if(id==='rug'||id==='pad'||id==='ball') continue;
+    if(id==='rug'||id==='pad'||id==='ball'||q.userData.wallOnly) continue;
     const b=solidBox(q);
     if(b.max.y<ballPhys.y+0.04) continue;
     const nx=Math.max(b.min.x,Math.min(b.max.x,ballPhys.x));
@@ -5347,13 +5659,14 @@ function endCarry(){
 }
 function toyTap(id){
   if(!dog.ready||dog.asleep) return;
+  if(nightBlock()) return;
   if(id==='ball'){
     const p=propById('ball'); if(!p||dog.fetch) return;
     say('공 갖고 놀자!');
     addNeed('happy',4);
     if(Math.hypot(dog.x-p.position.x,dog.z-p.position.z)>0.55){ startFetch(); return; }
     if(motionReady('play')){
-      startDogAct('play',{fps:2.2,dur:2.2,onEnd:()=>{
+      startDogAct('play',{dur:2.2,onEnd:()=>{
         const a=Math.random()*Math.PI*2;
         launchBall(p,Math.cos(a)*0.9,Math.sin(a)*0.9);
         showChip('공을 톡 쳤어요',1300);
@@ -5367,13 +5680,14 @@ function toyTap(id){
 /* ---------- 11-7. 개껌 주기 ---------- */
 function giveBone(p){
   if(!p||dog.fetch||dog.asleep) return;
+  if(nightBlock()) return;
   const near=Math.hypot(dog.x-p.position.x,dog.z-p.position.z)<0.55;
   if(!near){ showChip('아이 가까이로 가져가 주세요',1800); return; }
   if(Math.random()<0.68){
     p.visible=false;
     addNeed('happy',15);
     if(!motionReady('chew')){ p.visible=true; hearts(3); return; }
-    startDogAct('chew',{fps:2.2,dur:3.4,onEnd:()=>{
+    startDogAct('chew',{dur:3.4,onEnd:()=>{
       p.visible=true;
       p.position.x=dog.x-0.12; p.position.z=dog.z+0.22;
       syncPropHeights([p]);
@@ -5451,6 +5765,7 @@ function positionCleanBtn(){
   cleanBtnEl.style.top=((-_p.y*0.5+0.5)*h).toFixed(1)+'px';
 }
 function cleanPad(){
+  if(nightBlock()) return false;
   if(!padState.mess) return false;
   padState.mess=null;
   for(const m of padRef.poop) m.visible=false;
@@ -5468,33 +5783,104 @@ function cleanPad(){
   return true;
 }
 function padTap(){
+  if(nightBlock()) return;
   if(!padState.mess){ showChip('아직 깨끗해요',1500); return; }
   showCleanBtn();
   showChip('「치우기」를 눌러 주세요',1900);
 }
 cleanBtnEl.addEventListener('click',ev=>{ ev.stopPropagation(); cleanPad(); });
 
-/* ---------- 11-9. 밤 자동 취침 ---------- */
-const SLEEP_SPOT={x:0.30,z:0.62};
+/* ---------- 11-9. 밤 자동 취침 · 쿠션 위 낮잠 ---------- */
+/* 쿠션(침대)의 실제 자리 — 사용자가 쿠션을 옮기면 옮긴 자리로 가서 잔다 */
+function bedSpot(){
+  const b=propById('bed'); if(!b) return null;
+  const bb=solidBox(b);
+  const cx=(bb.min.x+bb.max.x)/2, cz=(bb.min.z+bb.max.z)/2;
+  const rad=Math.min(bb.max.x-bb.min.x,bb.max.z-bb.min.z)/2;
+  return {x:cx,z:cz,rad,cushion:bedCushionY(cx,cz)};
+}
+/* 침대 안쪽 쿠션 윗면 높이 — 중심에서 아래로 쏘아 실제 메시 윗면을 잰다 */
+function bedCushionY(cx,cz){
+  const b=propById('bed'); if(!b) return 0.15;
+  b.updateMatrixWorld(true);
+  downRay.set(new THREE.Vector3(cx,1.6,cz),DOWN_DIR);
+  const hits=downRay.intersectObject(b,true);
+  let y=0;
+  for(const h of hits){
+    if(!h.object.isMesh||h.object.userData.noBox) continue;
+    if(h.point.y>y) y=h.point.y;
+  }
+  return (y||0.15)+0.04;      // 쿠션에 살짝 파묻히지 않고 '포옥' 얹힌 느낌으로 4cm 올린다
+}
+/* 쿠션 위(x,z)면 쿠션 높이를 접지면으로 돌려준다 */
+function bedTopAt(x,z){
+  const b=propById('bed'); if(!b) return null;
+  const bb=solidBox(b);
+  const cx=(bb.min.x+bb.max.x)/2, cz=(bb.min.z+bb.max.z)/2;
+  const rad=Math.min(bb.max.x-bb.min.x,bb.max.z-bb.min.z)/2*0.74;
+  if(Math.hypot(x-cx,z-cz)>rad) return null;
+  return bedCushionY(cx,cz);
+}
+/* 침대 가장자리 바깥 중 걸어갈 수 있는 가까운 자리 */
+function bedApproach(b){
+  const cands=[[0,1],[1,0],[0,-1],[-1,0],[0.7,0.7],[-0.7,0.7],[0.7,-0.7],[-0.7,-0.7]];
+  let best=null,bd=1e9;
+  for(const [ux,uz] of cands){
+    const x=b.x+ux*(b.rad+0.34), z=b.z+uz*(b.rad+0.34);
+    if(x<X0+DOG_R||x>X1-DOG_R||z<Z0+DOG_R||z>Z1-DOG_R) continue;
+    const d=Math.hypot(dog.x-x,dog.z-z);
+    if(d<bd){ bd=d; best={x,z}; }
+  }
+  return best;
+}
+/* 침대 위로 포옥 올라가기 — 짧은 트윈 */
+function hopToBed(onDone){
+  const b=bedSpot();
+  dog.path=[];
+  if(!b){ if(onDone) onDone(); return; }
+  dog.y=dog.y||dogGround(dog.x,dog.z);
+  dog.tween={t:0,dur:0.52,x0:dog.x,z0:dog.z,y0:dog.y,
+    x1:b.x,z1:b.z,y1:b.cushion,arc:0.075,onEnd:onDone||null};
+}
 let sleepWatch=-1;
 function goSleep(){
   if(!dog.ready||dog.asleep||dog.fetch) return;
   dog.asleep='going';
+  const b=bedSpot();
+  const ap=b?bedApproach(b):null;
+  if(!b||!ap){ dog.pendingSleep=true; beginSleep(); return; }
   dog.pendingSleep=true;
-  if(!walkTo(SLEEP_SPOT.x,SLEEP_SPOT.z)){ dog.pendingSleep=null; beginSleep(); }
+  if(!walkTo(ap.x,ap.z)){ hopToBed(beginSleep); }
 }
 function beginSleep(){
   dog.pendingSleep=null;
   if(!motionReady('sleep')){ dog.asleep=false; return; }
   dog.asleep=true;
   dog.path=[];
-  startDogAct('sleep',{fps:0.85,dur:Infinity,loop:true});
+  startDogAct('sleep',{dur:Infinity,loop:true});
   setTimeout(()=>{ if(dog.asleep===true) say('쿨쿨…'); },700);
+}
+/* 쿠션을 톡 누르면 그 자리로 가서 쿠션 위에 포옥 앉아 쉰다 */
+function goCushion(){
+  if(!dog.ready||dog.fetch) return false;
+  if(nightBlock()) return false;
+  const b=bedSpot(); if(!b) return false;
+  const ap=bedApproach(b); if(!ap) return false;
+  if(dog.asleep) wakeUp();
+  dog.pendingCushion=true;
+  if(!walkTo(ap.x,ap.z)){ hopToBed(restOnCushion); }
+  return true;
+}
+function restOnCushion(){
+  if(!motionReady('lie')){ stopDogAct(); return; }
+  addNeed('happy',3);
+  hearts(2); say('쿠션 폭신해~');
+  startDogAct('lie',{list:[1],dur:5.0,onEnd:()=>{ stopDogAct(); }});
 }
 function wakeUp(){
   if(!dog.asleep) return;
   dog.asleep=false; dog.pendingSleep=null;
-  if(motionReady('idleq')) startDogAct('idleq',{list:[5],dur:1.1,fps:1,onEnd:()=>{ stopDogAct(); }});
+  if(motionReady('idleq')) startDogAct('idleq',{list:[5],dur:1.1,onEnd:()=>{ stopDogAct(); }});
   else stopDogAct();
 }
 function updateNightSleep(now){
@@ -5648,6 +6034,8 @@ window.__pad=()=>({mess:padState.mess,cleanBtn:cleanBtnOn,
 window.__clean=()=>{ cleanPad(); return window.__pad(); };
 window.__padTap=()=>{ padTap(); return window.__pad(); };
 window.__sleep=()=>{ goSleep(); return window.__st2(); };
+window.__cushion=()=>{ goCushion(); return window.__st2(); };
+window.__bed=(()=>{ const b=bedSpot(); return b?{x:+b.x.toFixed(3),z:+b.z.toFixed(3),cushion:+b.cushion.toFixed(3)}:null; });
 window.__wake=()=>{ wakeUp(); return window.__st2(); };
 window.__shotState=()=>({...window.__st2(),ball:window.__ball(),pad:window.__pad()});
 /* 벽 4면 자석 스냅 검수 훅 */
@@ -5664,7 +6052,35 @@ window.__snapWalls=id=>{ const p=propById(id); if(!p) return null;
     gapL:+(b.min.x-X0).toFixed(5),gapR:+(X1-b.max.x).toFixed(5),
     gapB:+(b.min.z-Z0).toFixed(5),gapF:+(Z1-b.max.z).toFixed(5),
     pos:[+p.position.x.toFixed(3),+p.position.z.toFixed(3)]}; };
+window.__winTo=(wall,u)=>{ const p=propById('window'); if(!p) return null;
+  const R=windowRanges();
+  if(wall==='back'){ p.position.set(Math.max(R.bx0,Math.min(R.bx1,u)),0,Z0); p.rotation.y=-Math.PI/2; p.userData.rot=-90; }
+  else { p.position.set(X0,0,Math.max(R.lz0,Math.min(R.lz1,u))); p.rotation.y=0; p.userData.rot=0; }
+  p.visible=true; p.userData.wall=(wall==='back')?'back':'left'; p.userData.zone=p.userData.wall;
+  syncWindowWall(true); rebuildWindowLight(); rebuildNav(); report(); return window.__win(); };
+window.__winStore=on=>{ const p=propById('window'); if(!p) return null;
+  p.visible=!on; syncWindowWall(true); rebuildWindowLight(); report(); return window.__win(); };
 window.__viewMode=()=>({zoomMode,zoomPinned,shelfZoomOn,mix:+shelfMix.toFixed(2)});
+/* 창문 가구 검수 훅 */
+window.__win=()=>{ const p=propById('window'); if(!p) return null;
+  const b=solidBox(p); const lr=p.userData.lightRoot;
+  return {visible:p.visible, wall:p.userData.wall,
+    pos:[+p.position.x.toFixed(3),+p.position.z.toFixed(3)],
+    rotY:+(p.rotation.y*180/Math.PI).toFixed(1),
+    box:[+b.min.x.toFixed(2),+b.max.x.toFixed(2),+b.min.z.toFixed(2),+b.max.z.toFixed(2),+b.min.y.toFixed(2),+b.max.y.toFixed(2)],
+    lightKids:lr?lr.children.length:0,
+    beams:beams.length, ranges:windowRanges()}; };
+window.__screen=(wx,wy,wz)=>{ const v=new THREE.Vector3(wx,wy,wz).project(viewCam);
+  const r=document.getElementById('cv').getBoundingClientRect();
+  return [+((v.x*0.5+0.5)*r.width).toFixed(1),+((-v.y*0.5+0.5)*r.height).toFixed(1)]; };
+window.__wallMesh=()=>({left:leftWallMesh?leftWallMesh.geometry.attributes.position.count:0,
+  back:backWallMesh?backWallMesh.geometry.attributes.position.count:0});
+window.__dim=v=>{ if(typeof v==='number'){ for(const k in SHELF_DIM) SHELF_DIM[k]=v; }
+  return JSON.parse(JSON.stringify(SHELF_DIM)); };
+window.__dogGeo=()=>dogMesh?{w:+dogMesh.geometry.parameters.width.toFixed(4),
+  h:+dogMesh.geometry.parameters.height.toFixed(4),
+  sx:+dogMesh.scale.x.toFixed(3), sy:+dogMesh.scale.y.toFixed(3),
+  pose:dogPoseKey, act:dog.act?dog.act.g:null, fi:dog.act?dog.act.fi:null}:null;
 window.__pin=()=>({on:pinRoot.visible,pos:pinRoot.position.toArray().map(v=>+v.toFixed(3))});
 window.__hang=(x,z)=>{ const p=propById('lamp'); if(!p) return null;
   placeHang(p,{clientX:x,clientY:z}); report();
@@ -5680,6 +6096,9 @@ resize();
 syncPropHeights();                       // 러그에 걸친 소품을 러그 상판에 안착(초기 배치)
 rebuildNav();
 rebuildShelfAll();                       // 추모 선반 1·2·3단 소품(저장된 상태)
+syncWindowWall(true);                    // 창문 자리에 벽 아치 구멍
+rebuildWindowLight();                    // 창밖 하늘·햇빛기둥·바닥 빛무늬
+updateWinBtn();
 for(const p of PROPS){ const b=solidBox(p); if(b.max.y<0.12 && p.userData.id!=='rug' && !TOY_IDS.has(p.userData.id)) walkables.push(p); }
 walkables.push(propById('rug'));
 resize();
