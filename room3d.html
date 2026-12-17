@@ -3289,6 +3289,7 @@ function setZoom(mode,{pin=false}={}){
 function walkTo(x,z,opts){
   x=Math.max(X0+DOG_R,Math.min(X1-DOG_R,x));
   z=Math.max(Z0+DOG_R,Math.min(Z1-DOG_R,z));
+  window.__lastWalk={x:+x.toFixed(3),z:+z.toFixed(3),from:[+dog.x.toFixed(3),+dog.z.toFixed(3)]};
   const path=findPath(dog.x,dog.z,x,z);
   if(!path||!path.length) return false;
   if(dog.act) endDogAct(false);          // 걷기를 시작하면 하던 모션은 접는다
@@ -5828,6 +5829,8 @@ function bedApproach(b){
   for(const [ux,uz] of cands){
     const x=b.x+ux*(b.rad+0.34), z=b.z+uz*(b.rad+0.34);
     if(x<X0+DOG_R||x>X1-DOG_R||z<Z0+DOG_R||z>Z1-DOG_R) continue;
+    const i=Math.floor((x-X0)/CELL), j=Math.floor((z-Z0)/CELL);
+    if(typeof navFree==='function' && !navFree(i,j)) continue;  // 침대에 깔린 칸으로는 걷지 않는다
     const d=Math.hypot(dog.x-x,dog.z-z);
     if(d<bd){ bd=d; best={x,z}; }
   }
@@ -6001,7 +6004,10 @@ loadStatus(); paintStatus();
 window.__st2=()=>({
   hunger:+needs.hunger.toFixed(2), thirst:+needs.thirst.toFixed(2), happy:+needs.happy.toFixed(2),
   act:dog.act?dog.act.g:null, actFrame:dog.act?dog.act.fi:null,
-  pose:dogPoseKey, sleeping:!!dog.asleep, carrying:!!dog.carrying,
+  pose:dogPoseKey, sleeping:!!dog.asleep, asleepRaw:dog.asleep===true?'sleep':(dog.asleep||false),
+  pathN:dog.path.length, path0:dog.path[0]?[+dog.path[0][0].toFixed(2),+dog.path[0][1].toFixed(2)]:null,
+  tween:dog.tween?[+dog.tween.x1.toFixed(2),+dog.tween.z1.toFixed(2)]:null,
+  carrying:!!dog.carrying,
   fetch:dog.fetch?dog.fetch.phase:null, pendingBowl:dog.pendingBowl,
   motionReady:Object.keys(MOTS).filter(m=>motionReady(m)),
   pos:[+dog.x.toFixed(3),+dog.z.toFixed(3)]
