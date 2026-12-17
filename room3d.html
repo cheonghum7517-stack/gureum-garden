@@ -1515,9 +1515,17 @@ const DOOR_ANGLE=1.95;                               // 문 열림 각(약 112°
 const shelfTiers=[], shelfCandles=[], shelfLights=[], shelfDoors=[];
 let shelfState=null, shelfRoot=null, uiTier=0;
 
-/* 8칸 슬롯 자리 — 왼쪽~중앙 2줄(4×2): 0~3 뒷줄 · 4~7 앞줄 */
-const SLOT_X=[-0.520,-0.370,-0.220,-0.070];
-const SLOT_POS=SLOT_X.map(x=>[x,-0.150]).concat(SLOT_X.map(x=>[x,-0.008]));
+/* 8칸 슬롯 자리 — 4+4 지그재그(교차) 배치
+   뒷줄 0~3은 안쪽(z -0.140), 앞줄 4~7은 반 칸(약 0.074) 어긋난 자리에 앞쪽(z 0.112).
+   정면 줌인(원근)에서 앞줄 소품이 뒷줄 소품의 한가운데를 가리지 않고, 8칸이 전부 구분된다.
+   가로 한계: 왼쪽 옆판 안쪽 -0.586 → 가장 넓은 소품(국화꽃다발 반폭 0.064)도 잘리지 않게 -0.520,
+   오른쪽은 헌화칸 매트(왼쪽 끝 0.065) 앞에서 멈춘다. */
+const SLOT_ROW_Z=[-0.140,0.112];
+const SLOT_X_BACK=[-0.520,-0.3726,-0.2252,-0.0778];
+/* 앞줄은 뒷줄 두 칸의 "보이는" 한가운데 — 뒷줄이 더 멀어 화면에서 가운데로 6% 모이므로
+   그만큼 보정(×0.939)해 두어야 정면에서 앞뒤가 고르게 엇갈린다. */
+const SLOT_X_FRONT=[-0.4191,-0.2807,-0.1423,-0.0019];
+const SLOT_POS=SLOT_X_BACK.map(x=>[x,SLOT_ROW_Z[0]]).concat(SLOT_X_FRONT.map(x=>[x,SLOT_ROW_Z[1]]));
 /* 오른쪽 바닥 헌화칸(린넨 매트) 중심·크기 — 앞쪽 턱에 가리지 않는 바닥 안쪽에 둔다 */
 const HWA_AREA={x:0.315,z:-0.022,w:0.50,d:0.35};
 const HWA_KEY='gureum_room3d_flowers_v1';
@@ -1733,17 +1741,40 @@ function rrPath(g,x,y,w,h,r){
   g.lineTo(x,y+r); g.quadraticCurveTo(x,y,x+r,y); g.closePath();
 }
 function wrapText(g,text,x,y,maxW,lineH,maxLines){
-  const src=String(text||'').replace(/\r/g,'');
+  /* 띄어쓰기(어절) 단위로 줄바꿈 — 한 어절이 폭을 넘을 때만 글자 단위로 자른다 */
+  const hardBreak=w=>{
+    const parts=[];
+    while(g.measureText(w).width>maxW && w.length>1){
+      let cut=w.length-1;
+      while(cut>1 && g.measureText(w.slice(0,cut)).width>maxW) cut--;
+      parts.push(w.slice(0,cut)); w=w.slice(cut);
+    }
+    parts.push(w);
+    return parts;
+  };
   const lines=[];
-  for(const para of src.split('\n')){
+  const pushAll=arr=>{ for(let i=0;i<arr.length-1;i++) lines.push(arr[i]); return arr[arr.length-1]; };
+  for(const para of String(text||'').replace(/\r/g,'').split('\n')){
     let cur='';
-    for(const ch of para){
-      const t2=cur+ch;
-      if(g.measureText(t2).width>maxW && cur){ lines.push(cur); cur=ch; if(lines.length>=maxLines) break; }
-      else cur=t2;
+    for(const word of para.split(' ')){
+      if(!word) continue;
+      if(!cur){
+        if(g.measureText(word).width<=maxW) cur=word;
+        else cur=pushAll(hardBreak(word));
+      }else{
+        const t2=cur+' '+word;
+        if(g.measureText(t2).width<=maxW) cur=t2;
+        else{
+          lines.push(cur);
+          if(lines.length>=maxLines){ cur=''; break; }
+          if(g.measureText(word).width<=maxW) cur=word;
+          else cur=pushAll(hardBreak(word));
+        }
+      }
+      if(lines.length>=maxLines) break;
     }
     if(lines.length>=maxLines) break;
-    lines.push(cur);
+    if(cur||!lines.length) lines.push(cur);
   }
   let n=0;
   for(const l of lines){
@@ -1791,6 +1822,8 @@ function drawDate(g,W,H,p){
   g.fillText(l+'  —  '+r,W*0.5,H*0.53);
 }
 function drawName(g,W,H,p){
+  /* (2026-12-17) 액자 아래 이름칸은 없앴다 — 이름은 왼쪽 메모지 제목(drawMemo)이 보여 준다.
+     함수는 남겨 둔다(옛 호출·검수 스크립트 호환). */
   g.textAlign='center'; g.textBaseline='middle';
   const age=petAge(p);
   const nm=(p.name||'우리 아이').trim();
@@ -1813,7 +1846,7 @@ function drawPencil(g,cx,cy,s){
   g.fillRect(-s*0.10,-s*0.62,s*0.20,s*0.12);
   g.restore();
 }
-function drawMemo(g,W,H,intro,breed){
+function drawMemo(g,W,H,name,intro,breed){
   g.save();
   const r=Math.round(H*0.06);
   const grd=g.createLinearGradient(0,0,W,H);
@@ -1822,20 +1855,28 @@ function drawMemo(g,W,H,intro,breed){
   g.strokeStyle='rgba(198,170,116,.65)'; g.lineWidth=Math.max(2,H*0.008); g.stroke();
   g.fillStyle='rgba(255,255,255,.42)'; g.fillRect(W*0.07,H*0.065,W*0.86,H*0.016);
   g.textAlign='left'; g.textBaseline='top';
-  g.font='800 '+Math.round(H*0.118)+'px'+FONT;
-  g.fillStyle='rgba(152,116,60,.96)';
-  g.fillText('우리 아이 소개',W*0.085,H*0.085);
+  /* 제목 = 아이 이름(크게) — 이름이 없을 때만 '우리 아이 소개' */
+  const nm=String(name||'').trim();
+  const has=!!nm;
+  const title=has?nm:'우리 아이 소개';
+  let fs=Math.round(H*(has?0.190:0.118));
+  g.font='800 '+fs+'px'+FONT;
+  while(fs>12 && g.measureText(title).width>W*0.82){ fs-=2; g.font='800 '+fs+'px'+FONT; }
+  g.fillStyle=has?'rgba(134,94,44,.98)':'rgba(152,116,60,.96)';
+  g.fillText(title,W*0.085,has?H*0.062:H*0.085);
+  /* 구분선 — 이름 제목 높이에 맞춰 내려 준다 */
+  const dy=has?(H*0.062+fs*1.12):H*0.268;
   g.strokeStyle='rgba(196,168,116,.5)'; g.lineWidth=Math.max(1,H*0.006);
-  g.beginPath(); g.moveTo(W*0.085,H*0.268); g.lineTo(W*0.915,H*0.268); g.stroke();
+  g.beginPath(); g.moveTo(W*0.085,dy); g.lineTo(W*0.915,dy); g.stroke();
   // 견종(품종) — 있으면 소개글 위에 함께 표시
   const br=String(breed||'').trim();
-  let y0=H*0.335, maxL=5;
+  let y0=dy+H*0.062, maxL=5;
   if(br){
     const btxt='견종 · '+br;
     g.font='700 '+Math.round(H*0.082)+'px'+FONT;
     g.fillStyle='rgba(126,92,52,.95)';
-    wrapText(g,btxt,W*0.085,H*0.305,W*0.80,H*0.105,1);
-    y0=H*0.435; maxL=4;
+    wrapText(g,btxt,W*0.085,dy+H*0.036,W*0.80,H*0.105,1);
+    y0=dy+H*0.166; maxL=4;
   }
   g.font='600 '+Math.round(H*(br?0.090:0.094))+'px'+FONT;
   g.fillStyle='rgba(112,84,52,.96)';
@@ -1902,7 +1943,10 @@ function itemCandle(){
   const glow=new THREE.Mesh(new THREE.PlaneGeometry(0.20,0.20),
     new THREE.MeshBasicMaterial({map:SHELF_GLOW,transparent:true,opacity:0.22,
       blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
-  glow.position.set(0,0.114,0.012); glow.userData.noBounds=true; g.add(glow);
+  glow.position.set(0,0.114,0.012);
+  /* 20cm 글로우 판은 "보이는 면"이 아니라 빛 번짐 — 탭 대상에서 빼야
+     바로 뒤(뒷줄) 소품 탭을 이 판이 가로채지 않는다 */
+  glow.userData.noBounds=true; glow.userData.noBox=true; g.add(glow);
   return {root:g,flame,glow};
 }
 function itemFlower(){
@@ -2415,18 +2459,15 @@ function rebuildTier(i){
     return;
   }
 
-  /* ===== 뒷벽 3등분 — 왼쪽 메모지 · 가운데 사진(생일—기일·이름·나이) · 오른쪽 벽걸이 일기장 ===== */
+  /* ===== 뒷벽 3등분 — 왼쪽 메모지(제목=아이 이름) · 가운데 사진(생일—기일) · 오른쪽 벽걸이 일기장 ===== */
   /* --- 가운데: 생일 — 기일 --- */
   const dateM=textPlane(0.44,0.036,(c,W,H)=>drawDate(c,W,H,pet));
   dateM.position.set(0,0.484,WALL_Z+0.008); dateM.userData.part='profile'; g.add(dateM);
   /* --- 가운데: 큰 사진 액자 --- */
   const frame=makePhotoFrame(pet.photo);
   frame.position.set(0,0.281,WALL_Z+0.024); frame.userData.part='photo'; g.add(frame);
-  /* --- 가운데: 이름 · 나이 --- */
-  const nameM=textPlane(0.40,0.042,(c,W,H)=>drawName(c,W,H,pet));
-  nameM.position.set(0,0.079,WALL_Z+0.008); nameM.userData.part='profile'; g.add(nameM);
-  /* --- 왼쪽: 「우리 아이 소개」 메모지(견종 + 소개글) --- */
-  const memo=textPlane(0.368,0.382,(c,W,H)=>drawMemo(c,W,H,pet.intro,pet.breed));
+  /* --- 왼쪽: 메모지(제목=아이 이름 + 견종 + 소개글) --- */
+  const memo=textPlane(0.368,0.382,(c,W,H)=>drawMemo(c,W,H,pet.name,pet.intro,pet.breed));
   memo.position.set(-0.402,0.262,WALL_Z+0.010); memo.userData.part='profile'; g.add(memo);
   /* --- 오른쪽: 벽걸이 일기장(옛 하트 자리) --- */
   const wdiary=makeWallDiary();
@@ -2440,10 +2481,11 @@ function rebuildTier(i){
   wdpad.position.set(0.378,0.274,WALL_Z+0.036);
   wdpad.userData.part='diary'; wdpad.userData.noBounds=true; wdpad.userData.hitOnly=true;
   g.add(wdpad);
-  /* --- 가운데 사진 히트패드(액자·생일—기일·이름) — 탭하면 바로 사진 고르기/바꾸기 --- */
-  const ppad=new THREE.Mesh(new THREE.BoxGeometry(0.372,0.452,0.06),
+  /* --- 가운데 사진 히트패드(액자·생일—기일) — 탭하면 바로 사진 고르기/바꾸기
+         (액자 아래 이름칸을 없앴으니 히트패드도 액자+날짜 높이까지만) --- */
+  const ppad=new THREE.Mesh(new THREE.BoxGeometry(0.372,0.406,0.06),
     new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,toneMapped:false}));
-  ppad.position.set(0,0.290,WALL_Z+0.042);
+  ppad.position.set(0,0.301,WALL_Z+0.042);
   ppad.userData.part='photo'; ppad.userData.noBounds=true; ppad.userData.hitOnly=true;
   g.add(ppad);
   /* --- 왼쪽 메모지 히트패드 --- */
