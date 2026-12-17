@@ -4330,7 +4330,7 @@ function markUiOpen(){ uiOpenStamp=performance.now(); }
 document.addEventListener('click',ev=>{
   if(!ev.isTrusted) return;            // 스크립트가 부르는 click(파일 선택 등)은 그대로 통과
   if(!uiOpenStamp) return;
-  const fresh=(performance.now()-uiOpenStamp)<500;
+  const fresh=(performance.now()-uiOpenStamp)<320;
   uiOpenStamp=0;
   if(!fresh) return;
   ev.stopPropagation(); ev.preventDefault();
