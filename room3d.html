@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#efe2c9">
 <meta name="description" content="구름별 정원 — 내 아이의 방을 3D로 걸어보는 체험 페이지">
 <title>내 아이의 방 · 구름별 정원 3D</title>
@@ -109,7 +109,7 @@
   #bFollow.on .zin{display:none}
   #bFollow.on .zout{display:block}
   .heart svg{display:block;filter:drop-shadow(0 2px 3px rgba(120,70,60,.25))}
-  #hint{position:absolute;left:50%;transform:translate(-50%,0);top:calc(58px + env(safe-area-inset-top));
+  #hint{position:absolute;left:50%;transform:translate(-50%,0);top:calc(100px + env(safe-area-inset-top));
     background:rgba(255,252,246,.92);border:1px solid #e6d5b4;border-radius:999px;
     padding:7px 14px;font-size:11.5px;font-weight:600;color:#7a5f42;white-space:nowrap;
     box-shadow:0 6px 18px -8px rgba(74,52,30,.5);transition:opacity .5s ease;pointer-events:none;
@@ -363,6 +363,45 @@
   /* 소개/사진 탭 강조 펄스 */
   @keyframes memPulse{0%{box-shadow:0 0 0 0 rgba(201,166,112,.9)}100%{box-shadow:0 0 0 14px rgba(201,166,112,0)}}
   .pulse{animation:memPulse .7s ease-out}
+
+  /* ── 2단계 · 미니 상태창 (배고픔 · 목마름 · 행복도) ── */
+  #flowerTabs{display:none !important}   /* 추모하기 = 헌화 전용(소품은 8칸 자리 탭으로) */
+  #stat{position:absolute;left:50%;transform:translate(-50%,0);top:calc(54px + env(safe-area-inset-top));
+    display:flex;gap:8px;align-items:stretch;padding:6px 9px 7px;border-radius:15px;z-index:6;
+    background:var(--glass);border:1px solid var(--line);pointer-events:none;
+    box-shadow:0 5px 16px -10px rgba(74,52,30,.55);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:opacity .4s ease}
+  body.night #stat{background:rgba(34,42,70,.9);border-color:rgba(160,175,215,.32)}
+  body.zoomed #stat{opacity:0}
+  #stat .st{display:flex;flex-direction:column;gap:4px;flex:0 0 auto;width:72px}
+  #stat .hd{display:flex;align-items:center;gap:3px;font-size:9.5px;font-weight:800;line-height:1;
+    color:var(--ink2);letter-spacing:0;white-space:nowrap}
+  #stat .hd em{font-style:normal;white-space:nowrap;letter-spacing:-.03em}
+  body.night #stat .hd{color:#a9b4d4}
+  #stat .hd svg{width:11px;height:11px;flex:0 0 11px;fill:none;stroke:currentColor;stroke-width:1.9;
+    stroke-linecap:round;stroke-linejoin:round}
+  #stat .hd b{margin-left:auto;font-size:9.5px;font-weight:800;line-height:1;color:var(--ink);
+    font-variant-numeric:tabular-nums;opacity:.75}
+  body.night #stat .hd b{color:#e8e2d6}
+  #stat .tr{height:5px;border-radius:3px;background:rgba(160,130,95,.20);overflow:hidden}
+  body.night #stat .tr{background:rgba(150,170,210,.22)}
+  #stat .tr i{display:block;height:100%;width:60%;border-radius:3px;
+    transition:width .5s cubic-bezier(.3,.8,.4,1),background .3s}
+  #stHunger .tr i{background:linear-gradient(90deg,#e9b979,#d7933f)}
+  #stThirst .tr i{background:linear-gradient(90deg,#a6d2e4,#6ba6c6)}
+  #stHappy .tr i{background:linear-gradient(90deg,#f2b8ae,#e07f8e)}
+  #stat .st.low .hd{color:#b8634c}
+  #stat .st.low .tr i{background:linear-gradient(90deg,#e69a7c,#c65a42)}
+  @keyframes lowPulse{0%,100%{opacity:.8}50%{opacity:.28}}
+  #stat .st.low .hd b{animation:lowPulse 1.7s ease-in-out infinite}
+  /* ── 배변패드 청소 버튼 ── */
+  #cleanBtn{position:absolute;transform:translate(-50%,-100%);display:none;z-index:9;
+    border:1px solid var(--accent);background:var(--glassOn);color:var(--ink);
+    font:800 12px/1 inherit;border-radius:999px;padding:8px 13px;white-space:nowrap;
+    box-shadow:0 6px 18px -8px rgba(74,52,30,.6);animation:cbIn .22s ease-out}
+  #cleanBtn.on{display:block}
+  body.night #cleanBtn{background:rgba(96,84,64,.95);color:#f3e9d4;border-color:#c9a670}
+  @keyframes cbIn{0%{opacity:0;transform:translate(-50%,-90%) scale(.9)}100%{opacity:1;transform:translate(-50%,-100%) scale(1)}}
   @media (max-height:620px){
     #top h1{font-size:13.5px} #top p{display:none}
     #dock button{min-height:42px;font-size:12px}
@@ -386,6 +425,22 @@
 
   <div id="say"></div>
   <div id="chip"></div>
+
+  <div id="stat" role="status" aria-label="아이 상태">
+    <div class="st" id="stHunger">
+      <span class="hd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 11.6h17.2c0 3.8-3.9 6.6-8.6 6.6s-8.6-2.8-8.6-6.6z"/><path d="M7.6 8.4c.5-1.4 1.7-2.3 3.1-2.3M14 8.4c.4-1 1.2-1.8 2.4-2"/></svg><em>배고픔</em><b>78</b></span>
+      <span class="tr"><i></i></span>
+    </div>
+    <div class="st" id="stThirst">
+      <span class="hd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6c3.1 3.4 4.9 6.1 4.9 8.4a4.9 4.9 0 0 1-9.8 0c0-2.3 1.8-5 4.9-8.4z"/></svg><em>목마름</em><b>74</b></span>
+      <span class="tr"><i></i></span>
+    </div>
+    <div class="st" id="stHappy">
+      <span class="hd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6s-7.2-4.4-8.8-8.6C2.1 8.3 4 5.2 7 5.2c1.8 0 3.2 1 4.1 2.4.9-1.4 2.3-2.4 4.1-2.4 3 0 4.9 3.1 3.8 6.8-1.6 4.2-8.8 8.6-8.8 8.6z"/></svg><em>행복도</em><b>66</b></span>
+      <span class="tr"><i></i></span>
+    </div>
+  </div>
+  <button id="cleanBtn" type="button">치우기</button>
 
   <nav id="dock">
     <div class="row four">
@@ -545,8 +600,7 @@
         <span class="sub" id="flowerSub"></span>
         <button id="flowerClose">닫기</button>
       </div>
-      <div class="ftabs" id="flowerTabs">
-        <button type="button" id="ftabHwa" class="on">
+      <div class="ftabs" id="flowerTabs">        <button type="button" id="ftabHwa" class="on">
           <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.4" r="2.4"/><circle cx="8.2" cy="10.9" r="2.1"/><circle cx="15.8" cy="10.9" r="2.1"/><circle cx="9.8" cy="14.6" r="2.1"/><circle cx="14.2" cy="14.6" r="2.1"/><path d="M12 15.8V21M12 18.2c1.6 0 2.8 1 2.8 2.2"/></svg></span>
           <span>헌화 남기기</span>
         </button>
@@ -557,7 +611,7 @@
       </div>
       <div class="fPane on" id="fPaneHwa">
         <div class="dWrite" id="flowerWrite">
-          <p class="slotHelp">마음을 담은 글을 남기면 오른쪽 헌화칸에 하얀 국화꽃이 한 송이 놓여요. (한 아이에게 헌화는 한 번)</p>
+          <p class="slotHelp">마음을 담은 글을 남기면 오른쪽 헌화칸에 하얀 국화꽃이 한 송이 놓여요. (한 아이에게 헌화는 한 번)<br>바닥의 8칸 자리를 누르면 그 자리에 소품을 놓거나 바꿀 수 있어요.</p>
           <div class="dRow">
             <input id="flowerName" maxlength="10" placeholder="닉네임">
             <button id="flowerSave">헌화 남기기</button>
@@ -1312,11 +1366,7 @@ const doorGlows=[];
   dayGroup.push(mkV(false));
   nightGroup.push(mkV(true));
 
-  const glow=new THREE.Mesh(archPlaneGeo(DOOR.w*1.02, DOOR.h*1.02, 1.0),
-    new THREE.MeshBasicMaterial({map:radialTex('rgba(255,231,186,.34)','rgba(255,231,186,0)',.5),
-      transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false}));
-  glow.position.set(DOOR.x,-0.02,Z0+0.06); glow.userData.glow=1; room.add(glow);
-  doorGlows.push(glow);
+  /* 문쪽 빛 레이어 제거(2026-12-17) — 허전하면 마을 그림 자체가 밝기를 맡는다. */
 }
 
 /* --- 사선 빛줄기 — 실제 창(아치)·문(열린 틈) 개구부 모양에 맞춘 빛기둥 + 바닥 투영 --- */
@@ -1384,39 +1434,7 @@ const beamFillTex=(()=>{
   /* 바닥 빛무늬는 러그(73mm) 위로 얹는다 — 러그에 가려 빛 모양이 반만 보이면 개구부와 안 맞음 */
   lightPatch(winShape,new THREE.Vector3(X0+0.015,0.079,WIN.z),beamFillTex,0.36);
 
-  /* --- 문: 실제로 열려 있는 틈(문짝 끝 ~ 문틀) 폭만큼 --- */
-  const openA=0.86, pw=DOOR.w-0.07;
-  const hingeX=DOOR.x-DOOR.w/2+0.015;
-  const edgeX=hingeX+pw*Math.cos(openA);         // 문짝 열린 끝
-  const jambX=DOOR.x+DOOR.w/2;                   // 문틀 오른쪽 경계
-  const r=DOOR.w/2, arcY=DOOR.h-r;
-  const topAt=x=>{const dx=Math.min(r-0.002,Math.abs(x-DOOR.x));return arcY+Math.sqrt(Math.max(0,r*r-dx*dx));};
-  const outline=[[edgeX,0],[jambX,0]];
-  for(let i=1;i<=8;i++){ const x=jambX+(edgeX-jambX)*i/8; outline.push([x,topAt(x)]); }
-  // 빛 방향으로 바닥에 내린 자리 → 디오라마 바닥 밖으로 나간 부분은 잘라낸다
-  let poly=outline.map(([x,y])=>[x+AX_STEP.x*y, Z0+0.012+AX_STEP.z*y]);
-  const xMax=X1+0.16;
-  const out=[];
-  for(let i=0;i<poly.length;i++){
-    const a=poly[i], b=poly[(i+1)%poly.length];
-    const ain=a[0]<=xMax, bin=b[0]<=xMax;
-    if(ain) out.push(a);
-    if(ain!==bin){ const t=(xMax-a[0])/(b[0]-a[0]); out.push([xMax, a[1]+(b[1]-a[1])*t]); }
-  }
-  if(out.length>2){
-    const s=new THREE.Shape();
-    s.moveTo(out[0][0],out[0][1]);
-    for(let i=1;i<out.length;i++) s.lineTo(out[i][0],out[i][1]);
-    s.closePath();
-    const g=new THREE.ShapeGeometry(s,1);
-    planarUV(g,0.02);
-    const mtx=new THREE.Matrix4().makeBasis(new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,1),AX_WY);
-    mtx.setPosition(new THREE.Vector3(0,0.011,0));
-    g.applyMatrix4(mtx);
-    const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:beamSoftTex,transparent:true,opacity:0.30,
-      blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
-    m.renderOrder=5; m.userData.baseOp=0.30; room.add(m); beams.push(m);
-  }
+  /* 2026-12-17 사용자 지시 — 문 열린 틈의 바닥 빛 레이어(빛무늬)는 없앴다. 창문 빛줄기만 남긴다. */
 
   /* 창빛이 마루에 번지는 부드러운 바운스(작게, 밤에는 달빛으로 물든다) */
   const pool=new THREE.Mesh(new THREE.PlaneGeometry(2.0,1.6),
@@ -1487,9 +1505,10 @@ function prop(id,label,build,x,z,rot,scale=1){
   if(scale!==1) g.scale.setScalar(scale);
   g.updateMatrixWorld(true);
   const raw=solidBox(g).min.y;
-  g.position.y-=raw;
+  if(g.userData.hang) g.position.y=(g.userData.hangY||1.72);   // 공중에 거는 가구
+  else g.position.y-=raw;
   const b=solidBox(g);
-  addContact(g,b.max.x-b.min.x,b.max.z-b.min.z);
+  if(!g.userData.hang) addContact(g,b.max.x-b.min.x,b.max.z-b.min.z);
   Object.assign(g.userData,{id,label,rot:rot||0,
     fw:b.max.x-b.min.x, fd:b.max.z-b.min.z,
     wallSnap:null, rawMinY:raw, baseY:g.position.y, home:{x,z,rot:rot||0}});
@@ -1506,7 +1525,7 @@ function prop(id,label,build,x,z,rot,scale=1){
      바닥 = 왼쪽~중앙 8칸 추모 소품 슬롯 + 오른쪽 헌화칸(하얀 국화꽃 쌓임) */
 const SHELF_KEY='gureum_room3d_shelf_v1';
 const DIARY_KEY='gureum_room3d_diary_v1';
-const SHELF_W=1.30, SHELF_D=0.44, SHELF_BASE=0.09, TIER_H=0.52;
+const SHELF_W=1.30, SHELF_D=0.44, SHELF_BASE=0.09, TIER_H=0.585;
 const SHELF_TOP=SHELF_BASE+TIER_H*3;                 // 1.65 — 3층 천장(상판 아래)
 const TIER_IW=SHELF_W-0.11;                          // 칸 안쪽 폭 1.19
 const TIER_IH=TIER_H-0.014;                          // 칸 안쪽 높이
@@ -1529,7 +1548,8 @@ const SLOT_POS=SLOT_X_BACK.map(x=>[x,SLOT_ROW_Z[0]]).concat(SLOT_X_FRONT.map(x=>
 /* 오른쪽 바닥 헌화칸(린넨 매트) 중심·크기 — 앞쪽 턱에 가리지 않는 바닥 안쪽에 둔다 */
 const HWA_AREA={x:0.315,z:-0.022,w:0.50,d:0.35};
 const HWA_KEY='gureum_room3d_flowers_v1';
-const HWA_MAX=18;                                   // 3D에 쌓이는 국화꽃 최대 송이
+const HWA_MAX=18;                                   // 3D에 쌓이는 국화꽃 최대 송이(3층 7·6·5)
+const HWA_SC=0.80;                                  // 송이 크기(일기장을 가리지 않게 축소)
 const ITEMS=[
   {id:'candle',label:'촛불'},
   {id:'flower',label:'국화꽃다발'},
@@ -1810,16 +1830,29 @@ function petAge(p){
   if(m<0||(m===0&&d.getDate()<b.getDate())) a--;
   return a>=0?a:null;
 }
+function petAgeText(p){
+  if(!p.birth||!p.passed) return '';
+  const b=new Date(p.birth+'T00:00:00'), d=new Date(p.passed+'T00:00:00');
+  if(isNaN(b)||isNaN(d)||d<b) return '';
+  const y=petAge(p);
+  if(y===null) return '';
+  if(y>=1) return y+'살';
+  let m=(d.getFullYear()-b.getFullYear())*12+(d.getMonth()-b.getMonth());
+  if(d.getDate()<b.getDate()) m--;
+  return m<1?'1개월 미만':m+'개월';
+}
 function drawDate(g,W,H,p){
   const l=fmtDot(p.birth)||'생일', r=fmtDot(p.passed)||'기일';
+  const age=petAgeText(p);
+  const txt=l+'  —  '+r+(age?'  ('+age+')':'');
   g.textAlign='center'; g.textBaseline='middle';
-  let fs=Math.round(H*0.58);
-  g.font='700 '+fs+'px'+FONT;
-  while(fs>10 && g.measureText(l+'  —  '+r).width>W*0.96){
-    fs-=2; g.font='700 '+fs+'px'+FONT;
+  let fs=Math.round(H*0.72);
+  g.font='800 '+fs+'px'+FONT;
+  while(fs>12 && g.measureText(txt).width>W*0.97){
+    fs-=2; g.font='800 '+fs+'px'+FONT;
   }
-  g.fillStyle='rgba(116,90,60,.96)';
-  g.fillText(l+'  —  '+r,W*0.5,H*0.53);
+  g.fillStyle='rgba(108,82,52,.98)';
+  g.fillText(txt,W*0.5,H*0.54);
 }
 function drawName(g,W,H,p){
   /* (2026-12-17) 액자 아래 이름칸은 없앴다 — 이름은 왼쪽 메모지 제목(drawMemo)이 보여 준다.
@@ -1880,8 +1913,7 @@ function drawMemo(g,W,H,name,intro,breed){
   }
   g.font='600 '+Math.round(H*(br?0.090:0.094))+'px'+FONT;
   g.fillStyle='rgba(112,84,52,.96)';
-  wrapText(g,intro||'우리 아이를 한 줄로 소개해 주세요',W*0.085,y0,W*0.75,H*0.122,maxL);
-  drawPencil(g,W*0.855,H*0.86,H*0.17);
+  wrapText(g,intro||'우리 아이를 한 줄로 소개해 주세요',W*0.085,y0,W*0.82,H*0.122,maxL);
   g.restore();
 }
 function drawAdopt(g,W,H){
@@ -2025,7 +2057,7 @@ function itemLetter(){
   const face=new THREE.Mesh(new THREE.PlaneGeometry(0.120,0.082),
     new THREE.MeshStandardMaterial({map:ENV_TEX,roughness:0.88,metalness:0}));
   face.rotation.x=-Math.PI/2; face.position.y=0.0042; env.add(face);
-  env.rotation.x=-0.62; env.rotation.y=0.10;
+  env.rotation.x=0.62; env.rotation.y=0.10;   // 앞면(V플랩·하트 씰)이 정면을 향하게
   env.position.set(0,0.046,-0.026);
   g.add(env);
   const stand=RB(0.100,0.008,0.030,0.003,matBrass,3);
@@ -2228,13 +2260,13 @@ function chrysFlowerParts(scale=1){
   const g=new THREE.Group();
   // 초록 줄기 — 끝(-z)이 안쪽(뒷벽 방향)
   const stem=new THREE.Mesh(G.stem,M.stem);
-  stem.scale.y=0.170; stem.rotation.x=Math.PI/2;
-  stem.position.set(0,0.008,-0.084); stem.castShadow=true; stem.receiveShadow=true; g.add(stem);
+  stem.scale.y=0.235; stem.rotation.x=Math.PI/2;    // 줄기를 1.4배 길게 (앞으로 당긴 꽃 뒤로 시원하게)
+  stem.position.set(0,0.008,-0.118); stem.castShadow=true; stem.receiveShadow=true; g.add(stem);
   // 초록 꽃받침(꽃잎 아래로 살짝 보이게)
   const calyx=new THREE.Mesh(G.calyx,M.calyx);
   calyx.position.set(0,0.004,0.006); calyx.castShadow=true; calyx.receiveShadow=true; g.add(calyx);
   // 잎 3장
-  const leaves=[[0.034,-0.060, 0.72,0.95],[-0.038,-0.100,-0.66,0.88],[0.026,-0.140, 0.46,0.70]];
+  const leaves=[[0.034,-0.070, 0.72,0.95],[-0.040,-0.130,-0.66,0.88],[0.028,-0.180, 0.46,0.70]];
   for(const [lx,lz,lry,lsc] of leaves){
     const lf=new THREE.Mesh(G.leaf,lry>0?M.leaf:M.leaf2);
     lf.scale.set(0.018*lsc,0.0044*lsc,0.030*lsc);
@@ -2287,9 +2319,9 @@ const FL_POS=(()=>{
   const sc=[0.97,1.01,0.99,1.03,0.96,1.00,0.98, 1.00,0.97,1.02,0.98,1.01,0.96, 0.99,1.01,0.97,1.00,0.98];
   /* 줄: 왼쪽부터 차례로. 위층은 한 칸의 절반(0.0285)씩 엇갈려 아래 두 송이 사이에 얹힌다. */
   const rows=[
-    {n:7, x0:-0.180, dx:0.057, y:0.000, z:-0.018},   // 1줄 (바닥)
-    {n:6, x0:-0.1515,dx:0.057, y:0.060, z:-0.014},   // 2줄
-    {n:5, x0:-0.123, dx:0.057, y:0.114, z:-0.002}    // 3줄 (살짝 앞으로 기대어 줄기가 벽뒤로 안 짜들게)
+    {n:7, x0:-0.135, dx:0.045, y:0.000, z:0.050},    // 1줄 (매트 앞쪽)
+    {n:6, x0:-0.1125,dx:0.045, y:0.040, z:0.040},    // 2줄
+    {n:5, x0:-0.090, dx:0.045, y:0.072, z:0.030}     // 3줄 — 일기장 아래까지만
   ];
   let k=0;
   for(const r of rows){
@@ -2405,12 +2437,12 @@ function buildHwaArea(g,count){
     const matsA=[], matsB=[];
     for(let k=0;k<n;k++){
       const fx=cx+FL_POS[k].x, fy=0.0185+FL_POS[k].y, fz=cz+FL_POS[k].z;
-      const f=chrysFlowerParts(FL_POS[k].sc);
+      const f=chrysFlowerParts(FL_POS[k].sc*HWA_SC);
       f.position.set(fx,fy+0.008,fz);
       f.rotation.y=FL_POS[k].ry; f.rotation.x=-0.20;   // 꽃송이를 살짝 들어 정면에서 잘 보이게
       f.userData.part='hwa'; f.userData.noBounds=true;
       fg.add(f);
-      const tmp=[]; chrysPetalMatrices(fx,fy,fz,FL_POS[k].ry,FL_POS[k].sc,tmp);
+      const tmp=[]; chrysPetalMatrices(fx,fy,fz,FL_POS[k].ry,FL_POS[k].sc*HWA_SC,tmp);
       for(let i=0;i<tmp.length;i++) (i%2?matsB:matsA).push(tmp[i]);
     }
     const G=chrysGeo();
@@ -2447,6 +2479,7 @@ function rebuildTier(i){
   g.position.set(0,tierFloorY(i),0);
   tier.userData.content=g; tier.add(g);
   const pet=shelfState.tiers[i];
+  const SY=(TIER_H-0.52)/2;      // 단이 높아진 만큼 뒷벽 구성은 가운데로
   shelfCandles[i]={list:[]};
   const light=shelfLights[i];
   if(light) light.intensity=0;
@@ -2454,10 +2487,10 @@ function rebuildTier(i){
   /* 빈 자리 — 눌러서 모시기 */
   if(!pet.filled){
     const pl=textPlane(0.56,0.34,(c,W,H)=>drawAdopt(c,W,H));
-    pl.position.set(0,0.27,WALL_Z+0.012); pl.userData.part='adopt'; g.add(pl);
+    pl.position.set(0,0.27+SY,WALL_Z+0.012); pl.userData.part='adopt'; g.add(pl);
     const pad=new THREE.Mesh(new THREE.BoxGeometry(0.58,0.36,0.05),
       new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,toneMapped:false}));
-    pad.position.set(0,0.27,WALL_Z+0.012);
+    pad.position.set(0,0.27+SY,WALL_Z+0.012);
     pad.userData.part='adopt'; pad.userData.noBounds=true; pad.userData.hitOnly=true;
     g.add(pad);
     const glowP=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.62),
@@ -2471,37 +2504,38 @@ function rebuildTier(i){
 
   /* ===== 뒷벽 3등분 — 왼쪽 메모지(제목=아이 이름) · 가운데 사진(생일—기일) · 오른쪽 벽걸이 일기장 ===== */
   /* --- 가운데: 생일 — 기일 --- */
-  const dateM=textPlane(0.44,0.036,(c,W,H)=>drawDate(c,W,H,pet));
-  dateM.position.set(0,0.484,WALL_Z+0.008); dateM.userData.part='profile'; g.add(dateM);
+  const dateM=textPlane(0.54,0.052,(c,W,H)=>drawDate(c,W,H,pet));
+  dateM.position.set(0,0.500+SY,WALL_Z+0.008); dateM.userData.part='profile'; g.add(dateM);
   /* --- 가운데: 큰 사진 액자 --- */
   const frame=makePhotoFrame(pet.photo);
-  frame.position.set(0,0.281,WALL_Z+0.024); frame.userData.part='photo'; g.add(frame);
+  frame.position.set(0,0.281+SY,WALL_Z+0.024); frame.userData.part='photo'; g.add(frame);
   /* --- 왼쪽: 메모지(제목=아이 이름 + 견종 + 소개글) --- */
   const memo=textPlane(0.368,0.382,(c,W,H)=>drawMemo(c,W,H,pet.name,pet.intro,pet.breed));
-  memo.position.set(-0.402,0.262,WALL_Z+0.010); memo.userData.part='profile'; g.add(memo);
+  memo.position.set(-0.402,0.262+SY,WALL_Z+0.010); memo.userData.part='profile'; g.add(memo);
   /* --- 오른쪽: 벽걸이 일기장(옛 하트 자리) --- */
   const wdiary=makeWallDiary();
-  wdiary.position.set(0.378,0.262,WALL_Z+0.024);
+  wdiary.position.set(0.375,0.402,WALL_Z+0.020);      // 72%로 줄이고 위쪽 여유 공간에 건다
+  wdiary.scale.setScalar(0.72);
   wdiary.rotation.z=-0.018;
   wdiary.userData.part='diary';
   wdiary.traverse(n=>{ if(n.isMesh) n.userData.noBounds=true; });
   g.add(wdiary);
-  const wdpad=new THREE.Mesh(new THREE.BoxGeometry(0.37,0.46,0.05),
+  const wdpad=new THREE.Mesh(new THREE.BoxGeometry(0.37*0.74,0.46*0.74,0.05),
     new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,toneMapped:false}));
-  wdpad.position.set(0.378,0.274,WALL_Z+0.036);
+  wdpad.position.set(0.375,0.404,WALL_Z+0.034);
   wdpad.userData.part='diary'; wdpad.userData.noBounds=true; wdpad.userData.hitOnly=true;
   g.add(wdpad);
   /* --- 가운데 사진 히트패드(액자·생일—기일) — 탭하면 바로 사진 고르기/바꾸기
          (액자 아래 이름칸을 없앴으니 히트패드도 액자+날짜 높이까지만) --- */
   const ppad=new THREE.Mesh(new THREE.BoxGeometry(0.372,0.406,0.06),
     new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,toneMapped:false}));
-  ppad.position.set(0,0.301,WALL_Z+0.042);
+  ppad.position.set(0,0.301+SY,WALL_Z+0.042);
   ppad.userData.part='photo'; ppad.userData.noBounds=true; ppad.userData.hitOnly=true;
   g.add(ppad);
   /* --- 왼쪽 메모지 히트패드 --- */
   const mpad=new THREE.Mesh(new THREE.BoxGeometry(0.388,0.400,0.06),
     new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,toneMapped:false}));
-  mpad.position.set(-0.402,0.262,WALL_Z+0.034);
+  mpad.position.set(-0.402,0.262+SY,WALL_Z+0.034);
   mpad.userData.part='profile'; mpad.userData.noBounds=true; mpad.userData.hitOnly=true;
   g.add(mpad);
 
@@ -2782,7 +2816,7 @@ prop('bowls','원목 2구 밥그릇', ()=>{
   };
   mk(-0.16,false); mk(0.16,true);
   return g;
-}, 0.86, 1.20, 6, 1.14);
+}, 0.86, 1.20, 0, 1.14);
 
 /* ⑥ 공 · 개껌 — 바구니 없이 마루에 바로 놓인 장난감 (붕 뜸 0mm) */
 prop('ball','공', ()=>{
@@ -2812,12 +2846,13 @@ prop('bone','개껌', ()=>{
 
 /* (스툴·화분은 2026-12-16 사용자 확정으로 제거 — 방 공간 확보) */
 
-/* 벽등 */
+/* 달빛 조명 — 편집 가능한 가구(벽·천장에 붙는 조명) */
 const wallLamp={};
-{
+prop('lamp','달빛 조명', ()=>{
   const g=new THREE.Group();
-  g.add(RB(0.11,0.14,0.032,0.014,matBrass,4));
-  const arm=CAP(0.020,0.085,matBrass,4,12); arm.rotation.z=Math.PI/2; arm.position.set(0.065,0.015,0.012); g.add(arm);
+  const brass=matBrass.clone();
+  g.add(RB(0.11,0.14,0.032,0.014,brass,4));
+  const arm=CAP(0.020,0.085,brass,4,12); arm.rotation.z=Math.PI/2; arm.position.set(0.065,0.015,0.012); g.add(arm);
   const shade=LATHE([[0.055,0],[0.116,0.020],[0.138,0.078],[0.101,0.078],[0.075,0.022],[0.050,0.010],[0,0.010]],
     new THREE.MeshStandardMaterial({color:'#f6e5c2', roughness:0.62,
       emissive:new THREE.Color('#ffb062'), emissiveIntensity:0.2}));
@@ -2827,13 +2862,21 @@ const wallLamp={};
   const glow=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.62),
     new THREE.MeshBasicMaterial({map:radialTex('rgba(255,198,120,.65)','rgba(255,198,120,0)',.4),
       transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false}));
-  glow.position.set(0.135,0.0,0.10); glow.userData.glow=1; g.add(glow);
-  const light=new THREE.PointLight('#ffb877',0,3.0,2);
+  glow.position.set(0.135,0.0,0.10); glow.userData.glow=1; glow.userData.noBox=true; g.add(glow);
+  const light=new THREE.PointLight('#ffb877',0,5.2,2);
   light.position.set(0.135,-0.06,0.12); g.add(light);
-  g.position.set(-0.09,1.72,Z0+0.03);
-  room.add(g);
-  Object.assign(wallLamp,{g,shade,bulb,glow,light});
-}
+  const ceilKit=new THREE.Group();
+  const cord=CYL(0.005,0.005,0.42,brass,6); cord.position.y=0.27; ceilKit.add(cord);
+  const plate=RB(0.10,0.018,0.10,0.008,brass,4); plate.position.y=0.48; ceilKit.add(plate);
+  ceilKit.visible=false; ceilKit.userData.noBox=true;
+  g.add(ceilKit); g.userData.ceilKit=ceilKit;
+  g.userData.hang=true; g.userData.hangY=1.72;          // 바닥에 내려놓지 않고 벽·천장에 건다
+  g.userData.zone='back';
+  Object.assign(wallLamp,{shade,bulb,glow,light});
+  return g;
+}, -0.09, Z0+0.03, 0, 1);
+const lampRoot=PROPS[PROPS.length-1];
+wallLamp.g=lampRoot;
 
 /* 밤 웜 라이트 풀 (바닥) */
 const warmPools=[];
@@ -2854,8 +2897,8 @@ const warmPools=[];
    6. 조명 — 낮/밤 (v1 계승 + 밤 촛불 도달거리 보정)
    ===================================================================== */
 const hemi=new THREE.HemisphereLight('#ffe8cd','#a98763',0.95); scene.add(hemi);
-const amb=new THREE.AmbientLight('#ffeed6',0.30); scene.add(amb);
-const sun=new THREE.DirectionalLight('#ffe7b8',2.55);
+const amb=new THREE.AmbientLight('#ffeed6',0.46); scene.add(amb);
+const sun=new THREE.DirectionalLight('#ffe7b8',2.95);
 sun.position.set(-7.6,8.4,-2.0);
 sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
@@ -2872,19 +2915,21 @@ moon.shadow.bias=-0.0008; moon.shadow.normalBias=0.025;
 moon.target.position.set(0.6,0,0.6);
 scene.add(moon); scene.add(moon.target);
 
-const bounce=new THREE.DirectionalLight('#ffe4c6',0.95); bounce.position.set(4.5,3.2,7); scene.add(bounce);
-const innerFill=new THREE.PointLight('#ffd7a8',2.0,10,2); innerFill.position.set(0.8,2.1,1.6); scene.add(innerFill);
+const bounce=new THREE.DirectionalLight('#ffe4c6',1.15); bounce.position.set(4.5,3.2,7); scene.add(bounce);
+const innerFill=new THREE.PointLight('#ffd7a8',2.9,10,2); innerFill.position.set(0.8,2.1,1.6); scene.add(innerFill);
 
-const DAY={hemiSky:'#ffe8cd',hemiGround:'#a98763',hemiI:0.95,sunC:'#ffe7b8',sunI:2.55,
-  moonI:0,bounceI:0.95,innerC:'#ffd7a8',innerI:2.0,beamC:'#ffe6b4',beamScale:1.0,
-  lampI:0.5,candleI:0.35,bg:'#efe2c9',exposure:1.0};
-const NIGHT={hemiSky:'#5a6fa6',hemiGround:'#2a2233',hemiI:0.62,sunC:'#9db4e0',sunI:0.0,
-  moonI:1.5,bounceI:0.22,innerC:'#9fb6e0',innerI:0.45,beamC:'#a8c0ea',beamScale:0.45,
-  lampI:2.8,candleI:2.2,bg:'#22314f',exposure:1.0};
+const DAY={hemiSky:'#ffeed7',hemiGround:'#b3906a',hemiI:1.14,sunC:'#ffe9bb',sunI:2.95,
+  moonI:0,bounceI:1.15,innerC:'#ffdcb0',innerI:2.9,beamC:'#ffe6b4',beamScale:1.0,
+  lampI:1.30,candleI:0.55,bg:'#f3e7cf',exposure:1.05};
+const NIGHT={hemiSky:'#5a6fa6',hemiGround:'#2a2233',hemiI:0.66,sunC:'#9db4e0',sunI:0.0,
+  moonI:1.5,bounceI:0.24,innerC:'#9fb6e0',innerI:0.5,beamC:'#a8c0ea',beamScale:0.45,
+  lampI:4.4,candleI:3.2,bg:'#22314f',exposure:1.0};
 let nightMix=0, nightTarget=0;
 
 /* 추모함 촛불 — 단별 포인트 라이트(켜짐 상태에서만 세기를 준다) */
 const SHELF_CANDLE={day:0.18, night:1.55};
+/* 칸 안쪽 기본 채움광 — 위에서 들어오는 햇빛이 상판에 가려 3단 안쪽이 검게 죽지 않게 */
+const TIER_FILL={day:3.2, night:1.2};
 
 /* 씬 전체를 종이 위 디오라마처럼 받쳐주는 부드러운 그림자 */
 {
@@ -2898,7 +2943,7 @@ const SHELF_CANDLE={day:0.18, night:1.55};
    7. 포메 — 8프레임 걷기 · 러그 접지 · 3D 조명 반응
    ===================================================================== */
 const DOG_H=0.62, DOG_W=DOG_H*142/125;     // 152×136 → 크롭 142×125 비율
-const SPEED_UP=1.47;                        // 2026-12-16 사용자 요청 — 이동 속도 1.47배
+const SPEED_UP=1.79;                        // 2026-12-16 1.47배 → 2026-12-17 사용자 요청으로 +22%
 const FRAME_DT=0.104/SPEED_UP;              // 한 자세 70.7ms (8프레임 = 0.566초 한 사이클)
 const DOG_SPEED=0.30*SPEED_UP;              // 사이클당 0.25m 유지 — 발 미끄러짐 0
 const dogRoot=new THREE.Group();
@@ -2928,10 +2973,11 @@ async function loadDog(){
     const t=new THREE.Texture(img); t.needsUpdate=true;
     t.colorSpace=THREE.SRGBColorSpace;
     t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-    TEXS.push(t);
+    TEXS.push(t); SPR['pome_walk_f'+i]=t;
   }
   const g=new THREE.PlaneGeometry(DOG_W,DOG_H);
   g.translate(0,DOG_H/2,0);                       // 밑동 = y0 (발바닥 선)
+  g.userData.gkey='walk|'+WALK_DIMS[0]+'|1';      // setDogPose 재구축 방지
   dogMat=new THREE.MeshStandardMaterial({
     map:TEXS[0], transparent:true, alphaTest:0.42, side:THREE.DoubleSide,
     roughness:0.93, metalness:0.0,
@@ -2955,17 +3001,13 @@ async function loadDog(){
   dog.ready=true;
   setDogPos(dog.x,dog.z);
   syncDogFrame(0);
+  loadMotionTex();          // 나머지 모션 스프라이트는 뒤에서 차례로
   report();
 }
 
+/* 걷기 8프레임 → 공통 포즈 함수(2단계: 추가 모션도 같은 메시로 그린다) */
 function syncDogFrame(i){
-  if(!dogMat) return;
-  const t=TEXS[i%8];
-  if(dogMat.map!==t){
-    dogMat.map=t; dogMat.emissiveMap=t;
-    if(dogDepth) dogDepth.map=t;
-    dogMat.needsUpdate=true;
-  }
+  setDogPose('walk',i);
 }
 
 /* ---- 러그/마루 접지 높이 ---- */
@@ -3042,7 +3084,7 @@ function supportY(p,g){
 function syncPropHeights(list){
   const arr=list||PROPS, g=rugGeo(true); let moved=0;
   for(const p of arr){
-    if(!p) continue;
+    if(!p||p.userData.hang) continue;
     const y=(p.userData.baseY||0)+supportY(p,g);
     if(Math.abs(p.position.y-y)>1e-7){ p.position.y=y; moved++; }
   }
@@ -3062,7 +3104,7 @@ function rebuildNav(){
     if(x<X0+DOG_R||x>X1-DOG_R||z<Z0+DOG_R||z>Z1-DOG_R) navBlocked[j*GN+i]=1;
   }
   for(const p of PROPS){
-    if(p.userData.id==='rug') continue;
+    if(p.userData.id==='rug'||p.userData.hang) continue;   // 공중 가구는 길찾기 장애물 아님
     const b=solidBox(p);
     if(b.max.y<=0.20 && !NAV_BLOCK_LOW.has(p.userData.id)) continue;   // 밥그릇·개껌처럼 낮은 소품은 스쳐 지나간다
     const x0=b.min.x-DOG_R, x1=b.max.x+DOG_R, z0=b.min.z-DOG_R, z1=b.max.z+DOG_R;
@@ -3157,10 +3199,13 @@ function walkTo(x,z,opts){
   z=Math.max(Z0+DOG_R,Math.min(Z1-DOG_R,z));
   const path=findPath(dog.x,dog.z,x,z);
   if(!path||!path.length) return false;
+  if(dog.act) endDogAct(false);          // 걷기를 시작하면 하던 모션은 접는다
   dog.path=path;
   dog.call=!!(opts&&opts.call);
   dog.idle=0;
-  if(opts&&opts.user&&zoomMode==='room'&&!zoomPinned) setZoom('dog');
+  /* 2026-12-17 사용자 제보 — 바닥 탭만으로 따라가기로 넘어가던 자동 전환 삭제.
+     따라가기는 「따라가기」 버튼을 직접 눌렀을 때만. */
+  if(opts&&opts.user) showPin(x,z); else hidePin();
   return true;
 }
 
@@ -3174,7 +3219,7 @@ function updateDog(dt,now){
     let d=Math.hypot(dx,dz);
     if(d<0.055){ dog.path.shift(); }
     if(d>1e-6){
-      const step=Math.min(d,DOG_SPEED*dt);
+      const step=Math.min(d,DOG_SPEED*(dog.fetch?1.4:1)*dt);
       dog.x+=dx/d*step; dog.z+=dz/d*step;
       moving=true;
       // 화면 기준 좌우로 방향 전환
@@ -3185,21 +3230,29 @@ function updateDog(dt,now){
       }
     }
     if(!dog.path.length){
+      onDogArrive();
       if(dog.call){ dog.call=false; dogReact(); }
       dog.idle=0; dog.wanderAt=2.2+Math.random()*4.0;
     }
   }
   dog.moving=moving;
 
-  // 걷기 8프레임 / 정지 시 f1 + 대기 호흡
+  // 걷기 8프레임 / 정지 시 추가 모션·대기 호흡
   if(moving){
+    const g=dog.carrying?'carry':'walk';
+    const grp=MOTS[g];
+    const fr=(grp?(1/grp.fps):FRAME_DT)/(dog.fetch?1.4:1);   // 공 물어올 땐 발도 더 빠르게
+    const n=grp?grp.names.length:8;
     dog.fAcc+=dt;
-    while(dog.fAcc>=FRAME_DT){ dog.fAcc-=FRAME_DT; dog.frame=(dog.frame+1)%8; }
-    syncDogFrame(dog.frame);
+    while(dog.fAcc>=fr){ dog.fAcc-=fr; dog.frame=(dog.frame+1)%n; }
+    setDogPose(g,dog.frame);
     dogPivot.scale.y=1;
+  }else if(dog.act){
+    updateDogAct(dt);
   }else{
     dog.fAcc=0;
     if(dog.frame!==0){ dog.frame=0; syncDogFrame(0); }
+    if(dogPoseKey!=='pome_walk_f1') syncDogFrame(0);
     dogPivot.scale.y=1+Math.sin(now*0.0018)*0.012;
   }
 
@@ -3220,7 +3273,7 @@ function updateDog(dt,now){
   dogFocus.set(dog.x,dog.y+0.34,dog.z);
 
   // 혼자 산책
-  if(!moving && wanderOn){
+  if(!moving && !dog.act && !dog.asleep && !dog.fetch && wanderOn){
     dog.idle+=dt;
     if(dog.idle>dog.wanderAt){
       dog.idle=0; dog.wanderAt=5.5+Math.random()*5.0;
@@ -3309,11 +3362,18 @@ function rayPick(ev){
   const objs=[];
   if(dogMesh && !shelfZoomOn) objs.push(dogMesh);
   if(editMode) for(const p of PROPS) objs.push(p);   // 편집 모드에서만 가구가 잡힌다
-  else if(shelfRoot){                                // 편집 OFF — 추모 선반·우편함은 탭 대상
+  else if(shelfRoot){                                // 편집 OFF — 추모 선반·우편함·장난감·패드는 탭 대상
     objs.push(shelfRoot);
     if(!shelfZoomOn && mailboxRoot) objs.push(mailboxRoot);
+    if(!shelfZoomOn) for(const id of INTERACT_IDS){
+      const q=propById(id); if(q) objs.push(q);
+    }
   }
   const hits=ray.intersectObjects(objs,true);
+  /* 선반: 프레임·유리 같은 part 없는 메쉬가 먼저 잡히더라도,
+     뒤에 있는 실제 상호작용 부위(일기장·액자·메모지·헌화칸·슬롯)를 먼저 돌려준다.
+     (유리문·프레임에 가려 일기장·슬롯 탭이 안 먹히던 문제 수정) */
+  let shelfBlank=null;
   for(const h of hits){
     if(h.object===dogMesh) return {kind:'dog'};
     if(h.object.userData.noBox) continue;      // 접촉 그림자·발바닥 자수 등 헬퍼 제외
@@ -3323,12 +3383,18 @@ function rayPick(ev){
     if(q.userData.id==='shelf'){
       if(editMode) return {kind:'prop',prop:q};
       const p=partOf(h.object);
-      return {kind:'shelf',tier:Math.max(0,Math.min(2,p.tier)),part:p.part,slot:p.slot,obj:h.object};
+      const hit={kind:'shelf',tier:Math.max(0,Math.min(2,p.tier)),part:p.part,slot:p.slot,
+                 obj:h.object,point:h.point};
+      if(p.part) return hit;                    // 진짜 탭 부위 → 즉시
+      if(!shelfBlank) shelfBlank=hit;           // 프레임·유리 → 뒤에 부위가 있는지 더 본다
+      continue;
     }
     if(q.userData.id==='mailbox' && !editMode) return {kind:'guest',prop:q};
+    if(!editMode && (q.userData.id==='ball'||q.userData.id==='bone'||q.userData.id==='bowls'||q.userData.id==='pad'))
+      return {kind:q.userData.id,prop:q,point:h.point};
     return {kind:'prop',prop:q};
   }
-  return null;
+  return shelfBlank;
 }
 /* 손가락 보정 링 — 공·개껌처럼 작은 소품을 탭 지점 주변에서도 잡는다 (편집 모드 한정) */
 const PICK_RING=[];
@@ -3338,7 +3404,9 @@ for(const rad of [11,20,30]) for(let k=0;k<8;k++){
 }
 function hitTest(ev){
   const hit=rayPick(ev);
-  if(hit) return hit;
+  // 줌인에서 부위 없는(프레임·유리) 히트면 손가락 보정 링으로 실제 부위를 더 찾는다
+  const blank=(hit && hit.kind==='shelf' && !hit.part && shelfZoomOn);
+  if(hit && !blank) return hit;
   if(!editMode && !shelfZoomOn) return null;
   for(const [ox,oy] of PICK_RING){
     const h=rayPick({clientX:ev.clientX+ox, clientY:ev.clientY+oy});
@@ -3346,29 +3414,80 @@ function hitTest(ev){
     if(h && h.kind==='dog' && !shelfZoomOn) return h;
     if(h && h.kind==='shelf' && h.part) return h;   // 줌인 — 작은 슬롯·액자도 손가락 보정
   }
-  return null;
+  return hit||null;
 }
+/* 4면 자석 스냅 — 왼쪽(X0)·뒤(Z0)·오른쪽(X1)·앞(Z1)
+   X축·Z축을 따로 보고 0.35m 안으로 들어오면 그리드와 상관없이 0.000m로 딱 달라붙는다.
+   모서리 근처면 X·Z가 동시에 붙는다. 바깥으로 끌면 snapX/snapZ가 풀린다. */
+const SNAP_R=0.35;
+let snapPulse=0;                    // 자석 스냅 순간의 링 반응(0~1)
 function wallGapOf(p,side){
   const b=solidBox(p);
   if(side==='left') return b.min.x-X0;
+  if(side==='right') return X1-b.max.x;
   if(side==='back') return b.min.z-Z0;
+  if(side==='front') return Z1-b.max.z;
   return null;
 }
 function snapToWalls(p){
-  const c=[['left',wallGapOf(p,'left')],['back',wallGapOf(p,'back')]].sort((a,b)=>a[1]-b[1]);
-  const [side,gap]=c[0];
-  if(gap>0.30) return null;
   const b=solidBox(p);
-  if(side==='left') p.position.x+=X0-b.min.x;
-  if(side==='back') p.position.z+=Z0-b.min.z;
-  p.userData.wallSnap=side; return side;
+  let sx=0, sz=0;
+  const sides=[];
+  const gL=b.min.x-X0, gR=X1-b.max.x;
+  if(gL<=SNAP_R && (gR>SNAP_R || gL<=gR)){ sx+=X0-b.min.x; sides.push('left'); }
+  else if(gR<=SNAP_R){ sx+=X1-b.max.x; sides.push('right'); }
+  const gB=b.min.z-Z0, gF=Z1-b.max.z;
+  if(gB<=SNAP_R && (gF>SNAP_R || gB<=gF)){ sz+=Z0-b.min.z; sides.push('back'); }
+  else if(gF<=SNAP_R){ sz+=Z1-b.max.z; sides.push('front'); }
+  p.userData.snapX=sides.includes('left')?1:(sides.includes('right')?2:0);
+  p.userData.snapZ=sides.includes('back')?1:(sides.includes('front')?2:0);
+  if(!sides.length){ p.userData.wallSnap=null; return null; }
+  p.position.x+=sx; p.position.z+=sz;
+  p.userData.wallSnap=sides.join('+');
+  snapPulse=1;                       // 자석에 턱 붙는 순간의 짧은 링 반응
+  return p.userData.wallSnap;
 }
+/* 방 경계 — 스냅된 변은 0mm 밀착 유지, 나머지는 경계에 정확히 맞춤 */
 function clampRoom(p){
-  const b=solidBox(p), lim=0.002;
-  if(p.userData.wallSnap!=='left' && b.min.x<X0+lim) p.position.x+=(X0+lim)-b.min.x;
-  if(b.max.x>X1-0.02) p.position.x-=(b.max.x-(X1-0.02));
-  if(p.userData.wallSnap!=='back' && b.min.z<Z0+lim) p.position.z+=(Z0+lim)-b.min.z;
-  if(b.max.z>Z1-0.10) p.position.z-=(b.max.z-(Z1-0.10));
+  const b=solidBox(p);
+  if(!p.userData.snapX){
+    if(b.min.x<X0) p.position.x+=X0-b.min.x;
+    if(b.max.x>X1) p.position.x-=b.max.x-X1;
+  }
+  if(!p.userData.snapZ){
+    if(b.min.z<Z0) p.position.z+=Z0-b.min.z;
+    if(b.max.z>Z1) p.position.z-=b.max.z-Z1;
+  }
+}
+/* ── 공중에 거는 가구(달빛 조명) — 왼쪽/뒤쪽 벽이면 벽면에, 방 안쪽이면 천장에 ── */
+const CEIL_Y=2.26;   /* 벽 끝(2.34) 바로 아래 — 컷어웨이 방에서 '천장 높이'로 보이는 위치 */
+/* 천장에 단 조명은 가구에 가려 사라지지 않게 깊이 테스트를 끄고 위에 그린다 */
+function lampOverlay(p,on){
+  p.traverse(n=>{
+    if(!n.isMesh||!n.material) return;
+    const ms=Array.isArray(n.material)?n.material:[n.material];
+    for(const m of ms){
+      if(m.depthTest===!on) continue;
+      m.depthTest=!on;
+      m.needsUpdate=true;
+    }
+    n.renderOrder=on?13:(n.renderOrder||0);
+  });
+}
+function placeHang(p,ev){
+  const fh=floorHit(ev); if(!fh) return p.userData.zone||null;
+  const x=Math.max(X0+0.12,Math.min(X1-0.12,fh.x));
+  const z=Math.max(Z0+0.12,Math.min(Z1-0.12,fh.z));
+  let zone='ceil';
+  if(x-X0<=SNAP_R) zone='left';
+  else if(z-Z0<=SNAP_R) zone='back';
+  if(zone==='left'){ p.position.set(X0+0.035,1.72,z); p.rotation.y=Math.PI/2; }
+  else if(zone==='back'){ p.position.set(x,1.72,Z0+0.035); p.rotation.y=0; }
+  else { p.position.set(x,CEIL_Y,z); p.rotation.y=0; }
+  lampOverlay(p,zone==='ceil');          // 천장 조명은 방 위에 떠 있는 것으로 그린다
+  if(p.userData.ceilKit) p.userData.ceilKit.visible=(zone==='ceil');
+  if(p.userData.zone!==zone){ p.userData.zone=zone; snapPulse=1; }
+  return zone;
 }
 function rotate90(p){
   const b=solidBox(p), cx=(b.min.x+b.max.x)/2, cz=(b.min.z+b.max.z)/2;
@@ -3417,11 +3536,11 @@ function fpHit(a,b,m=COL_M){
 }
 /* p가 다른 가구와 겹치는지 — 겹치는 상대를 돌려준다 (러그는 깔개라 제외) */
 function collides(p){
-  if(p.userData.id==='rug') return null;
+  if(p.userData.id==='rug'||p.userData.hang) return null;
   const a=fpOf(p);
   for(const q of PROPS){
     if(q===p) continue;
-    if(q.userData.id==='rug') continue;
+    if(q.userData.id==='rug'||q.userData.hang) continue;
     if(fpHit(a,fpOf(q))) return q;
   }
   return null;
@@ -3431,6 +3550,7 @@ function overlapsNow(){
   for(let i=0;i<PROPS.length;i++) for(let j=i+1;j<PROPS.length;j++){
     const a=PROPS[i], b=PROPS[j];
     if(a.userData.id==='rug'||b.userData.id==='rug') continue;
+    if(a.userData.hang||b.userData.hang) continue;
     if(fpHit(fpOf(a),fpOf(b),0)) out.push([a.userData.id,b.userData.id]);
   }
   return out;
@@ -3443,6 +3563,29 @@ cv.addEventListener('pointerdown',ev=>{
   if(hit && hit.kind==='dog'){
     pd={kind:'dog',x0:ev.clientX,y0:ev.clientY,moved:false};
     try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
+    return;
+  }
+  /* 편집 OFF — 공·개껌은 꾹 눌러 집는다(0.2초) · 그릇·패드는 톡 누르기 */
+  if(!editMode && hit && (hit.kind==='ball'||hit.kind==='bone')){
+    const self={kind:'toy',prop:hit.prop,id:hit.kind,x0:ev.clientX,y0:ev.clientY,
+                moved:false,grabbed:false,trail:[],timer:0};
+    pd=self;
+    self.timer=setTimeout(()=>{
+      if(pd===self && !self.moved){ self.grabbed=true; beginToyDrag(self); }
+    },200);
+    try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
+    return;
+  }
+  if(!editMode && hit && hit.kind==='bowls'){
+    pd={kind:'bowls',prop:hit.prop,point:hit.point,x0:ev.clientX,y0:ev.clientY,moved:false};
+    try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
+    hideHint();
+    return;
+  }
+  if(!editMode && hit && hit.kind==='pad'){
+    pd={kind:'pad',prop:hit.prop,x0:ev.clientX,y0:ev.clientY,moved:false};
+    try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
+    hideHint();
     return;
   }
   if(editMode && hit && hit.kind==='prop'){              // 편집 ON에서만 가구 선택·끌기
@@ -3483,7 +3626,20 @@ cv.addEventListener('pointerdown',ev=>{
 cv.addEventListener('pointermove',ev=>{
   if(!pd) return;
   if(!pd.moved && Math.hypot(ev.clientX-pd.x0, ev.clientY-pd.y0)>7) pd.moved=true;
+  if(pd.kind==='toy'){
+    if(!pd.grabbed && pd.moved){          // 꾹 누르지 않아도 끌면 바로 집힌다
+      pd.grabbed=true;
+      clearTimeout(pd.timer);
+      beginToyDrag(pd);
+    }
+    if(pd.grabbed) moveToyDrag(pd,ev);
+    return;
+  }
   if(pd.kind!=='prop' || !pd.moved) return;
+  if(pd.prop.userData.hang){                 // 조명 — 벽/천장 부착
+    placeHang(pd.prop,ev); updateSelRing(); report();
+    return;
+  }
   const fh=floorHit(ev,pd.planeY||0); if(!fh) return;
   const p=pd.prop;
   const tx=Math.round((fh.x+pd.off.x)/0.1)*0.1, tz=Math.round((fh.z+pd.off.y)/0.1)*0.1;
@@ -3505,10 +3661,18 @@ function endPointer(ev){
   if(!pd) return;
   const d=pd;
   pd=null;
+  if(d.timer) clearTimeout(d.timer);
+  if(d.kind==='toy'){
+    if(d.grabbed) finishToyDrag(d);
+    else if(!d.moved) toyTap(d.id);
+    return;
+  }
   if(!d.moved){
-    if(d.kind==='dog') dogReact();
+    if(d.kind==='dog') petDog();
     else if(d.kind==='shelf') onShelfTap(d);
     else if(d.kind==='guest') openGuest();
+    else if(d.kind==='bowls') bowlTap(d);
+    else if(d.kind==='pad') padTap();
     else if(d.kind==='floor' && d.point){
       if(editMode){                            // 편집 중 바닥 탭 = 선택 해제(아이는 그대로)
         if(selId){ selId=null; window.__SEL__=null; updateSelRing(); showChip('선택을 풀었어'); }
@@ -3517,7 +3681,10 @@ function endPointer(ev){
   }else if(d.kind==='prop'){
     syncPropHeights();
     rebuildNav(); report();
-    if(d.blocked) showChip('그 자리엔 다른 가구가 있어서 못 놓았어');
+    if(d.prop && d.prop.userData.hang){
+      const z=d.prop.userData.zone;
+      showChip(z==='left'?'왼쪽 벽에 달았어':z==='back'?'뒤쪽 벽에 달았어':'천장에 달았어');
+    }else if(d.blocked) showChip('그 자리엔 다른 가구가 있어서 못 놓았어');
   }
 }
 cv.addEventListener('pointerup',endPointer);
@@ -3612,6 +3779,7 @@ bReset.onclick=()=>{
   rebuildNav(); report(); showChip('처음 자리로 되돌렸어');
 };
 bCall.onclick=()=>{
+  if(dog.asleep) wakeUp();
   walkTo(dog.x+0.02, 0.98, {call:true,user:true});
   hideHint();
   showChip('아이를 불렀어');
@@ -3636,10 +3804,10 @@ function updateSelRing(){
   if(!p){ selRing.material.opacity=0; return; }
   const b=solidBox(p);
   const r=Math.max(b.max.x-b.min.x,b.max.z-b.min.z)*0.60+0.12;
-  selRing.scale.setScalar(r);
+  selRing.scale.setScalar(r*(1+0.055*snapPulse));
   selRing.position.set((b.min.x+b.max.x)/2,
     (p.position.y-(p.userData.baseY||0))+0.011,(b.min.z+b.max.z)/2);
-  selRing.material.opacity=0.55;
+  selRing.material.opacity=0.55+0.42*snapPulse;
 }
 
 const _dogBottom=new THREE.Vector3();
@@ -3853,7 +4021,8 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 function tick(now){
-  const dt=Math.min(0.06,(now-t0)/1000); t0=now;
+  if(!t0) t0=now;
+  const dt=Math.max(0,Math.min(0.06,(now-t0)/1000)); t0=now;
   window.__simT=(window.__simT||0)+dt;
   nightMix+=(nightTarget-nightMix)*Math.min(1,1-Math.pow(0.0009,dt));
   const n=nightMix;
@@ -3883,8 +4052,8 @@ function tick(now){
   for(const d of nightGroup) d.material.opacity=n;
 
   wallLamp.light.intensity=lerp(DAY.lampI,NIGHT.lampI,n)*(0.97+flick*0.05);
-  wallLamp.shade.material.emissiveIntensity=lerp(0.12,0.55,n);
-  wallLamp.glow.material.opacity=lerp(0.10,0.34,n);
+  wallLamp.shade.material.emissiveIntensity=lerp(0.26,0.78,n);
+  wallLamp.glow.material.opacity=lerp(0.22,0.48,n);
 
   // 3단 유리 선반 — 양쪽 유리문 여닫힘
   for(let i=0;i<shelfDoors.length;i++){
@@ -3909,9 +4078,9 @@ function tick(now){
         }
         if(it.glow) it.glow.material.opacity=lerp(0.12,0.58,n)*(0.85+flick*0.22);
       }
-      if(light) light.intensity=lerp(SHELF_CANDLE.day,SHELF_CANDLE.night,n)
-        *(0.85+flick*0.22)*Math.min(2,cnt)*0.75;
-    }else if(light) light.intensity=0;
+      if(light) light.intensity=lerp(TIER_FILL.day,TIER_FILL.night,n)
+        +lerp(SHELF_CANDLE.day,SHELF_CANDLE.night,n)*(0.85+flick*0.22)*Math.min(2,cnt)*0.75;
+    }else if(light) light.intensity=lerp(TIER_FILL.day,TIER_FILL.night,n);
   }
 
   // 강아지: 3D 조명 + 밤 틴트
@@ -3930,6 +4099,7 @@ function tick(now){
 
   updateCamera(dt);
   updateDog(dt,now);
+  stage2Tick(dt,now);
 
   if(chipT>0){ chipT-=dt; if(chipT<=0) chipEl.classList.remove('on'); }
   if(dog.bubbleT>0){
@@ -4530,7 +4700,9 @@ function openFlower(t,tab){
   flowerOpen=true; flowerDelAt=0;
   const k=firstEmptySlot(flowerTier); flowerSlot=(k>=0)?k:0;
   renderFlower();
-  setFlowerTab((tab==='slot')?'slot':'hwa');
+  /* 2026-12-17 사용자 지시 — 추모하기(헌화칸)는 헌화 남기기 전용.
+     소품 놓기는 바닥 8칸 자리를 직접 눌러 그 자리만 고르게 한다(값이 섞이지 않게). */
+  setFlowerTab('hwa');
   flowerEl.classList.add('on'); flowerEl.setAttribute('aria-hidden','false');
   hideHint(); chipEl.classList.remove('on'); chipT=0;
 }
@@ -4767,6 +4939,731 @@ window.__dbg=()=>({nightMix,nightTarget,zoomMode,frames:window.__frames||0,errs:
   css:[cv.clientWidth,cv.clientHeight],
   frustum:{l:cam.left,r:cam.right,t:cam.top,b:cam.bottom},
   view:(viewCam===pcam?'persp':'ortho'), mix:+shelfMix.toFixed(3), fov:+pcam.fov.toFixed(2)});
+
+/* =====================================================================
+   11. 2단계 — 미니 상태창 · 모션 확장 · 공·개껌·밥그릇·배변패드 · 밤 자동 취침
+   ===================================================================== */
+
+/* ---------- 11-1. 추가 모션 스프라이트 (pome_motions 시트 → webp) ---------- */
+const WALK_DIMS=[284,250,0];
+const WALK_NAMES=['pome_walk_f1','pome_walk_f2','pome_walk_f3','pome_walk_f4',
+                  'pome_walk_f5','pome_walk_f6','pome_walk_f7','pome_walk_f8'];
+/* [2배 캔버스 폭, 높이, 캔버스 아래 여백(px)] — 발바닥 선을 y0에 맞춘다 */
+const MOT_TABLE={
+  eat1:[304,244,7],eat2:[304,244,7],eat3:[304,244,7],
+  water1:[290,235,7],water2:[290,235,7],water3:[290,235,7],
+  pet1:[424,287,6],pet2:[424,287,6],
+  belly1:[345,220,7],belly2:[345,220,7],belly3:[345,220,7],belly4:[345,220,7],
+  sleep1:[546,317,7],sleep2:[546,317,7],sleep3:[546,317,7],sleep4:[546,317,7],
+  lie1:[333,195,7],lie2:[333,195,7],lie3:[333,195,7],lie4:[333,195,6],
+  idle1:[301,248,7],idle2:[301,248,7],idle3:[301,248,7],
+  idle4:[301,248,7],idle5:[301,248,7],idle6:[301,248,7],
+  bone1:[297,207,6],bone2:[297,207,6],bone3:[297,207,7],
+  ball1:[327,209,6],ball2:[327,209,7],ball3:[327,209,7],
+  carry1:[215,198,6],carry2:[215,198,7],carry3:[215,198,6]
+};
+const MOTS={
+  eat:{names:['eat1','eat2','eat3'],fps:2.4},
+  drink:{names:['water1','water2','water3'],fps:2.4},
+  pet:{names:['pet1','pet2'],fps:1.4},
+  belly:{names:['belly1','belly2','belly3','belly4'],fps:2.2},
+  sleep:{names:['sleep1','sleep2','sleep3','sleep4'],fps:0.85,scale:0.92},
+  lie:{names:['lie1','lie2','lie3','lie4'],fps:3.0},
+  idleq:{names:['idle1','idle2','idle3','idle4','idle5','idle6'],fps:2.2},
+  chew:{names:['bone1','bone2','bone3'],fps:2.2},
+  play:{names:['ball1','ball2','ball3'],fps:2.2},
+  carry:{names:['carry1','carry2','carry3'],fps:2.6}
+};
+const SPR={};                       // 키 → THREE.Texture
+const INTERACT_IDS=['ball','bone','bowls','pad'];
+let dogPoseKey='';
+Object.assign(dog,{act:null,fetch:null,carrying:false,asleep:false,pendingBowl:null,pendingSleep:null});
+
+function loadTex(url){
+  return new Promise((res,rej)=>{
+    const im=new Image(); im.decoding='async';
+    im.onload=()=>{
+      const t=new THREE.Texture(im); t.needsUpdate=true;
+      t.colorSpace=THREE.SRGBColorSpace;
+      t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+      res(t);
+    };
+    im.onerror=()=>rej(new Error(url)); im.src=url;
+  });
+}
+function motionReady(g){
+  const m=MOTS[g]; if(!m) return false;
+  for(const n of m.names) if(!SPR[n]) return false;
+  return true;
+}
+function loadMotionTex(){
+  const jobs=[];
+  for(const g in MOTS) for(const n of MOTS[g].names){
+    if(SPR[n]) continue;
+    jobs.push(loadTex('assets/room3d/mot_'+n+'.webp').then(t=>{ SPR[n]=t; }).catch(()=>{}));
+  }
+  return Promise.all(jobs).then(()=>{ window.__MOT_READY__=true; });
+}
+/* 포즈 지정 — 걷기·추가 모션이 같은 메시·머티리얼을 공유한다 */
+function setDogPose(g,n){
+  if(!dogMat||!dogMesh) return false;
+  const grp=(g==='walk')?null:MOTS[g];
+  const names=(g==='walk')?WALK_NAMES:(grp?grp.names:null);
+  if(!names) return false;
+  const key=names[((n|0)%names.length+names.length)%names.length];
+  const tex=SPR[key]; if(!tex) return false;
+  const dims=(g==='walk')?WALK_DIMS:MOT_TABLE[names[0]];
+  const sc=(grp&&grp.scale)?grp.scale:1;
+  const k=DOG_H/250*sc;
+  const gk=g+'|'+dims[0]+'|'+sc.toFixed(2);
+  if(!dogMesh.geometry.userData||dogMesh.geometry.userData.gkey!==gk){
+    const w=dims[0]*k, h=dims[1]*k, gnd=(dims[2]||0)*k;
+    const geo=new THREE.PlaneGeometry(w,h);
+    geo.translate(0,h/2-gnd,0);         // 캔버스 아래 여백만큼 내려 발바닥 = y0
+    geo.userData.gkey=gk;
+    if(dogMesh.geometry) dogMesh.geometry.dispose();
+    dogMesh.geometry=geo;
+    if(dogShadow){
+      const rs=Math.max(0.85,Math.min(1.95,w/DOG_W));
+      dogShadow.scale.set(rs,rs*0.9,1);
+    }
+  }
+  if(dogMat.map!==tex){
+    dogMat.map=tex; dogMat.emissiveMap=tex;
+    if(dogDepth){ dogDepth.map=tex; dogDepth.needsUpdate=true; }
+    dogMat.needsUpdate=true;
+  }
+  dogPoseKey=key;
+  return true;
+}
+
+/* ---------- 11-1b. 이동 목적지 핀 ---------- */
+const pinRoot=new THREE.Group();
+const pinRing=new THREE.Mesh(new THREE.RingGeometry(0.84,1.0,36),
+  new THREE.MeshBasicMaterial({color:'#e5a463',transparent:true,opacity:0.5,
+    side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));
+pinRing.rotation.x=-Math.PI/2; pinRing.scale.setScalar(0.17);
+pinRing.position.y=0.010; pinRing.renderOrder=6; pinRoot.add(pinRing);
+const pinBall=new THREE.Mesh(new THREE.SphereGeometry(0.046,16,12),
+  new THREE.MeshStandardMaterial({color:'#eda06c',roughness:0.55,metalness:0,
+    emissive:new THREE.Color('#b85f36'),emissiveIntensity:0.35}));
+pinBall.position.y=0.165; pinRoot.add(pinBall);
+const pinTip=new THREE.Mesh(new THREE.ConeGeometry(0.040,0.108,16),pinBall.material);
+pinTip.rotation.x=Math.PI; pinTip.position.y=0.095; pinRoot.add(pinTip);
+pinRoot.visible=false; room.add(pinRoot);
+let pinY=0;
+function showPin(x,z){
+  pinY=groundAt(x,z);
+  pinRoot.position.set(x,pinY,z);
+  pinRoot.visible=true;
+}
+function hidePin(){ if(pinRoot.visible) pinRoot.visible=false; }
+
+/* ---------- 11-2. 모션 상태머신 (한 번짜리 · 반복 · 리스트) ---------- */
+/* act = {g, list(재생할 프레임 번호 배열), fps, t, dur, loop, onEnd, fi, fAcc, n} */
+function startDogAct(g,o){
+  o=o||{};
+  hidePin();
+  if(!motionReady(g)) return false;
+  const m=MOTS[g];
+  dog.act={g, list:o.list||null, fps:o.fps||m.fps, t:0,
+    dur:(o.dur===undefined)?Infinity:o.dur,
+    loop:o.loop!==false, onEnd:o.onEnd||null, fi:0, fAcc:0, n:m.names.length};
+  dog.busy=true;
+  endFetchIfIdle();
+  setDogPose(g, dog.act.list?dog.act.list[0]:0);
+  return true;
+}
+function endDogAct(run){
+  const a=dog.act;
+  dog.act=null; dog.busy=false; dog.fAcc=0;
+  if(a && a.onEnd && run!==false) a.onEnd();
+}
+function stopDogAct(){ endDogAct(false); }
+function updateDogAct(dt){
+  const a=dog.act; if(!a) return;
+  a.t+=dt; a.fAcc+=dt;
+  const seqN=a.list?a.list.length:a.n;
+  const step=1/Math.max(0.2,a.fps);
+  while(a.fAcc>=step){
+    a.fAcc-=step;
+    if(a.fi<seqN-1) a.fi++;
+    else a.fi=a.loop?0:seqN-1;
+  }
+  setDogPose(a.g, a.list?a.list[Math.min(seqN-1,a.fi)]:a.fi);
+  dogPivot.scale.y=(a.g==='sleep')?(1+Math.sin(performance.now()*0.0016)*0.02):1;
+  if(a.t>=a.dur) endDogAct();
+}
+function endFetchIfIdle(){ if(dog.fetch && dog.fetch.phase==='go') dog.fetch=null; }
+
+/* ---------- 11-3. 상태값 — 배고픔 · 목마름 · 행복도 ---------- */
+const ST_KEY='gureum_room3d_status_v2';
+const NEED={hunger:1/52, thirst:1/38};          // 초당 감소(배고픔 ~52초에 1)
+const needs={hunger:78,thirst:74,happy:66};
+const stEl={
+  hunger:document.getElementById('stHunger'),
+  thirst:document.getElementById('stThirst'),
+  happy:document.getElementById('stHappy')
+};
+function decayStatus(sec){
+  needs.hunger=Math.max(0,needs.hunger-NEED.hunger*sec);
+  needs.thirst=Math.max(0,needs.thirst-NEED.thirst*sec);
+  const low=(needs.hunger<35||needs.thirst<35);
+  needs.happy=Math.max(0,Math.min(100,needs.happy+(low?-sec/55:sec/320)));
+}
+function addNeed(k,v){
+  needs[k]=Math.max(0,Math.min(100,needs[k]+v));
+  saveStatus(); paintStatus();
+}
+function loadStatus(){
+  try{
+    const raw=localStorage.getItem(ST_KEY);
+    if(!raw) return;
+    const o=JSON.parse(raw);
+    if(!o||typeof o.h!=='number') return;
+    needs.hunger=Math.max(0,Math.min(100,o.h));
+    needs.thirst=Math.max(0,Math.min(100,o.t));
+    needs.happy=Math.max(0,Math.min(100,o.p));
+    const gap=Math.max(0,Math.min(6*3600,(Date.now()-(o.at||Date.now()))/1000));
+    decayStatus(gap);                       // 자리를 비운 동안의 시간 반영(최대 6시간)
+  }catch(e){}
+}
+function saveStatus(){
+  try{
+    localStorage.setItem(ST_KEY,JSON.stringify({h:+needs.hunger.toFixed(2),t:+needs.thirst.toFixed(2),
+      p:+needs.happy.toFixed(2),at:Date.now()}));
+  }catch(e){}
+}
+function paintStatus(){
+  const put=(el,v)=>{
+    if(!el) return;
+    const bar=el.querySelector('.tr i'), num=el.querySelector('.hd b');
+    if(bar) bar.style.width=Math.max(2,Math.round(v))+'%';
+    if(num) num.textContent=Math.round(v);
+    el.classList.toggle('low',v<28);
+  };
+  put(stEl.hunger,needs.hunger); put(stEl.thirst,needs.thirst); put(stEl.happy,needs.happy);
+}
+
+/* ---------- 11-4. 아이 반응 모션 ---------- */
+const CENTER={x:0.20,z:0.70};
+const PET_LINES=['히히, 기분 좋아','더 쓰다듬어줘','꼬리가 멈추질 않아','거기 좋아아~','누나 손 최고야'];
+const EAT_LINES={food:['냠냠, 잘 먹었어','밥이 제일 좋아!'],water:['시원하다!','물이 최고야']};
+let idleBeatAt=5, whineAt=14, stAcc=0, saveAcc=0;
+
+function onDogArrive(){
+  hidePin();
+  if(dog.pendingBowl){ const k=dog.pendingBowl; dog.pendingBowl=null; eatNow(k); return; }
+  if(dog.fetch && dog.fetch.phase==='go'){ fetchArrive(); return; }
+  if(dog.fetch && dog.fetch.phase==='carry'){ endCarry(); return; }
+  if(dog.pendingSleep){ dog.pendingSleep=null; beginSleep(); }
+}
+function lookAround(){
+  if(!motionReady('idleq')) return;
+  startDogAct('idleq',{list:[0],dur:0.9,fps:1,onEnd:()=>{
+    startDogAct('idleq',{list:[1],dur:0.9,fps:1,onEnd:()=>{ stopDogAct(); }});
+  }});
+}
+function lieDown(sec){
+  if(!motionReady('lie')) return;
+  startDogAct('lie',{fps:3.2,dur:(sec||8),loop:false,onEnd:()=>{
+    startDogAct('lie',{list:[2,1,0],fps:3.4,dur:0.85,onEnd:()=>{ stopDogAct(); }});
+  }});
+}
+function bellyRoll(){
+  if(!motionReady('belly')){ stopDogAct(); return; }
+  say('배 좀 긁어줘~');
+  startDogAct('belly',{fps:2.2,dur:1.9,onEnd:()=>{
+    startDogAct('belly',{list:[3],dur:1.2,fps:1,onEnd:()=>{
+      hearts(2); addNeed('happy',4); stopDogAct();
+    }});
+  }});
+}
+function petDog(){
+  if(!dog.ready) return;
+  if(dog.asleep){ say('음… 자는 중이야'); hearts(1); return; }
+  if(dog.fetch) return;
+  hearts(2+Math.floor(Math.random()*3));
+  say(PET_LINES[Math.floor(Math.random()*PET_LINES.length)]);
+  addNeed('happy',8);
+  if(!motionReady('pet')){ dogReact(); return; }
+  startDogAct('pet',{fps:1.4,dur:2.6,onEnd:()=>{
+    if(Math.random()<0.5) bellyRoll(); else stopDogAct();
+  }});
+}
+
+/* ---------- 11-5. 밥 · 물 ---------- */
+/* 그릇 위치에서 아이가 서는 자리(아이 머리가 그릇 위로) */
+const BOWL_DOG_OFF={food:{x:-0.03,z:-0.10}, water:{x:0.29,z:-0.08}};   // 그릇 로컬 기준
+/* 그릇을 90/180도 돌려 놓아도 그 정면에 서도록 회전 변환 */
+function bowlSpot(kind){
+  const b=propById('bowls'); if(!b) return null;
+  const off=BOWL_DOG_OFF[kind==='water'?'water':'food'];
+  const th=b.rotation.y||0, c=Math.cos(th), s=Math.sin(th);
+  return {x:b.position.x+off.x*c+off.z*s, z:b.position.z-off.x*s+off.z*c};
+}
+function goBowl(kind){
+  if(!dog.ready||dog.asleep||dog.fetch) return;
+  const b=propById('bowls'); if(!b) return;
+  const k=(kind==='water')?'water':'food';
+  const sp=bowlSpot(k);
+  const tx=sp.x, tz=sp.z;
+  if(Math.hypot(dog.x-tx,dog.z-tz)<0.34){ eatNow(k); return; }
+  dog.pendingBowl=k;
+  if(!walkTo(tx,tz,{user:true})){ dog.pendingBowl=null; showChip('그릇까지 갈 길이 없어요'); }
+}
+function eatNow(kind){
+  const water=(kind==='water');
+  dog.pendingBowl=null;
+  const g=water?'drink':'eat';
+  const up=()=>{
+    addNeed(water?'thirst':'hunger', water?46:38);
+    hearts(3);
+    const ls=EAT_LINES[water?'water':'food'];
+    say(ls[Math.floor(Math.random()*ls.length)]);
+    stopDogAct();
+  };
+  if(!motionReady(g)){ up(); return; }
+  startDogAct(g,{fps:2.4,dur:2.7,onEnd:up});
+}
+
+/* ---------- 11-6. 공 던지기 · 물어오기 ---------- */
+const ballPhys={on:false,x:0,z:0,y:0,vx:0,vz:0,vy:0,rest:0};
+function launchBall(p,vx,vz){
+  if(!p) return;
+  const sp=Math.hypot(vx,vz);
+  ballPhys.on=true; ballPhys.rest=0;
+  ballPhys.x=p.position.x; ballPhys.z=p.position.z;
+  ballPhys.y=p.position.y+0.10;
+  ballPhys.vx=vx; ballPhys.vz=vz;
+  ballPhys.vy=0.55+sp*0.42;
+  ballPhys.rest=0; ballPhys.life=0;
+  p.userData.dragging=false;
+}
+function updateBallPhys(dt){
+  const p=propById('ball');
+  if(!p||!ballPhys.on||p.userData.dragging) return;
+  ballPhys.vy-=7.2*dt;
+  ballPhys.x+=ballPhys.vx*dt;
+  ballPhys.z+=ballPhys.vz*dt;
+  ballPhys.y+=ballPhys.vy*dt;
+  const R=0.078;
+  const fl=supportY(p);
+  if(ballPhys.y<fl){
+    ballPhys.y=fl;
+    if(Math.abs(ballPhys.vy)>0.42){ ballPhys.vy=-ballPhys.vy*0.40; ballPhys.vx*=0.72; ballPhys.vz*=0.72; }
+    else{
+      ballPhys.vy=0;
+      const dmp=Math.pow(0.06,dt);
+      ballPhys.vx*=dmp; ballPhys.vz*=dmp;
+    }
+  }
+  if(ballPhys.x<X0+R){ ballPhys.x=X0+R; ballPhys.vx=Math.abs(ballPhys.vx)*0.5; }
+  if(ballPhys.x>X1-R){ ballPhys.x=X1-R; ballPhys.vx=-Math.abs(ballPhys.vx)*0.5; }
+  if(ballPhys.z<Z0+R){ ballPhys.z=Z0+R; ballPhys.vz=Math.abs(ballPhys.vz)*0.5; }
+  if(ballPhys.z>Z1-R){ ballPhys.z=Z1-R; ballPhys.vz=-Math.abs(ballPhys.vz)*0.5; }
+  for(const q of PROPS){                        // 가구에 튕김
+    const id=q.userData.id;
+    if(id==='rug'||id==='pad'||id==='ball') continue;
+    const b=solidBox(q);
+    if(b.max.y<ballPhys.y+0.04) continue;
+    const nx=Math.max(b.min.x,Math.min(b.max.x,ballPhys.x));
+    const nz=Math.max(b.min.z,Math.min(b.max.z,ballPhys.z));
+    const dx=ballPhys.x-nx, dz=ballPhys.z-nz, d=Math.hypot(dx,dz);
+    if(d>=R) continue;
+    if(d<1e-4){                                 // 공 중심이 가구 안 — 가장 가까운 변으로 민다
+      const pxl=ballPhys.x-b.min.x, pxr=b.max.x-ballPhys.x;
+      const pzl=ballPhys.z-b.min.z, pzr=b.max.z-ballPhys.z;
+      const m=Math.min(pxl,pxr,pzl,pzr);
+      if(m===pxl){ ballPhys.x=b.min.x-R; ballPhys.vx=-Math.abs(ballPhys.vx)*0.4; }
+      else if(m===pxr){ ballPhys.x=b.max.x+R; ballPhys.vx=Math.abs(ballPhys.vx)*0.4; }
+      else if(m===pzl){ ballPhys.z=b.min.z-R; ballPhys.vz=-Math.abs(ballPhys.vz)*0.4; }
+      else { ballPhys.z=b.max.z+R; ballPhys.vz=Math.abs(ballPhys.vz)*0.4; }
+      continue;
+    }
+    const ux=dx/d, uz=dz/d;
+    ballPhys.x=nx+ux*R; ballPhys.z=nz+uz*R;
+    const dot=ballPhys.vx*ux+ballPhys.vz*uz;
+    if(dot<0){ ballPhys.vx-=1.7*dot*ux; ballPhys.vz-=1.7*dot*uz; }
+    ballPhys.vx*=0.72; ballPhys.vz*=0.72;
+  }
+  p.position.set(ballPhys.x,ballPhys.y,ballPhys.z);
+  ballPhys.life=(ballPhys.life||0)+dt;
+  const sp=Math.hypot(ballPhys.vx,ballPhys.vz);
+  if(ballPhys.vy===0 && ballPhys.y<=fl+1e-4 && sp<0.12){
+    ballPhys.rest+=dt;
+  }else ballPhys.rest=0;
+  if(ballPhys.rest>0.35 || ballPhys.life>7){
+    ballPhys.on=false; ballPhys.rest=0; ballPhys.life=0;
+    syncPropHeights([p]);
+    startFetch();
+  }
+}
+function startFetch(){
+  if(!dog.ready||dog.fetch||dog.asleep) return;
+  const p=propById('ball');
+  if(!p||!p.visible) return;
+  dog.fetch={phase:'go'};
+  if(!walkTo(p.position.x,p.position.z)){
+    if(ballPhys.on) dog.fetch=null;
+    else { ballPhys.on=false; dog.fetch=null; }
+  }
+}
+function fetchArrive(){
+  const p=propById('ball');
+  if(!p){ dog.fetch=null; return; }
+  p.visible=false;
+  dog.carrying=true;
+  dog.fetch.phase='carry';
+  hearts(2); say('가져왔어!');
+  if(!walkTo(CENTER.x,CENTER.z)) endCarry();
+}
+function endCarry(){
+  const p=propById('ball');
+  dog.carrying=false;
+  dog.fetch=null;
+  if(!p) return;
+  const drop=()=>{
+    p.visible=true;
+    p.position.x=dog.x+0.02; p.position.z=dog.z+0.26;
+    ballPhys.on=false; ballPhys.rest=0;
+    syncPropHeights([p]);
+    addNeed('happy',12); hearts(3); say('자, 여기!');
+    stopDogAct();
+  };
+  if(!motionReady('carry')){ drop(); return; }
+  startDogAct('carry',{list:[2],dur:1.1,fps:1,onEnd:drop});
+}
+function toyTap(id){
+  if(!dog.ready||dog.asleep) return;
+  if(id==='ball'){
+    const p=propById('ball'); if(!p||dog.fetch) return;
+    say('공 갖고 놀자!');
+    addNeed('happy',4);
+    if(Math.hypot(dog.x-p.position.x,dog.z-p.position.z)>0.55){ startFetch(); return; }
+    if(motionReady('play')){
+      startDogAct('play',{fps:2.2,dur:2.2,onEnd:()=>{
+        const a=Math.random()*Math.PI*2;
+        launchBall(p,Math.cos(a)*0.9,Math.sin(a)*0.9);
+        showChip('공을 톡 쳤어요',1300);
+      }});
+    }
+    return;
+  }
+  showChip('개껌을 꾹 눌러 아이에게 가져다 주세요',2600);
+}
+
+/* ---------- 11-7. 개껌 주기 ---------- */
+function giveBone(p){
+  if(!p||dog.fetch||dog.asleep) return;
+  const near=Math.hypot(dog.x-p.position.x,dog.z-p.position.z)<0.55;
+  if(!near){ showChip('아이 가까이로 가져가 주세요',1800); return; }
+  if(Math.random()<0.68){
+    p.visible=false;
+    addNeed('happy',15);
+    if(!motionReady('chew')){ p.visible=true; hearts(3); return; }
+    startDogAct('chew',{fps:2.2,dur:3.4,onEnd:()=>{
+      p.visible=true;
+      p.position.x=dog.x-0.12; p.position.z=dog.z+0.22;
+      syncPropHeights([p]);
+      say('냠냠, 최고야!'); hearts(4); stopDogAct();
+    }});
+    say('냠냠!');
+  }else{
+    say('지금은 배불러~');
+    if(motionReady('idleq')){
+      startDogAct('idleq',{list:[2],dur:1.4,fps:1,onEnd:()=>{ stopDogAct(); }});
+    }
+  }
+}
+
+/* ---------- 11-8. 배변패드 ---------- */
+const padRef={poop:[],pee:null};
+const padState={mess:null};
+let padPoopAt=42+Math.random()*40;
+let cleanBtnOn=false, cleanBtnT=0;
+const cleanBtnEl=document.getElementById('cleanBtn');
+prop('pad','배변패드', ()=>{
+  const g=new THREE.Group();
+  const edge=RB(0.60,0.007,0.50,0.03,clay('#c9dfd1',0.93),4);
+  edge.position.y=0.0035; g.add(edge);
+  const base=RB(0.56,0.012,0.46,0.02,clay('#fdfaf3',0.96),4);
+  base.position.y=0.007; g.add(base);
+  const lm=clay('#e2ece4',0.96);
+  for(const z of [-0.115,0.115]){
+    const l=RB(0.50,0.0016,0.010,0.0008,lm,2); l.position.set(0,0.0135,z); g.add(l);
+  }
+  for(const x of [-0.14,0.14]){
+    const l=RB(0.010,0.0016,0.40,0.0008,lm,2); l.position.set(x,0.0135,0); g.add(l);
+  }
+  // 똥(높이 3.5~11mm) — solidBox·보행 높이에 영향 없게 noBox
+  const poopM=clay('#7c5533',0.92);
+  for(const [x,z,s] of [[-0.02,-0.01,1],[0.03,0.03,0.8],[-0.05,0.055,0.62]]){
+    const b=SPH(0.034*s,poopM,12,10);
+    b.scale.y=0.72; b.position.set(x,0.014+0.025*s,z);
+    b.castShadow=true; b.userData.noBox=true; b.visible=false;
+    g.add(b); padRef.poop.push(b);
+  }
+  // 오줌 자국
+  const pc=CV(128,128), pg=pc.getContext('2d');
+  const rg=pg.createRadialGradient(64,64,4,64,64,62);
+  rg.addColorStop(0,'rgba(222,194,104,.70)');
+  rg.addColorStop(.62,'rgba(222,194,104,.32)');
+  rg.addColorStop(1,'rgba(222,194,104,0)');
+  pg.fillStyle=rg; pg.beginPath(); pg.ellipse(64,64,58,44,0,0,7); pg.fill();
+  const pm=new THREE.Mesh(new THREE.PlaneGeometry(0.30,0.24),
+    new THREE.MeshBasicMaterial({map:TEX(pc,1,1),transparent:true,depthWrite:false,toneMapped:false}));
+  pm.rotation.x=-Math.PI/2; pm.position.set(0.02,0.0145,0.01);
+  pm.userData.noBox=true; pm.renderOrder=6; pm.visible=false;
+  g.add(pm); padRef.pee=pm;
+  addHitPad(g,0.64,0.22,0.54,0.07);
+  return g;
+}, -1.25, 1.40, 0, 1.0);
+
+function spawnMess(kind){
+  const pad=propById('pad');
+  if(!pad||padState.mess) return false;
+  padState.mess=kind||(Math.random()<0.62?'poop':'pee');
+  for(const m of padRef.poop) m.visible=(padState.mess==='poop');
+  if(padRef.pee) padRef.pee.visible=(padState.mess==='pee');
+  if(dog.ready&&!dog.asleep&&Math.random()<0.5) say('어? 실수했어…');
+  return true;
+}
+function showCleanBtn(){ cleanBtnOn=true; cleanBtnT=7; cleanBtnEl.classList.add('on'); }
+function hideCleanBtn(){ cleanBtnOn=false; cleanBtnEl.classList.remove('on'); }
+function positionCleanBtn(){
+  if(!cleanBtnOn) return;
+  const pad=propById('pad'); if(!pad) return;
+  _p.set(pad.position.x,0.30,pad.position.z).project(viewCam);
+  const w=cv.clientWidth, h=cv.clientHeight;
+  cleanBtnEl.style.left=((_p.x*0.5+0.5)*w).toFixed(1)+'px';
+  cleanBtnEl.style.top=((-_p.y*0.5+0.5)*h).toFixed(1)+'px';
+}
+function cleanPad(){
+  if(!padState.mess) return false;
+  padState.mess=null;
+  for(const m of padRef.poop) m.visible=false;
+  if(padRef.pee) padRef.pee.visible=false;
+  hideCleanBtn();
+  padPoopAt=75+Math.random()*70;
+  addNeed('happy',9);
+  hearts(3);
+  if(dog.ready&&!dog.asleep){
+    say('깨끗해졌다! 고마워');
+    if(motionReady('idleq')){
+      startDogAct('idleq',{list:[1],dur:1.0,fps:1,onEnd:()=>{ stopDogAct(); }});
+    }
+  }
+  return true;
+}
+function padTap(){
+  if(!padState.mess){ showChip('아직 깨끗해요',1500); return; }
+  showCleanBtn();
+  showChip('「치우기」를 눌러 주세요',1900);
+}
+cleanBtnEl.addEventListener('click',ev=>{ ev.stopPropagation(); cleanPad(); });
+
+/* ---------- 11-9. 밤 자동 취침 ---------- */
+const SLEEP_SPOT={x:0.30,z:0.62};
+let sleepWatch=-1;
+function goSleep(){
+  if(!dog.ready||dog.asleep||dog.fetch) return;
+  dog.asleep='going';
+  dog.pendingSleep=true;
+  if(!walkTo(SLEEP_SPOT.x,SLEEP_SPOT.z)){ dog.pendingSleep=null; beginSleep(); }
+}
+function beginSleep(){
+  dog.pendingSleep=null;
+  if(!motionReady('sleep')){ dog.asleep=false; return; }
+  dog.asleep=true;
+  dog.path=[];
+  startDogAct('sleep',{fps:0.85,dur:Infinity,loop:true});
+  setTimeout(()=>{ if(dog.asleep===true) say('쿨쿨…'); },700);
+}
+function wakeUp(){
+  if(!dog.asleep) return;
+  dog.asleep=false; dog.pendingSleep=null;
+  if(motionReady('idleq')) startDogAct('idleq',{list:[5],dur:1.1,fps:1,onEnd:()=>{ stopDogAct(); }});
+  else stopDogAct();
+}
+function updateNightSleep(now){
+  if(nightTarget===1 && !dog.asleep && dog.ready && !dog.fetch){
+    if(sleepWatch<0) sleepWatch=now+1400;
+    else if(now>sleepWatch){ sleepWatch=-1; goSleep(); }
+  }else if(nightTarget===0){
+    sleepWatch=-1;
+    if(dog.asleep) wakeUp();
+  }
+}
+
+/* ---------- 11-10. 아이들 비트 · 상태 반응 ---------- */
+function updateIdleBeats(dt){
+  if(!dog.ready||dog.asleep||dog.fetch||dog.act||dog.moving||dog.path.length) return;
+  idleBeatAt-=dt;
+  if(idleBeatAt>0) return;
+  idleBeatAt=6+Math.random()*6;
+  const r=Math.random();
+  if(needs.happy<28&&r<0.55){ lieDown(8+Math.random()*6); return; }
+  if(r<0.60) lookAround();
+  else if(r<0.80) lieDown(6+Math.random()*6);
+}
+function updateWhine(dt){
+  whineAt-=dt;
+  if(whineAt>0) return;
+  whineAt=16+Math.random()*14;
+  if(!dog.ready||dog.asleep||dog.fetch||dog.act||dog.moving) return;
+  if(needs.hunger<25){ say('배고파아…'); return; }
+  if(needs.thirst<25){ say('물 마시고 싶어…'); return; }
+  if(needs.happy<25) say('심심해… 놀아줘');
+}
+
+/* ---------- 11-11. 잡기 · 던지기 입력 ---------- */
+let toyDrag=null;
+function beginToyDrag(d){
+  const p=d.prop; if(!p) return;
+  p.userData.dragging=true;
+  toyDrag={prop:p,id:p.userData.id};
+  if(p.userData.id==='ball'){ ballPhys.on=false; ballPhys.rest=0; }
+  showChip(p.userData.id==='ball'
+    ? '공을 잡았어요 · 놓으면 던져요'
+    : '개껌을 잡았어요 · 아이에게 가져다 주세요',2600);
+  hideHint();
+  p.position.y=(p.userData.baseY||0)+supportY(p)+(p.userData.id==='ball'?0.10:0.06);
+}
+function moveToyDrag(d,ev){
+  const p=d.prop; if(!p) return;
+  const fh=floorHit(ev); if(!fh) return;
+  const x=Math.max(X0+0.14,Math.min(X1-0.14,fh.x));
+  const z=Math.max(Z0+0.14,Math.min(Z1-0.14,fh.z));
+  p.position.x=x; p.position.z=z;
+  p.position.y=(p.userData.baseY||0)+supportY(p)+(p.userData.id==='ball'?0.10:0.06);
+  d.trail.push({t:performance.now(),x,z});
+  if(d.trail.length>8) d.trail.shift();
+}
+function finishToyDrag(d){
+  const p=d.prop; if(!p) return;
+  p.userData.dragging=false;
+  toyDrag=null;
+  if(p.userData.id==='ball'){
+    let vx=0,vz=0;
+    const tr=d.trail||[];
+    if(tr.length>=2){
+      const a=tr[0], b=tr[tr.length-1];
+      const dt=Math.max(0.06,(b.t-a.t)/1000);
+      vx=(b.x-a.x)/dt; vz=(b.z-a.z)/dt;
+    }
+    let sp=Math.hypot(vx,vz);
+    if(sp>2.6){ vx*=2.6/sp; vz*=2.6/sp; }
+    if(sp<0.35){                              // 그냥 놓으면 아이 쪽으로 살짝 굴러간다
+      const a=Math.atan2(dog.z-p.position.z,dog.x-p.position.x)+(Math.random()-0.5)*0.9;
+      vx=Math.cos(a)*1.05; vz=Math.sin(a)*1.05;
+    }
+    launchBall(p,vx,vz);
+    showChip('공을 던졌어요!',1500);
+    return;
+  }
+  giveBone(p);
+}
+function bowlTap(d){
+  const p=d.prop; if(!p||!d.point) return;
+  p.updateMatrixWorld(true);
+  const lp=p.worldToLocal(d.point.clone());
+  goBowl(lp.x>0?'water':'food');
+}
+
+/* ---------- 11-12. 매 프레임 ---------- */
+function stage2Tick(dt,now){
+  if(dog.carrying && !dog.path.length && !dog.act) endCarry();
+  if(pinRoot.visible){
+    const t=now*0.001;
+    const bob=Math.sin(t*3.2)*0.010;
+    pinBall.position.y=0.165+bob; pinTip.position.y=0.095+bob;
+    pinRing.scale.setScalar(0.17*(1+0.07*Math.sin(t*2.2)));
+    pinRoot.position.y=pinY+0.004*Math.sin(t*2.2);
+  }
+  if(snapPulse>0) snapPulse=Math.max(0,snapPulse-dt*4.5);
+  updateBallPhys(dt);
+  updateNightSleep(now);
+  updateIdleBeats(dt);
+  updateWhine(dt);
+  stAcc+=dt;
+  if(stAcc>=1){ decayStatus(stAcc); stAcc=0; paintStatus(); }
+  saveAcc+=dt;
+  if(saveAcc>=12){ saveAcc=0; saveStatus(); }
+  if(!padState.mess&&dog.ready&&!dog.asleep){
+    padPoopAt-=dt;
+    if(padPoopAt<=0){ spawnMess(); padPoopAt=80+Math.random()*80; }
+  }
+  if(cleanBtnT>0){ cleanBtnT-=dt; if(cleanBtnT<=0) hideCleanBtn(); }
+  positionCleanBtn();
+}
+
+loadStatus(); paintStatus();
+
+/* ---- 2단계 검수 훅 ---- */
+window.__st2=()=>({
+  hunger:+needs.hunger.toFixed(2), thirst:+needs.thirst.toFixed(2), happy:+needs.happy.toFixed(2),
+  act:dog.act?dog.act.g:null, actFrame:dog.act?dog.act.fi:null,
+  pose:dogPoseKey, sleeping:!!dog.asleep, carrying:!!dog.carrying,
+  fetch:dog.fetch?dog.fetch.phase:null, pendingBowl:dog.pendingBowl,
+  motionReady:Object.keys(MOTS).filter(m=>motionReady(m)),
+  pos:[+dog.x.toFixed(3),+dog.z.toFixed(3)]
+});
+window.__set2=(k,v)=>{ if(k in needs){ needs[k]=Math.max(0,Math.min(100,v)); paintStatus(); saveStatus(); } return window.__st2(); };
+window.__need=k=>addNeed(k,0)||window.__st2();
+window.__pet=()=>{ petDog(); return window.__st2(); };
+window.__look=()=>{ lookAround(); return window.__st2(); };
+window.__lie=s=>{ lieDown(s||8); return window.__st2(); };
+window.__belly=()=>{ bellyRoll(); return window.__st2(); };
+window.__feed=k=>{ eatNow(k||'food'); return window.__st2(); };
+window.__goBowl=k=>{ goBowl(k||'food'); return window.__st2(); };
+window.__motionAct=(g,o)=>{ startDogAct(g,o||{dur:3,loop:true}); return window.__st2(); };
+window.__ball=()=>({on:ballPhys.on,rest:+ballPhys.rest.toFixed(2),
+  pos:[+ballPhys.x.toFixed(3),+ballPhys.y.toFixed(3),+ballPhys.z.toFixed(3)],
+  v:[+ballPhys.vx.toFixed(2),+ballPhys.vy.toFixed(2),+ballPhys.vz.toFixed(2)],
+  visible:propById('ball')?propById('ball').visible:null,
+  prop:[+propById('ball').position.x.toFixed(3),+propById('ball').position.y.toFixed(3),+propById('ball').position.z.toFixed(3)]});
+window.__throw=(vx,vz)=>{ const p=propById('ball'); launchBall(p,vx||1.2,vz||0.5); return window.__ball(); };
+window.__simStep=(n,dtMs)=>{ let t=performance.now();
+  for(let i=0;i<(n|0);i++){ t+=(dtMs||60); try{ tick(t); }catch(e){} }
+  return window.__st2(); };
+window.__ballStop=()=>{ ballPhys.vx=0; ballPhys.vz=0; ballPhys.vy=0; ballPhys.rest=1; ballPhys.life=0; return window.__ball(); };
+window.__fetch=()=>{ startFetch(); return window.__st2(); };
+window.__bone=()=>{ const p=propById('bone'); giveBone(p); return window.__st2(); };
+window.__poop=k=>{ spawnMess(k); return window.__pad(); };
+window.__pad=()=>({mess:padState.mess,cleanBtn:cleanBtnOn,
+  poopVis:padRef.poop.map(m=>m.visible),peeVis:padRef.pee?padRef.pee.visible:null,
+  pos:propById('pad')?[+propById('pad').position.x.toFixed(3),+propById('pad').position.z.toFixed(3)]:null});
+window.__clean=()=>{ cleanPad(); return window.__pad(); };
+window.__padTap=()=>{ padTap(); return window.__pad(); };
+window.__sleep=()=>{ goSleep(); return window.__st2(); };
+window.__wake=()=>{ wakeUp(); return window.__st2(); };
+window.__shotState=()=>({...window.__st2(),ball:window.__ball(),pad:window.__pad()});
+/* 벽 4면 자석 스냅 검수 훅 */
+window.__put=(id,x,z)=>{ const p=propById(id); if(!p) return null;
+  p.position.x=x; p.position.z=z;
+  p.userData.wallSnap=null; p.userData.snapX=0; p.userData.snapZ=0;
+  clampRoom(p); syncPropHeights(); rebuildNav(); report();
+  return {pos:[+p.position.x.toFixed(3),+p.position.z.toFixed(3)]}; };
+window.__snapWalls=id=>{ const p=propById(id); if(!p) return null;
+  p.userData.wallSnap=null; p.userData.snapX=0; p.userData.snapZ=0;
+  const s=snapToWalls(p); clampRoom(p); syncPropHeights(); rebuildNav(); report();
+  const b=solidBox(p);
+  return {snap:s,snapX:p.userData.snapX,snapZ:p.userData.snapZ,
+    gapL:+(b.min.x-X0).toFixed(5),gapR:+(X1-b.max.x).toFixed(5),
+    gapB:+(b.min.z-Z0).toFixed(5),gapF:+(Z1-b.max.z).toFixed(5),
+    pos:[+p.position.x.toFixed(3),+p.position.z.toFixed(3)]}; };
+window.__viewMode=()=>({zoomMode,zoomPinned,shelfZoomOn,mix:+shelfMix.toFixed(2)});
+window.__pin=()=>({on:pinRoot.visible,pos:pinRoot.position.toArray().map(v=>+v.toFixed(3))});
+window.__hang=(x,z)=>{ const p=propById('lamp'); if(!p) return null;
+  placeHang(p,{clientX:x,clientY:z}); report();
+  return {zone:p.userData.zone,pos:p.position.toArray().map(v=>+v.toFixed(3)),
+          rotY:+(p.rotation.y*180/Math.PI).toFixed(1),
+          light:+wallLamp.light.intensity.toFixed(2), visible:p.visible}; };
+window.__hangAt=(wx,wz)=>{ const p=propById('lamp'); if(!p) return null;
+  const T=window.__THREE__; const v=new T.Vector3(wx,0,wz).project(window.__CAM__);
+  const r=document.getElementById('cv').getBoundingClientRect();
+  return window.__hang((v.x*0.5+0.5)*r.width,(-v.y*0.5+0.5)*r.height); };
 
 resize();
 syncPropHeights();                       // 러그에 걸친 소품을 러그 상판에 안착(초기 배치)
