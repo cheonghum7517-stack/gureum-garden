@@ -4997,12 +4997,23 @@ function motionReady(g){
   return true;
 }
 function loadMotionTex(){
-  const jobs=[];
-  for(const g in MOTS) for(const n of MOTS[g].names){
-    if(SPR[n]) continue;
-    jobs.push(loadTex('assets/room3d/mot_'+n+'.webp').then(t=>{ SPR[n]=t; }).catch(()=>{}));
-  }
-  return Promise.all(jobs).then(()=>{ window.__MOT_READY__=true; });
+  const q=[];
+  for(const g in MOTS) for(const n of MOTS[g].names) if(!SPR[n]) q.push(n);
+  window.__MOT_FAIL=[];
+  // 4개씩 나눠 받고, 실패한 컷은 두 번 더 재시도(한 장만 실패해도 그 모션이 통째로 빠지므로)
+  const worker=async()=>{
+    while(q.length){
+      const n=q.shift();
+      for(let k=0;k<3;k++){
+        try{ SPR[n]=await loadTex('assets/room3d/mot_'+n+'.webp'); break; }
+        catch(e){
+          if(k===2) window.__MOT_FAIL.push(n);
+          await new Promise(r=>setTimeout(r,180*(k+1)));
+        }
+      }
+    }
+  };
+  return Promise.all([worker(),worker(),worker(),worker()]).then(()=>{ window.__MOT_READY__=true; });
 }
 /* 포즈 지정 — 걷기·추가 모션이 같은 메시·머티리얼을 공유한다 */
 function setDogPose(g,n){
