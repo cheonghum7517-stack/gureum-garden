@@ -2932,14 +2932,18 @@ function rebuildWindowLight(){
   const winShape=archShape(w,h,bot);
   const winLen=(bot+h)/-lb.y;
   lightShaft(winShape,new THREE.Vector3(0.015,0,0),AX_WZ,AX_WY,winLen,0.062,2.2,lb,lr);
-  lightPatch(winShape,new THREE.Vector3(0.015,0.079,0),beamFillTex,0.36,step,AX_WZ,AX_WY,lr);
-  /* 창빛이 마루에 번지는 부드러운 바운스 */
-  const pool=new THREE.Mesh(new THREE.PlaneGeometry(2.0,1.6),
-    new THREE.MeshBasicMaterial({map:winPoolTex,
-      transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false}));
-  pool.rotation.x=-Math.PI/2;
-  pool.position.set(1.28,0.080,0.32);
-  pool.userData.baseOp=0.16; pool.renderOrder=5; lr.add(pool); beams.push(pool);
+  /* 바닥 빛무늬 — 마루 바로 위(16mm)에 눕혀 3D 가구가 앞을 가리면 자연스럽게 가려지게 한다
+     (예전 79mm 높이에서는 쿠션을 관통해 빛이 비쳐 보였다) */
+  const patch=lightPatch(winShape,new THREE.Vector3(0.015,0.016,0),beamFillTex,0.36,step,AX_WZ,AX_WY,lr);
+  if(patch && patch.material){
+    patch.material.depthTest=true;            // 가구에 가려지게
+    patch.material.depthWrite=false;
+    patch.material.polygonOffset=true;        // 마루와 z-파이팅 방지
+    patch.material.polygonOffsetFactor=-1;
+    patch.material.polygonOffsetUnits=-1;
+    patch.renderOrder=4;
+  }
+  /* 창밖 빛 번짐(넓은 타원 바운스)은 뺐다 — 오른쪽 앞 마루까지 번져 문에서 새는 빛처럼 보였다 */
   for(const m of lr.children){ m.userData.noBox=true; m.userData.noBounds=true; }
 }
 /* 창문을 벽 위 원하는 자리로 (드래그) — 벽을 벗어나면 가장 가까운 벽으로 붙는다 */
@@ -4315,6 +4319,23 @@ function tick(now){
    ===================================================================== */
 let shelfZoomOn=false, shelfTier=0, slotTarget=0;
 
+/* ── 모바일 터치 「열자마자 닫힘」 방지 ───────────────────────────────
+   손가락 tap 은 pointerdown → pointerup → click 순서로 들어온다.
+   이 화면은 pointerup에서 모달을 여는데, 그 직후 브라우저가 같은 지점에 보내는
+   click 이 방금 열린 딤 배경(#diaryDim 등)에 닿아 곧바로 닫아 버렸다
+   (= 줌인에서 일기장·소품 시트가 "안 눌리는" 것처럼 보이던 원인).
+   그래서 모달을 연 직후의 click 한 번은 문서 캡처 단계에서 삼킨다. */
+let uiOpenStamp=0;
+function markUiOpen(){ uiOpenStamp=performance.now(); }
+document.addEventListener('click',ev=>{
+  if(!ev.isTrusted) return;            // 스크립트가 부르는 click(파일 선택 등)은 그대로 통과
+  if(!uiOpenStamp) return;
+  const fresh=(performance.now()-uiOpenStamp)<500;
+  uiOpenStamp=0;
+  if(!fresh) return;
+  ev.stopPropagation(); ev.preventDefault();
+},true);
+
 const sbEl=document.getElementById('shelfBar');
 const sbTierEl=document.getElementById('sbTier');
 const sbNameEl=document.getElementById('sbName');
@@ -4342,6 +4363,7 @@ function setShelfTier(t){
 }
 function enterShelfZoom(t){
   shelfZoomOn=true;
+  markUiOpen();                     // 줌인 직후의 tap click 이 하단 바 버튼을 누르지 않게
   document.body.classList.add('zoomed');
   measureShelfBar();
   setShelfTier(typeof t==='number'?t:0);
@@ -4467,7 +4489,7 @@ function renderMem(){
 }
 function openMem(t){
   if(typeof t==='number') uiTier=Math.max(0,Math.min(2,t|0));
-  memOpen=true; clearArm=false;
+  memOpen=true; clearArm=false; markUiOpen();
   memEl.classList.add('on'); memEl.setAttribute('aria-hidden','false');
   hideHint(); chipEl.classList.remove('on'); chipT=0;
   renderMem();
@@ -4485,6 +4507,7 @@ document.getElementById('memDim').onclick=closeMem;
 /* 가운데 사진 액자 탭 → 바로 사진 고르기/바꾸기(파일 선택) */
 function pickPhoto(t){
   photoTier=Math.max(0,Math.min(2,(typeof t==='number')?t:uiTier));
+  markUiOpen();
   photoFileEl.value='';
   photoFileEl.click();
 }
@@ -4561,6 +4584,7 @@ function openSlotSheet(k,t){
   renderSlotSheet();
   slotEl.classList.add('on'); slotEl.setAttribute('aria-hidden','false');
   slotSheetOpen=true;
+  markUiOpen();
   hideHint(); chipEl.classList.remove('on'); chipT=0;
 }
 function closeSlotSheet(){
@@ -4605,7 +4629,7 @@ let diaryOpen=false, diaryTier=0, diaryPhoto=null, diaryDelAt=0, diaryTipT=0;
 
 function openDiary(t){
   diaryTier=Math.max(0,Math.min(2,(typeof t==='number')?t:uiTier));
-  diaryOpen=true; diaryPhoto=null; diaryDelAt=0;
+  diaryOpen=true; diaryPhoto=null; diaryDelAt=0; markUiOpen();
   diaryDateEl.value=todayISO();
   diaryTextEl.value='';
   renderDiary();
@@ -4757,7 +4781,7 @@ function renderGuest(){
   }
 }
 function openGuest(){
-  guestOpen=true; guestDelAt=0;
+  guestOpen=true; guestDelAt=0; markUiOpen();
   renderGuest();
   guestEl.classList.add('on'); guestEl.setAttribute('aria-hidden','false');
   hideHint(); chipEl.classList.remove('on'); chipT=0;
@@ -4896,7 +4920,7 @@ function setFlowerTab(tab){
 }
 function openFlower(t,tab){
   flowerTier=Math.max(0,Math.min(2,(typeof t==='number')?t:uiTier));
-  flowerOpen=true; flowerDelAt=0;
+  flowerOpen=true; flowerDelAt=0; markUiOpen();
   const k=firstEmptySlot(flowerTier); flowerSlot=(k>=0)?k:0;
   renderFlower();
   /* 2026-12-17 사용자 지시 — 추모하기(헌화칸)는 헌화 남기기 전용.
@@ -5151,6 +5175,8 @@ const WALK_NAMES=['pome_walk_f1','pome_walk_f2','pome_walk_f3','pome_walk_f4',
 const MOT_TABLE={
   eat1:[304,244,7],eat2:[304,244,7],eat3:[304,244,7],
   water1:[290,235,7],water2:[290,235,7],water3:[290,235,7],
+  eat1n:[304,244,7],eat2n:[304,244,7],eat3n:[304,244,7],
+  water1n:[290,235,7],water2n:[290,235,7],water3n:[290,235,7],
   pet1:[424,287,6],pet2:[424,287,6],
   belly1:[345,220,7],belly2:[345,220,7],belly3:[345,220,7],belly4:[345,220,7],
   sleep1:[546,317,7],sleep2:[546,317,7],sleep3:[546,317,7],sleep4:[546,317,7],
@@ -5162,8 +5188,8 @@ const MOT_TABLE={
   carry1:[215,198,6],carry2:[215,198,7],carry3:[215,198,6]
 };
 const MOTS={
-  eat:{names:['eat1','eat2','eat3'],fps:4.2},
-  drink:{names:['water1','water2','water3'],fps:4.2},
+  eat:{names:['eat1n','eat2n','eat3n'],fps:4.2},
+  drink:{names:['water1n','water2n','water3n'],fps:4.2},
   pet:{names:['pet1','pet2'],fps:3.6},
   belly:{names:['belly1','belly2','belly3','belly4'],fps:3.8},
   /* 쿠션에서 자는 모션은 2D 쿠션이 베이크된 sleep 시트 대신 바닥 자세(lie)를 쓴다
