@@ -1670,7 +1670,7 @@ function loadShelfState(){
   return defaultShelf();
 }
 function saveShelf(){
-  try{ localStorage.setItem(SHELF_KEY,JSON.stringify(shelfState)); return true; }catch(e){ return false; }
+  try{ localStorage.setItem(SHELF_KEY,JSON.stringify(shelfState)); cloudDirty(); return true; }catch(e){ return false; }
 }
 /* 첫 방문(방 기록이 하나도 없음)이면 사진 1장 온보딩을 띄운다 — 읽기만, 저장 전 판단 */
 let FIRST_VISIT=false;
@@ -1698,7 +1698,7 @@ function loadDiary(){
   }
 }
 function saveDiary(){
-  try{ localStorage.setItem(DIARY_KEY,JSON.stringify(diaryStore)); return true; }catch(e){ return false; }
+  try{ localStorage.setItem(DIARY_KEY,JSON.stringify(diaryStore)); cloudDirty(); return true; }catch(e){ return false; }
 }
 loadDiary();
 
@@ -1729,6 +1729,7 @@ function saveFlowers(){
     localStorage.setItem(HWA_KEY,JSON.stringify({
       tiers:[flowerStore[0],flowerStore[1],flowerStore[2]],
       done:[!!hwaDone[0],!!hwaDone[1],!!hwaDone[2]]}));
+    cloudDirty();
     return true;
   }catch(e){ return false; }
 }
@@ -3213,7 +3214,7 @@ function loadDogLook(){
 }
 let dogLook=loadDogLook();
 function saveDogLook(){
-  try{ localStorage.setItem(DOG_KEY,JSON.stringify({v:1,breed:dogLook.breed,coat:dogLook.coat,at:Date.now()})); return true; }
+  try{ localStorage.setItem(DOG_KEY,JSON.stringify({v:1,breed:dogLook.breed,coat:dogLook.coat,at:Date.now()})); cloudDirty(); return true; }
   catch(e){ return false; }
 }
 function recolorCanvas(img,coat){
@@ -5009,7 +5010,7 @@ function loadGuest(){
   return [];
 }
 function saveGuest(){
-  try{ localStorage.setItem(GUEST_KEY,JSON.stringify(guestList)); return true; }catch(e){ return false; }
+  try{ localStorage.setItem(GUEST_KEY,JSON.stringify(guestList)); cloudDirty(); return true; }catch(e){ return false; }
 }
 guestList=loadGuest();
 function guestTip(t){
@@ -6562,7 +6563,134 @@ document.getElementById('memOnbBtn').onclick=()=>{ closeMem(); openOnb(); };
 window.__openOnb=openOnb;
 window.__dogLook=()=>({breed:dogLook.breed,coat:dogLook.coat,firstVisit:FIRST_VISIT,onb:onbOpen});
 
-loadDog().then(()=>{ window.__READY__=true; if(FIRST_VISIT) openOnb(); }).catch(e=>{
+/* ── 계정 저장(Supabase public.rooms) ─────────────────────────────
+   메인 정원(index.html)과 같은 주소·같은 로그인 세션을 같이 쓴다(브라우저 저장소의 Supabase 세션).
+   - 로그인 안 했거나 클라우드가 안 되면: 지금처럼 이 기기에만 저장(아무것도 안 바뀜)
+   - 로그인했고 계정에 방이 있으면: 계정의 방을 이 기기로 가져온다(이 기기 방은 백업 키에 남김)
+   - 로그인했고 계정에 방이 없으면: 이 기기 방을 올린다. 방이 비었으면 메인 비석(내 아이) 이름·견종·사진으로 1단을 채운다
+   메인 비석(memorials)은 읽기만 한다. 쓰는 곳은 rooms(본인 행만, RLS) 하나뿐. */
+const CLOUD_URL='https://ivvundckgwbxvavypbuv.supabase.co';
+const CLOUD_ANON='sb_publishable_-CYcw2l_dgzMEZFBBRnilg_uV7V38nn';   // 공개용 키(메인과 같음)
+const CLOUD_SDK='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+const CLOUD_META_KEY='gureum_room3d_cloud_v1';                       // {uid, at:서버 updated_at}
+const CLOUD_LOCAL_BACKUP='gureum_room3d_local_backup_v1';            // 계정 방으로 바꾸기 전 이 기기 방
+const CLOUD_MAX=1900000;                                             // 표 제약(2MB)보다 조금 작게
+const ROOM_LS={shelf:SHELF_KEY,diary:DIARY_KEY,flowers:HWA_KEY,dog:DOG_KEY,guest:GUEST_KEY};
+var cloud={client:null,uid:null,memorialId:null,at:null,timer:0,busy:false,again:false,warned:false};   // var: 초기화 중 save*()가 먼저 불려도 안전
+function cloudMeta(){ try{ return JSON.parse(localStorage.getItem(CLOUD_META_KEY)||'null')||{}; }catch(e){ return {}; } }
+function setCloudMeta(o){ try{ localStorage.setItem(CLOUD_META_KEY,JSON.stringify(o)); }catch(e){} }
+function lsJSON(k){ try{ const r=localStorage.getItem(k); return r?JSON.parse(r):null; }catch(e){ return null; } }
+function localRoom(){
+  return {data:{v:1,shelf:lsJSON(SHELF_KEY),flowers:lsJSON(HWA_KEY),dog:lsJSON(DOG_KEY),guest:lsJSON(GUEST_KEY)},
+          diary:lsJSON(DIARY_KEY)||{}};
+}
+function hasLocalRoom(){ try{ return !!(localStorage.getItem(SHELF_KEY)||localStorage.getItem(DOG_KEY)); }catch(e){ return false; } }
+/* save*()마다 불린다 — 로그인 상태면 잠깐 모았다가 한 번에 올린다 */
+function cloudDirty(){
+  try{
+    const k='gureum_room3d_cloud_v1';
+    const m=JSON.parse(localStorage.getItem(k)||'null')||{}; m.dirty=1; localStorage.setItem(k,JSON.stringify(m));
+  }catch(e){}
+  if(cloud&&cloud.uid){ if(cloud.busy) cloud.again=true; clearTimeout(cloud.timer); cloud.timer=setTimeout(cloudPush,2500); }
+}
+function loadCloudSdk(){
+  if(window.supabase&&window.supabase.createClient) return Promise.resolve(true);
+  return new Promise(res=>{
+    const sc=document.createElement('script'); sc.src=CLOUD_SDK; sc.async=true;
+    sc.onload=()=>res(!!(window.supabase&&window.supabase.createClient)); sc.onerror=()=>res(false);
+    document.head.appendChild(sc); setTimeout(()=>res(!!(window.supabase&&window.supabase.createClient)),8000);
+  });
+}
+async function cloudPush(){
+  if(!cloud.client||!cloud.uid) return;
+  if(cloud.busy){ cloud.again=true; return; }
+  const room=localRoom();
+  if(JSON.stringify(room).length>CLOUD_MAX){
+    if(!cloud.warned){ cloud.warned=true; showChip('사진이 많아 계정에는 못 올렸어요(이 기기엔 저장됨)',3200); }
+    return;
+  }
+  cloud.busy=true;
+  try{
+    const row={user_id:cloud.uid,data:room.data,diary:room.diary,updated_at:new Date().toISOString()};
+    if(cloud.memorialId) row.memorial_id=cloud.memorialId;
+    const r=await cloud.client.from('rooms').upsert(row,{onConflict:'user_id'}).select('updated_at').single();
+    if(r.error) throw r.error;
+    cloud.at=r.data.updated_at;
+    setCloudMeta({uid:cloud.uid,at:cloud.at,dirty:cloud.again?1:0});
+  }catch(e){ console.warn('[room3d] 계정 저장 실패',e&&e.message||e); }
+  cloud.busy=false;
+  if(cloud.again){ cloud.again=false; cloudPush(); }
+}
+/* 계정 방을 이 기기에 쓴다. 바뀐 게 있으면 true */
+function applyCloudRoom(row){
+  const d=(row&&row.data&&typeof row.data==='object')?row.data:{};
+  const want={shelf:d.shelf,flowers:d.flowers,dog:d.dog,guest:d.guest,diary:row.diary};
+  let changed=false;
+  try{
+    if(hasLocalRoom()) localStorage.setItem(CLOUD_LOCAL_BACKUP,JSON.stringify(Object.assign({at:Date.now()},localRoom())));
+    for(const k in ROOM_LS){
+      const v=want[k];
+      const next=(v==null||(k==='diary'&&!Object.keys(v).length))?null:JSON.stringify(v);
+      const cur=localStorage.getItem(ROOM_LS[k]);
+      if(next===null){ if(cur!==null){ localStorage.removeItem(ROOM_LS[k]); changed=true; } }
+      else if(cur!==next){ localStorage.setItem(ROOM_LS[k],next); changed=true; }
+    }
+  }catch(e){ console.warn('[room3d] 계정 방 쓰기 실패',e); return false; }
+  return changed;
+}
+/* 메인 비석(내 아이) → 1단 이름·견종·사진. 읽기만 한다 */
+async function prefillFromMemorial(){
+  const r=await cloud.client.from('memorials').select('id,name,breed,photo_url,kind,created_at')
+    .eq('user_id',cloud.uid).neq('kind','shelter').order('created_at',{ascending:true}).limit(1);
+  const m=(!r.error&&Array.isArray(r.data))?r.data[0]:null;
+  if(!m) return false;
+  cloud.memorialId=m.id;
+  const p=shelfState.tiers[0];
+  if(m.name) p.name=String(m.name).slice(0,12);
+  if(m.breed) p.breed=String(m.breed).slice(0,14);
+  if(typeof m.photo_url==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(m.photo_url)&&m.photo_url.length<600000) p.photo=m.photo_url;
+  p.filled=true;
+  saveShelf(); rebuildTier(0); updateSlotHints(); updateShelfBar();
+  return true;
+}
+async function cloudInit(){
+  if(!(await loadCloudSdk())) return {};
+  try{
+    cloud.client=window.supabase.createClient(CLOUD_URL,CLOUD_ANON,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+    const s=await cloud.client.auth.getSession();
+    const sess=s&&s.data?s.data.session:null;
+    if(!sess||!sess.user) return {};
+    const uid=sess.user.id;
+    const q=await cloud.client.from('rooms').select('data,diary,updated_at,memorial_id').eq('user_id',uid).maybeSingle();
+    if(q.error){ console.info('[room3d] 계정 방 없음/읽기 실패 — 이 기기 저장으로 동작',q.error.message); return {}; }
+    cloud.uid=uid;
+    const meta=cloudMeta(), row=q.data;
+    if(row){
+      cloud.memorialId=row.memorial_id||null; cloud.at=row.updated_at;
+      if(meta.uid===uid&&meta.dirty&&hasLocalRoom()){ await cloudPush(); return {}; }   // 이 기기에서 고친 게 더 새것
+      if(meta.uid===uid&&meta.at===row.updated_at) return {};
+      const changed=applyCloudRoom(row);
+      setCloudMeta({uid,at:row.updated_at,dirty:0});
+      let guard=''; try{ guard=sessionStorage.getItem('gureum_room3d_pull')||''; }catch(e){}
+      if(changed&&guard!==row.updated_at){
+        try{ sessionStorage.setItem('gureum_room3d_pull',row.updated_at); }catch(e){}
+        location.reload(); return {reloading:true};
+      }
+      return {};
+    }
+    if(!hasLocalRoom()) await prefillFromMemorial();
+    if(!cloud.memorialId){
+      const r=await cloud.client.from('memorials').select('id').eq('user_id',uid).neq('kind','shelter').order('created_at',{ascending:true}).limit(1);
+      if(!r.error&&r.data&&r.data[0]) cloud.memorialId=r.data[0].id;
+    }
+    await cloudPush();
+    return {};
+  }catch(e){ console.warn('[room3d] 계정 연결 실패',e&&e.message||e); return {}; }
+}
+const cloudReady=Promise.race([cloudInit(),new Promise(r=>setTimeout(()=>r({}),9000))]);
+window.__roomCloud=()=>({uid:cloud.uid,at:cloud.at,memorialId:cloud.memorialId,meta:cloudMeta()});
+
+loadDog().then(()=>{ window.__READY__=true; return cloudReady; }).then(r=>{ if(FIRST_VISIT&&!(r&&r.reloading)) openOnb(); }).catch(e=>{
   console.error('dog load fail',e);
   showChip('강아지 그림을 불러오지 못했어요');
   window.__READY__=true;

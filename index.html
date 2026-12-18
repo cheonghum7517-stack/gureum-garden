@@ -175,6 +175,7 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
   cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; font-family: var(--sans);
 }
 .btn-primary:active, .btn-secondary:active { transform: scale(0.97); }
+a.btn-secondary { text-decoration: none; white-space: nowrap; }
 .donate {
   font-size: 10px; line-height: 1.45; color: #8598b0; text-align: center;
   max-width: 430px; letter-spacing: -0.01em; word-break: keep-all;
@@ -496,6 +497,8 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
 .me-row button { background: rgba(255,255,255,0.06); border: 1px solid var(--line); color: #dbe6f3; border-radius: 7px; padding: 6px 9px; font-size: 10.5px; font-weight: 700; cursor: pointer; font-family: var(--sans); }
 
 @media (max-width: 460px) {
+  .action-bar { gap: 5px; }
+  .action-bar > .btn-primary, .action-bar > .btn-secondary { flex: 1 1 auto; padding: 11px 4px; font-size: 12px; white-space: nowrap; word-break: keep-all; }
   .hud-pill.phase .pl { display: none; }
   .hud-pill.phase { padding: 5px 8px; }
 }
@@ -505,6 +508,7 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
   .hud-pill { padding: 5px 8px; font-size: 10.5px; }
   .hud-top { gap: 4px; }
   .ad-slot { transform: scale(0.94); }
+  .action-bar > .btn-primary, .action-bar > .btn-secondary { white-space: normal; font-size: 11.5px; }
 }
 #toast {
   display: none; position: fixed; top: calc(128px + var(--safe-top)); left: 50%; transform: translateX(-50%);
@@ -667,6 +671,7 @@ body.ads-top .hud-top { top: calc(62px + var(--safe-top)); }
   <div class="action-bar">
     <button class="btn-primary" type="button" id="btn-hud-create" onclick="hudCreateOrTeleport()">🪦 내 아이 자리 만들기</button>
     <button class="btn-secondary" type="button" onclick="openBoard()">🐾 꼬순내 게시판</button>
+    <a class="btn-secondary" id="btn-room" href="/room3d">🏠 내 아이 방</a>
   </div>
   <div class="foot-panel">
     <div class="donate">수익 일부는 <b>아직 가족을 기다리는 유기견 아이들</b>을 위해 쓰입니다</div>
