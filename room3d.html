@@ -202,6 +202,56 @@
   #memDone{flex:1 1 auto;border:1px solid var(--accent);background:var(--glassOn);border-radius:14px;
     padding:10px;font:800 13px/1 inherit;color:var(--ink)}
   body.night #memDone{background:rgba(96,84,64,.9);color:#f3e9d4;border-color:#c9a670}
+  /* ── 사진 1장 온보딩(우리 아이 사진 → 털색 닮은 인형 강아지) ── */
+  #onb{position:fixed;inset:0;z-index:45;display:none;background:rgba(58,38,18,.38);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  #onb.on{display:flex;align-items:flex-end;justify-content:center}
+  #onbSheet{width:100%;max-width:520px;max-height:94%;overflow-y:auto;touch-action:pan-y;
+    background:linear-gradient(180deg,#fffbf2 0%,#f8efdb 100%);border:1px solid var(--line);border-bottom:none;
+    border-radius:22px 22px 0 0;box-shadow:0 -12px 36px -14px rgba(70,46,22,.55);
+    padding:16px 16px calc(14px + env(safe-area-inset-bottom));text-align:center}
+  body.night #onbSheet{background:linear-gradient(180deg,#2c3457 0%,#1e2542 100%);border-color:rgba(150,170,210,.35)}
+  #onbSheet h2{margin:2px 0 6px;font-size:17px;font-weight:800}
+  #onbSheet .lead{margin:0 0 14px;font-size:12.5px;line-height:1.5;color:var(--ink2)}
+  body.night #onbSheet .lead,body.night .onbTip{color:#a9b4d4}
+  .onbHero{width:150px;height:124px;margin:4px auto 10px;display:block}
+  .onbMain{display:block;width:100%;border:1px solid var(--accent);background:var(--glassOn);border-radius:14px;
+    padding:13px;font:800 14px/1 inherit;color:var(--ink);font-family:inherit}
+  body.night .onbMain{background:rgba(96,84,64,.9);color:#f3e9d4;border-color:#c9a670}
+  .onbLink{display:block;margin:10px auto 0;border:none;background:none;padding:6px 10px;
+    font:700 12px/1 inherit;color:var(--ink2);font-family:inherit;text-decoration:underline}
+  body.night .onbLink{color:#a9b4d4}
+  .onbRow{display:flex;gap:10px;align-items:center;justify-content:center}
+  .onbPhoto{position:relative;width:46%;max-width:200px;aspect-ratio:1;border-radius:16px;overflow:hidden;
+    border:2px solid #fff;box-shadow:0 3px 12px -6px rgba(90,60,30,.6);background:#f2e6cf;touch-action:none}
+  .onbPhoto canvas{width:100%;height:100%;display:block}
+  #onbPin{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;
+    border:3px solid #fff;box-shadow:0 0 0 1.5px rgba(70,46,22,.55);pointer-events:none;display:none}
+  .onbArrow{font-size:18px;color:var(--ink2);flex:0 0 auto}
+  .onbDog{width:46%;max-width:200px;aspect-ratio:1;display:flex;align-items:flex-end;justify-content:center;
+    border-radius:16px;background:radial-gradient(90% 70% at 50% 70%,#fff6e4 0%,rgba(255,246,228,0) 100%)}
+  body.night .onbDog{background:radial-gradient(90% 70% at 50% 70%,rgba(90,100,150,.6) 0%,rgba(90,100,150,0) 100%)}
+  .onbDog canvas{width:100%;height:auto;display:block}
+  .onbTip{margin:8px 0 8px;font-size:11.5px;font-weight:600;color:var(--ink2)}
+  .onbSw{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+  .onbSw button{width:30px;height:30px;border-radius:50%;border:2px solid #fff;padding:0;
+    box-shadow:0 0 0 1px rgba(150,120,85,.5)}
+  .onbSw button.on{box-shadow:0 0 0 2.5px var(--accent)}
+  .onbF{display:flex;flex-direction:column;gap:4px;text-align:left;font-size:11px;font-weight:700;
+    color:var(--ink2);margin-bottom:10px}
+  body.night .onbF{color:#a9b4d4}
+  .onbF input{width:100%;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.85);
+    padding:10px 11px;font:700 16px/1.2 inherit;color:inherit;font-family:inherit}
+  body.night .onbF input{background:rgba(40,48,80,.82);border-color:rgba(160,175,215,.3);color:#eae6dc}
+  .onbBreeds{display:flex;flex-wrap:wrap;gap:6px}
+  .onbBreeds button{border:1px solid var(--line);background:rgba(255,255,255,.6);border-radius:999px;
+    padding:7px 11px;font:700 12px/1 inherit;color:inherit;font-family:inherit}
+  .onbBreeds button.on{background:var(--glassOn);border-color:var(--accent);box-shadow:0 0 0 2px #ecd9b6 inset}
+  body.night .onbBreeds button{background:rgba(52,62,98,.8);border-color:rgba(160,175,215,.3)}
+  body.night .onbBreeds button.on{background:rgba(96,84,64,.9);border-color:#c9a670}
+  #memOnbBtn{margin-top:2px;width:100%;border:1px dashed rgba(180,150,110,.6);background:rgba(255,255,255,.5);
+    border-radius:11px;padding:8px;font:700 11.5px/1 inherit;color:var(--ink2);font-family:inherit}
+  body.night #memOnbBtn{background:rgba(52,62,98,.6);border-color:rgba(160,175,215,.35);color:#c6cfe6}
   /* ── 추모함 줌인 스포트라이트 페이드 — 선택한 단 위·아래를 배경으로 부드럽게 덮는다 ── */
   #zMaskT,#zMaskB{position:absolute;left:0;right:0;pointer-events:none;z-index:6;opacity:0;display:none;
     background:rgba(247,239,225,.94);
@@ -528,6 +578,33 @@
     </div>
   </div>
 
+  <div id="onb" aria-hidden="true">
+    <div id="onbSheet" role="dialog" aria-modal="true" aria-label="우리 아이 방 만들기">
+      <div id="onbS1">
+        <canvas class="onbHero" id="onbHero" width="301" height="248"></canvas>
+        <h2>사진 한 장이면 돼요</h2>
+        <p class="lead">우리 아이 사진을 고르면<br>털색을 닮은 인형 강아지가 방에 들어와요.</p>
+        <button id="onbPick" class="onbMain" type="button">사진 고르기</button>
+        <button id="onbSkip" class="onbLink" type="button">나중에 할게요</button>
+      </div>
+      <div id="onbS2" hidden>
+        <h2>이 아이가 맞나요?</h2>
+        <div class="onbRow">
+          <div class="onbPhoto" id="onbPhotoBox"><canvas id="onbPhoto" width="240" height="240"></canvas><span id="onbPin"></span></div>
+          <span class="onbArrow" aria-hidden="true">→</span>
+          <div class="onbDog"><canvas id="onbDog" width="301" height="248"></canvas></div>
+        </div>
+        <p class="onbTip">사진에서 털을 콕 누르면 그 색으로 바뀌어요</p>
+        <div class="onbSw" id="onbSw"></div>
+        <label class="onbF">아이 이름<input id="onbName" maxlength="12" placeholder="이름을 적어요" autocomplete="off"></label>
+        <div class="onbF">견종<div class="onbBreeds" id="onbBreeds"></div></div>
+        <button id="onbGo" class="onbMain" type="button">우리 방으로</button>
+        <button id="onbBack" class="onbLink" type="button">사진 다시 고르기</button>
+      </div>
+    </div>
+  </div>
+  <input id="onbFile" type="file" accept="image/*" hidden>
+
   <div id="mem" aria-hidden="true">
     <div id="memDim"></div>
     <div id="memSheet" role="dialog" aria-modal="true" aria-label="우리 아이 소개">
@@ -555,6 +632,7 @@
             <option value="진돗개·믹스"></option>
             <option value="고양이"></option>
           </datalist>
+          <button id="memOnbBtn" type="button">사진으로 우리 아이 강아지 만들기</button>
           <div class="two">
             <label>태어난 날 (생일)<input id="memBirth" type="date"></label>
             <label>떠난 날 (기일)<input id="memPassed" type="date"></label>
@@ -1594,6 +1672,9 @@ function loadShelfState(){
 function saveShelf(){
   try{ localStorage.setItem(SHELF_KEY,JSON.stringify(shelfState)); return true; }catch(e){ return false; }
 }
+/* 첫 방문(방 기록이 하나도 없음)이면 사진 1장 온보딩을 띄운다 — 읽기만, 저장 전 판단 */
+let FIRST_VISIT=false;
+try{ FIRST_VISIT=!localStorage.getItem(SHELF_KEY)&&!localStorage.getItem('gureum_room3d_dog_v1'); }catch(e){}
 shelfState=loadShelfState();
 
 /* --- 일기장 저장소(단별) — 자리를 비워도 일기는 남는다 --- */
@@ -3105,6 +3186,77 @@ const camRight=new THREE.Vector3();
 let bFollowEl=null;
 function syncCamRight(){ camRight.setFromMatrixColumn(viewCam.matrixWorld,0); }
 
+/* ---------- 우리 아이 강아지 모습(견종 몸 + 털색) ----------
+   털색: 포메 인형 원본의 털(밝고 채도 있는 부분)만 사진에서 뽑은 색으로 바꾼다.
+   눈·코·그림자처럼 어둡거나 채도가 없는 부분은 그대로 둔다. 브라우저에서 처리(서버·비용 없음).
+   견종 몸: 지금은 포메 몸 하나 — 견종별 그림이 생기면 BREEDS[].dir 에 폴더를 넣으면 된다. */
+const DOG_KEY='gureum_room3d_dog_v1';
+const BREEDS=[
+  {id:'pome',label:'포메라니안'},{id:'maltese',label:'말티즈'},{id:'bichon',label:'비숑'},
+  {id:'poodle',label:'푸들'},{id:'shih',label:'시츄'},{id:'corgi',label:'웰시코기'},
+  {id:'golden',label:'골든리트리버'},{id:'beagle',label:'비글'},{id:'mix',label:'믹스·기타'}
+];
+const COAT_BASE=[235,210,176];                         // 포메 인형 원본 털 중앙값(실측)
+const COAT_BASE_L=(0.299*COAT_BASE[0]+0.587*COAT_BASE[1]+0.114*COAT_BASE[2])/255;
+function validCoat(c){
+  return (Array.isArray(c)&&c.length===3&&c.every(v=>Number.isFinite(v)&&v>=0&&v<=255))?c.map(v=>Math.round(v)):null;
+}
+function loadDogLook(){
+  try{
+    const o=JSON.parse(localStorage.getItem(DOG_KEY)||'null');
+    if(o&&typeof o==='object'){
+      const b=BREEDS.some(x=>x.id===o.breed)?o.breed:'pome';
+      return {breed:b,coat:validCoat(o.coat)};
+    }
+  }catch(e){}
+  return {breed:'pome',coat:null};
+}
+let dogLook=loadDogLook();
+function saveDogLook(){
+  try{ localStorage.setItem(DOG_KEY,JSON.stringify({v:1,breed:dogLook.breed,coat:dogLook.coat,at:Date.now()})); return true; }
+  catch(e){ return false; }
+}
+function recolorCanvas(img,coat){
+  const w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+  const c=CV(w,h), g=c.getContext('2d',{willReadFrequently:true});
+  g.drawImage(img,0,0);
+  if(!coat) return c;
+  const d=g.getImageData(0,0,w,h), p=d.data;
+  const tr=coat[0], tg=coat[1], tb=coat[2];
+  for(let i=0;i<p.length;i+=4){
+    if(p[i+3]===0) continue;
+    const r=p[i], gg=p[i+1], b=p[i+2];
+    const mx=Math.max(r,gg,b), mn=Math.min(r,gg,b);
+    const sat=(mx-mn)/(mx+0.001);
+    const L=(0.299*r+0.587*gg+0.114*b)/255;
+    let w1=(sat-0.06)/0.12; w1=w1<0?0:(w1>1?1:w1);
+    let w2=(L-0.18)/0.15;   w2=w2<0?0:(w2>1?1:w2);
+    const wt=w1*w2; if(wt<=0) continue;
+    const k=L/COAT_BASE_L;
+    const nr=Math.min(255,tr*k), ng=Math.min(255,tg*k), nb=Math.min(255,tb*k);
+    p[i]=r+(nr-r)*wt; p[i+1]=gg+(ng-gg)*wt; p[i+2]=b+(nb-b)*wt;
+  }
+  g.putImageData(d,0,0);
+  return c;
+}
+/* 강아지 텍스처 — 원본 이미지를 들고 있다가 털색이 바뀌면 다시 칠한다 */
+function dogTexFromImg(img){
+  const t=new THREE.Texture(dogLook.coat?recolorCanvas(img,dogLook.coat):img);
+  t.userData.src=img; t.needsUpdate=true;
+  t.colorSpace=THREE.SRGBColorSpace;
+  t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  return t;
+}
+function reapplyDogLook(){
+  const seen=new Set();
+  for(const t of TEXS.concat(Object.values(SPR))){
+    if(!t||seen.has(t)) continue; seen.add(t);
+    const src=t.userData&&t.userData.src; if(!src) continue;
+    t.image=dogLook.coat?recolorCanvas(src,dogLook.coat):src;
+    t.needsUpdate=true;
+  }
+}
+
 async function loadDog(){
   for(let i=1;i<=8;i++){
     const url=`assets/room3d/pome_walk_f${i}.webp`;
@@ -3112,9 +3264,7 @@ async function loadDog(){
       const im=new Image(); im.decoding='async';
       im.onload=()=>res(im); im.onerror=()=>rej(new Error(url)); im.src=url;
     });
-    const t=new THREE.Texture(img); t.needsUpdate=true;
-    t.colorSpace=THREE.SRGBColorSpace;
-    t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+    const t=dogTexFromImg(img);
     TEXS.push(t); SPR['pome_walk_f'+i]=t;
   }
   const g=new THREE.PlaneGeometry(DOG_W,DOG_H);
@@ -5347,15 +5497,10 @@ const INTERACT_IDS=['ball','bone','bowls','pad','bed'];
 let dogPoseKey='';
 Object.assign(dog,{act:null,fetch:null,carrying:false,asleep:false,pendingBowl:null,pendingSleep:null});
 
-function loadTex(url){
+function loadDogTex(url){
   return new Promise((res,rej)=>{
     const im=new Image(); im.decoding='async';
-    im.onload=()=>{
-      const t=new THREE.Texture(im); t.needsUpdate=true;
-      t.colorSpace=THREE.SRGBColorSpace;
-      t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-      res(t);
-    };
+    im.onload=()=>{ res(dogTexFromImg(im)); };
     im.onerror=()=>rej(new Error(url)); im.src=url;
   });
 }
@@ -5374,7 +5519,7 @@ function loadMotionTex(){
     while(q.length){
       const n=q.shift();
       for(let k=0;k<3;k++){
-        try{ SPR[n]=await loadTex('assets/room3d/mot_'+n+'.webp'); break; }
+        try{ SPR[n]=await loadDogTex('assets/room3d/mot_'+n+'.webp'); break; }
         catch(e){
           if(k===2) window.__MOT_FAIL.push(n);
           await new Promise(r=>setTimeout(r,180*(k+1)));
@@ -6277,7 +6422,147 @@ window.addEventListener('resize',()=>{ resize(); });
 if(window.visualViewport) window.visualViewport.addEventListener('resize',()=>resize());
 requestAnimationFrame(frame);
 
-loadDog().then(()=>{ window.__READY__=true; }).catch(e=>{
+/* ---------- 사진 1장 온보딩 — 사진 → 털색 → 이름·견종 → 내 방 ---------- */
+const onbEl=document.getElementById('onb');
+const onbS1=document.getElementById('onbS1'), onbS2=document.getElementById('onbS2');
+const onbFileEl=document.getElementById('onbFile');
+const onbPhotoCv=document.getElementById('onbPhoto'), onbDogCv=document.getElementById('onbDog');
+const onbHeroCv=document.getElementById('onbHero');
+const onbPinEl=document.getElementById('onbPin'), onbSwEl=document.getElementById('onbSw');
+const onbNameEl=document.getElementById('onbName'), onbBreedsEl=document.getElementById('onbBreeds');
+const ONB_SWATCH=[[250,246,238],[236,208,160],[214,160,96],[150,96,58],[170,168,165],[58,52,50]];
+let onbOpen=false, onbFile=null, onbCoat=null, onbAutoCoat=null, onbBreed='pome', onbPreviewImg=null;
+function onbPreviewSrc(){
+  if(onbPreviewImg) return Promise.resolve(onbPreviewImg);
+  return new Promise(res=>{
+    const im=new Image();
+    im.onload=()=>{ onbPreviewImg=im; res(im); };
+    im.onerror=()=>res(null);
+    im.src='assets/room3d/mot_idle_l01.webp';
+  });
+}
+function onbDrawDog(cv,coat){
+  onbPreviewSrc().then(im=>{
+    if(!im) return;
+    const g=cv.getContext('2d');
+    g.clearRect(0,0,cv.width,cv.height);
+    g.drawImage(recolorCanvas(im,coat),0,0,cv.width,cv.height);
+  });
+}
+function onbRenderSw(){
+  onbSwEl.innerHTML='';
+  const list=(onbAutoCoat?[onbAutoCoat]:[]).concat(ONB_SWATCH);
+  list.forEach((c,i)=>{
+    const b=document.createElement('button'); b.type='button';
+    b.style.background='rgb('+c.join(',')+')';
+    b.setAttribute('aria-label',(i===0&&onbAutoCoat)?'사진에서 뽑은 색':'털색 '+(i+1));
+    if(onbCoat&&onbCoat.join()===c.join()) b.className='on';
+    b.onclick=()=>{ onbSetCoat(c,null); };
+    onbSwEl.appendChild(b);
+  });
+}
+function onbSetCoat(c,pin){
+  onbCoat=validCoat(c);
+  if(pin){ onbPinEl.style.display='block'; onbPinEl.style.left=pin[0]+'%'; onbPinEl.style.top=pin[1]+'%';
+    onbPinEl.style.background='rgb('+onbCoat.join(',')+')'; }
+  else onbPinEl.style.display='none';
+  onbRenderSw(); onbDrawDog(onbDogCv,onbCoat);
+}
+function onbRenderBreeds(){
+  onbBreedsEl.innerHTML='';
+  for(const b of BREEDS){
+    const el=document.createElement('button'); el.type='button';
+    el.textContent=b.label; if(b.id===onbBreed) el.className='on';
+    el.onclick=()=>{ onbBreed=b.id; onbRenderBreeds(); };
+    onbBreedsEl.appendChild(el);
+  }
+}
+/* 사진 가운데(아이가 보통 있는 곳)의 색 중앙값 — 배경이 섞여도 한쪽으로 덜 쏠린다 */
+function onbAutoPick(g,S){
+  const a=Math.round(S*0.3), w=Math.round(S*0.4);
+  const d=g.getImageData(a,a,w,w).data, R=[],G=[],B=[];
+  for(let i=0;i<d.length;i+=16){ R.push(d[i]); G.push(d[i+1]); B.push(d[i+2]); }
+  const med=v=>{ v.sort((x,y)=>x-y); return v[v.length>>1]; };
+  return [med(R),med(G),med(B)];
+}
+function onbShowStep(n){
+  onbS1.hidden=(n!==1); onbS2.hidden=(n!==2);
+  if(n===1) onbDrawDog(onbHeroCv,dogLook.coat);
+}
+function openOnb(){
+  onbOpen=true; markUiOpen();
+  onbEl.classList.add('on'); onbEl.setAttribute('aria-hidden','false');
+  onbFile=null; onbBreed=dogLook.breed||'pome';
+  const p=shelfState.tiers[0];
+  onbNameEl.value=(p&&p.filled&&p.name&&p.name!=='포메')?p.name:'';
+  onbShowStep(1);
+}
+function closeOnb(){
+  onbOpen=false;
+  onbEl.classList.remove('on'); onbEl.setAttribute('aria-hidden','true');
+}
+document.getElementById('onbPick').onclick=()=>{ markUiOpen(); onbFileEl.value=''; onbFileEl.click(); };
+document.getElementById('onbBack').onclick=()=>{ markUiOpen(); onbFileEl.value=''; onbFileEl.click(); };
+document.getElementById('onbSkip').onclick=()=>{
+  if(FIRST_VISIT&&!localStorage.getItem(DOG_KEY)) saveDogLook();   // 다시 묻지 않게(모습은 기본 그대로)
+  closeOnb();
+};
+onbFileEl.addEventListener('change',()=>{
+  const f=onbFileEl.files&&onbFileEl.files[0];
+  if(!f) return;
+  const fr=new FileReader();
+  fr.onerror=()=>showChip('사진을 읽지 못했어요');
+  fr.onload=()=>{
+    const im=new Image();
+    im.onerror=()=>showChip('사진을 읽지 못했어요');
+    im.onload=()=>{
+      onbFile=f;
+      const S=onbPhotoCv.width, g=onbPhotoCv.getContext('2d',{willReadFrequently:true});
+      const sc=Math.max(S/im.width,S/im.height), dw=im.width*sc, dh=im.height*sc;
+      g.fillStyle='#f6ecd8'; g.fillRect(0,0,S,S);
+      g.drawImage(im,(S-dw)/2,(S-dh)/2,dw,dh);
+      onbAutoCoat=onbAutoPick(g,S);
+      onbShowStep(2); onbRenderBreeds(); onbSetCoat(onbAutoCoat,null);
+    };
+    im.src=fr.result;
+  };
+  fr.readAsDataURL(f);
+});
+document.getElementById('onbPhotoBox').addEventListener('pointerdown',ev=>{
+  const r=onbPhotoCv.getBoundingClientRect();
+  const fx=(ev.clientX-r.left)/r.width, fy=(ev.clientY-r.top)/r.height;
+  if(fx<0||fx>1||fy<0||fy>1) return;
+  const S=onbPhotoCv.width, x=Math.round(fx*S), y=Math.round(fy*S);
+  const x0=Math.max(0,x-3), y0=Math.max(0,y-3), w=Math.min(7,S-x0), h=Math.min(7,S-y0);
+  const d=onbPhotoCv.getContext('2d',{willReadFrequently:true}).getImageData(x0,y0,w,h).data;
+  let R=0,G=0,B=0,n=0; for(let i=0;i<d.length;i+=4){ R+=d[i]; G+=d[i+1]; B+=d[i+2]; n++; }
+  onbSetCoat([R/n,G/n,B/n],[fx*100,fy*100]);
+});
+document.getElementById('onbGo').onclick=async()=>{
+  if(!onbFile) return;
+  let photo=null;
+  try{ photo=await shrinkPhoto(onbFile); }catch(e){}
+  const p=shelfState.tiers[0];
+  const nm=onbNameEl.value.trim().slice(0,12);
+  if(nm) p.name=nm;
+  else if(!p.name||p.name==='포메') p.name='';
+  const br=BREEDS.find(b=>b.id===onbBreed);
+  p.breed=br?br.label:p.breed;
+  if(photo) p.photo=photo;
+  p.filled=true;
+  const okShelf=saveShelf();
+  dogLook={breed:onbBreed,coat:onbCoat};
+  const okLook=saveDogLook();
+  reapplyDogLook();
+  rebuildTier(0); updateSlotHints(); updateShelfBar(); report();
+  closeOnb();
+  showChip((okShelf&&okLook)?((p.name||'우리 아이')+'의 방이에요'):'사진이 커서 저장하지 못했어요',2600);
+};
+document.getElementById('memOnbBtn').onclick=()=>{ closeMem(); openOnb(); };
+window.__openOnb=openOnb;
+window.__dogLook=()=>({breed:dogLook.breed,coat:dogLook.coat,firstVisit:FIRST_VISIT,onb:onbOpen});
+
+loadDog().then(()=>{ window.__READY__=true; if(FIRST_VISIT) openOnb(); }).catch(e=>{
   console.error('dog load fail',e);
   showChip('강아지 그림을 불러오지 못했어요');
   window.__READY__=true;
