@@ -244,8 +244,8 @@
   /* ── 8칸 슬롯 소품 고르기 ── */
   #slot{position:fixed;inset:0;z-index:45;display:none}
   #slot.on{display:block}
-  #slotDim{position:absolute;inset:0;background:rgba(58,38,18,.3);opacity:0;transition:opacity .2s;
-    -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+  /* 시트를 연 채로 칸마다 바꾸므로, 뒤의 추모함이 바뀌는 모습이 보이게 흐림 없이 옅게만 덮는다 */
+  #slotDim{position:absolute;inset:0;background:rgba(58,38,18,.12);opacity:0;transition:opacity .2s}
   #slot.on #slotDim{opacity:1}
   #slotSheet{position:absolute;left:50%;bottom:0;transform:translate(-50%,104%);width:100%;max-width:480px;
     background:linear-gradient(180deg,#fffbf2 0%,#f8efdb 100%);border-radius:20px 20px 0 0;
@@ -268,6 +268,35 @@
   .slotGrid button.on{background:var(--glassOn);border-color:var(--accent);box-shadow:0 0 0 2px #ecd9b6 inset}
   body.night .slotGrid button.on{background:rgba(76,90,138,.95);border-color:#8fa4d8}
   .slotGrid button.clear{color:#a87464;border-color:rgba(190,140,120,.55)}
+  #slotSheet .grab{width:40px;height:4px;border-radius:2px;background:rgba(160,130,95,.45);margin:0 auto 9px}
+  #slotClose{border:1px solid var(--line);background:rgba(255,255,255,.6);border-radius:999px;
+    padding:5px 11px;font:700 11.5px/1 inherit;color:inherit;flex:0 0 auto}
+  body.night #slotClose{background:rgba(60,72,110,.8);border-color:rgba(160,175,215,.3)}
+  #slotSheet .memTop{margin-bottom:6px}
+  /* 1~8번 자리 — 추모함 바닥처럼 뒷줄(1~4)·앞줄(5~8)을 반 칸씩 엇갈려 놓는다 */
+  .slotMap{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin:0 0 10px}
+  .slotMap button{grid-row:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    position:relative;min-width:0;min-height:52px;padding:5px 2px 4px;border:1px solid var(--line);
+    background:rgba(255,255,255,.55);border-radius:12px;font:700 10px/1.1 inherit;color:inherit}
+  .slotMap button.front{grid-row:2}
+  .slotMap button .no{position:absolute;left:5px;top:4px;font-size:10px;font-weight:800;color:var(--ink2)}
+  .slotMap button .ic{width:18px;height:18px;display:block;color:var(--ink2)}
+  .slotMap button .ic svg{width:18px;height:18px}
+  .slotMap button .lb{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:700}
+  .slotMap button.empty .lb{color:rgba(141,116,85,.7)}
+  .slotMap button.empty .ic{opacity:.35}
+  .slotMap button.on{border-color:var(--accent);background:var(--glassOn);box-shadow:0 0 0 2px #ecd9b6 inset}
+  body.night .slotMap button{background:rgba(52,62,98,.8);border-color:rgba(160,175,215,.3)}
+  body.night .slotMap button .no,body.night .slotMap button .ic{color:#b9c5e0}
+  body.night .slotMap button.empty .lb{color:rgba(185,197,224,.65)}
+  body.night .slotMap button.on{background:rgba(76,90,138,.95);border-color:#8fa4d8}
+  .slotSec{display:flex;align-items:baseline;gap:8px;margin:0 0 6px}
+  .slotSec b{font-size:12.5px;font-weight:800}
+  .slotSec span{font-size:11px;font-weight:700;color:var(--ink2);margin-left:auto;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.night .slotSec span{color:#a9b4d4}
+  #slotTip{min-height:15px;margin-top:6px;font-size:11px;font-weight:700;color:#a87464;opacity:0;transition:opacity .2s}
+  #slotTip.on{opacity:1}
 
   /* ── 일기장 · 방명록 모달 ── */
   .modal{position:fixed;inset:0;z-index:46;display:none}
@@ -548,11 +577,15 @@
     <div id="slotSheet" role="dialog" aria-modal="true" aria-label="추모 소품">
       <div class="grab"></div>
       <div class="memTop">
-        <h2 id="slotTitle">이 자리에 놓기</h2>
+        <h2 id="slotTitle">소품 놓기</h2>
+        <span class="sub" id="slotSub"></span>
         <button id="slotClose">닫기</button>
       </div>
-      <p class="slotHelp">놓고 싶은 소품을 골라 주세요</p>
+      <p class="slotHelp">바꿀 자리(1~8)를 고르고, 아래 내 소품을 누르면 그 자리에 놓여요</p>
+      <div class="slotMap" id="slotMap" aria-label="소품 자리 1~8"></div>
+      <div class="slotSec"><b>내 소품</b><span id="slotCur"></span></div>
       <div class="slotGrid" id="slotGrid"></div>
+      <div id="slotTip"></div>
     </div>
   </div>
 
@@ -1906,6 +1939,11 @@ function drawSlotHint(g,W,H){
   g.moveTo(W/2,H*0.40); g.lineTo(W/2,H*0.60); g.stroke();
 }
 
+function drawSlotSel(g,W,H){
+  g.strokeStyle='rgba(201,151,90,.95)'; g.lineWidth=Math.max(3,H*0.05);
+  g.beginPath(); g.arc(W/2,H/2,Math.min(W,H)*0.43,0,7); g.stroke();
+}
+
 /* --- 사진 액자(뒷벽 가운데 — 뒷벽 높이를 꽉 채우는 큰 액자) --- */
 function makePhotoFrame(photo){
   const g=new THREE.Group();
@@ -2523,6 +2561,17 @@ function rebuildTier(i){
     pad.position.set(sx,0.026,sz);
     pad.userData.part='slot'; pad.userData.slot=k; pad.userData.noBounds=true; pad.userData.hitOnly=true;
     g.add(pad);
+  }
+  /* 소품 영역 전체 히트판 — 칸 사이 바닥을 눌러도 소품 시트가 열린다(자리 칸 패드보다 낮게 깔아 칸 탭이 우선) */
+  {
+    const xs=SLOT_POS.map(q=>q[0]), zs=SLOT_POS.map(q=>q[1]);
+    const ax0=Math.min(...xs)-0.071, ax1=Math.min(Math.max(...xs)+0.071, HWA_AREA.x-HWA_AREA.w/2);
+    const az0=Math.min(...zs)-0.068, az1=Math.max(...zs)+0.068;
+    const area=new THREE.Mesh(new THREE.BoxGeometry(ax1-ax0,0.006,az1-az0),
+      new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,toneMapped:false}));
+    area.position.set((ax0+ax1)/2,0.014,(az0+az1)/2);
+    area.userData.part='slot'; area.userData.slot=-1; area.userData.noBounds=true; area.userData.hitOnly=true;
+    g.add(area);
   }
 
   /* --- 바닥 오른쪽: 헌화칸(린넨 매트 + 점선 헌화 구역 + 국화꽃 쌓임) --- */
@@ -4562,8 +4611,11 @@ memClearEl.onclick=()=>{
 /* ---------- 8칸 슬롯 소품 고르기 ---------- */
 const slotEl=document.getElementById('slot');
 const slotGridEl=document.getElementById('slotGrid');
-const slotTitleEl=document.getElementById('slotTitle');
-let slotSheetOpen=false;
+const slotSubEl=document.getElementById('slotSub');
+const slotMapEl=document.getElementById('slotMap');
+const slotCurEl=document.getElementById('slotCur');
+const slotTipEl=document.getElementById('slotTip');
+let slotSheetOpen=false, slotTipT=0;
 function itemIcon(id){
   const S='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
   if(id==='candle') return S+'<path d="M12 3.4c1.8 2 2.8 3.5 2.8 5a2.8 2.8 0 0 1-5.6 0c0-1.5 1-3 2.8-5z"/><rect x="9" y="11" width="6" height="8.4" rx="1.4"/><path d="M10.4 21h3.2"/></svg>';
@@ -4575,33 +4627,68 @@ function itemIcon(id){
   if(id==='ribbon') return S+'<circle cx="12" cy="13.6" r="2"/><path d="M12 11.6C10 8.2 6.4 7.8 6.4 10.6c0 1.9 2 3 5.6 3zM12 11.6c2-3.4 5.6-3.8 5.6-1 0 1.9-2 3-5.6 3z"/><path d="M10.4 15.4l-1.6 4.4M13.6 15.4l1.6 4.4"/></svg>';
   return S+'<circle cx="12" cy="12" r="7"/></svg>';
 }
+/* 2026-12-18 사용자 지시 — 소품 영역을 누르면 시트 하나에서 1~8번 자리를 고르고,
+   아래 '내 소품'으로 칸마다 바로 바꾼다(소품을 골라도 시트는 닫히지 않는다).
+   k: 누른 자리(0~7). 자리 사이 바닥(-1)이나 숫자가 아니면 빈 자리부터 고른다. */
 function openSlotSheet(k,t){
   if(typeof t==='number') uiTier=Math.max(0,Math.min(2,t|0));
   const p=shelfState.tiers[uiTier];
   if(!p.filled){ openMem(uiTier); return; }
-  slotTarget=Math.max(0,Math.min(7,(typeof k==='number')?k:0));
-  slotTitleEl.textContent=(uiTier+1)+'단 '+(slotTarget+1)+'번 자리';
+  if(typeof k==='number' && k>=0 && k<=7) slotTarget=k|0;
+  else { const e=firstEmptySlot(uiTier); slotTarget=(e>=0)?e:0; }
+  slotSubEl.textContent=(uiTier+1)+'단 · '+tierNameOf(uiTier);
+  slotTipEl.classList.remove('on');
   renderSlotSheet();
   slotEl.classList.add('on'); slotEl.setAttribute('aria-hidden','false');
   slotSheetOpen=true;
+  updateSlotSel();
   markUiOpen();
   hideHint(); chipEl.classList.remove('on'); chipT=0;
 }
 function closeSlotSheet(){
   slotEl.classList.remove('on'); slotEl.setAttribute('aria-hidden','true');
   slotSheetOpen=false;
+  updateSlotSel();
+}
+function slotTip(t){
+  slotTipEl.textContent=t||'';
+  slotTipEl.classList.add('on');
+  clearTimeout(slotTipT);
+  slotTipT=setTimeout(()=>slotTipEl.classList.remove('on'),2200);
+}
+function selectSlot(k){
+  slotTarget=Math.max(0,Math.min(7,k|0));
+  renderSlotSheet(); updateSlotSel();
 }
 function renderSlotSheet(){
+  const slots=shelfState.tiers[uiTier].slots;
+  /* 위: 1~8번 자리(뒷줄 1~4 · 앞줄 5~8, 추모함 바닥과 같은 지그재그) */
+  slotMapEl.innerHTML='';
+  for(let k=0;k<8;k++){
+    const kind=slots[k];
+    const b=document.createElement('button'); b.type='button';
+    b.className=(k<4?'back':'front')+(kind?'':' empty')+(k===slotTarget?' on':'');
+    b.style.gridColumn=(k<4?(k*2+1):((k-4)*2+2))+' / span 2';
+    b.setAttribute('aria-pressed',k===slotTarget?'true':'false');
+    b.setAttribute('aria-label',(k+1)+'번 자리 · '+(kind?ITEM_LABEL[kind]:'빈칸'));
+    b.innerHTML='<span class="no">'+(k+1)+'</span><span class="ic">'+(kind?itemIcon(kind):'')+'</span>'+
+      '<span class="lb">'+(kind?ITEM_LABEL[kind]:'빈칸')+'</span>';
+    b.onclick=()=>selectSlot(k);
+    slotMapEl.appendChild(b);
+  }
+  /* 아래: 내 소품 — 누르면 고른 자리에 놓인다 */
+  const cur=slots[slotTarget];
+  slotCurEl.textContent=(slotTarget+1)+'번 자리 · '+(cur?ITEM_LABEL[cur]:'빈칸');
   slotGridEl.innerHTML='';
-  const cur=shelfState.tiers[uiTier].slots[slotTarget];
   for(const it of ITEMS){
     const b=document.createElement('button');
     b.type='button'; b.className='it'+(cur===it.id?' on':'');
     b.innerHTML='<span class="ic">'+itemIcon(it.id)+'</span><span class="lb">'+it.label+'</span>';
     b.onclick=()=>{
-      setSlot(uiTier,slotTarget,it.id);
-      showChip(it.label+'을(를) 놓았어요');
-      closeSlotSheet();
+      const k=slotTarget;
+      setSlot(uiTier,k,it.id);
+      renderSlotSheet();
+      slotTip((k+1)+'번 자리에 '+it.label+'을(를) 놓았어요');
     };
     slotGridEl.appendChild(b);
   }
@@ -4609,9 +4696,30 @@ function renderSlotSheet(){
     const b=document.createElement('button');
     b.type='button'; b.className='it clear';
     b.innerHTML='<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span><span class="lb">비우기</span>';
-    b.onclick=()=>{ setSlot(uiTier,slotTarget,null); showChip('자리를 비웠어요'); closeSlotSheet(); };
+    b.onclick=()=>{
+      const k=slotTarget;
+      setSlot(uiTier,k,null);
+      renderSlotSheet();
+      slotTip((k+1)+'번 자리를 비웠어요');
+    };
     slotGridEl.appendChild(b);
   }
+}
+/* 시트가 열려 있는 동안 고른 자리를 추모함 바닥에 진한 원으로 표시 */
+let slotSelMesh=null;
+function updateSlotSel(){
+  const on=slotSheetOpen&&shelfZoomOn&&!!shelfTiers[uiTier];
+  if(!on){ if(slotSelMesh) slotSelMesh.visible=false; return; }
+  if(!slotSelMesh){
+    slotSelMesh=textPlane(0.13,0.13,(c,W,H)=>drawSlotSel(c,W,H));
+    slotSelMesh.rotation.x=-Math.PI/2;
+    slotSelMesh.userData.noBox=true; slotSelMesh.userData.noBounds=true;
+  }
+  const tier=shelfTiers[uiTier];
+  if(slotSelMesh.parent!==tier) tier.add(slotSelMesh);
+  const [sx,sz]=SLOT_POS[slotTarget];
+  slotSelMesh.position.set(sx,tierFloorY(uiTier)+0.0118,sz);
+  slotSelMesh.visible=true;
 }
 document.getElementById('slotClose').onclick=closeSlotSheet;
 document.getElementById('slotDim').onclick=closeSlotSheet;
@@ -5096,7 +5204,9 @@ window.__shelfReset=()=>{ try{localStorage.removeItem(SHELF_KEY);localStorage.re
 window.__slotSheet=k=>{ openSlotSheet(k,uiTier); return {open:slotSheetOpen,slot:slotTarget}; };
 window.__slot=(k,kind)=>{ setSlot(uiTier,k,kind); return window.__shelfInfo(); };
 window.__slotInfo=()=>({open:slotSheetOpen,slot:slotTarget,
-  items:[...document.querySelectorAll('#slotGrid button')].map(b=>b.textContent.trim())});
+  items:[...document.querySelectorAll('#slotGrid button')].map(b=>b.textContent.trim()),
+  map:[...document.querySelectorAll('#slotMap button')].map(b=>b.getAttribute('aria-label')),
+  sel:!!(slotSelMesh&&slotSelMesh.visible)});
 window.__diary=()=>JSON.parse(JSON.stringify(diaryStore));
 window.__diaryOpen=t=>{ openDiary(t); return {open:diaryOpen,tier:diaryTier}; };
 window.__diaryAdd=(text,date)=>{ diaryTextEl.value=text||'';
