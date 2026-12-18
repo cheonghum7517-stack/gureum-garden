@@ -724,7 +724,7 @@ const fr={l:-1,r:1,t:1,b:-1};
    pitch: 살짝 내려다보는 각(바닥 슬롯·일기장이 보일 만큼만) · fov: 세로 화각
    halfWFront: 선반 앞면 평면에서 보이는 반폭(m, 세로 화면) · halfWLand: 가로/데스크톱 */
 const ZOOM_SHELF={pitch:6.5, yaw:0.0, fov:42.0, halfWFront:0.80, halfWLand:0.84,
-  halfWest:0.62, pan:-0.05, time:0.62, d0:400};
+  halfWest:0.62, pan:-0.05, time:0.62, d0:400, slotPitch:28};
 const SHELF_ZOOM_D0=ZOOM_SHELF.d0;
 
 function computeFit(){
@@ -4135,24 +4135,27 @@ function shelfZoomPose(aspect,out){
   if(!tg||!shelfRoot) return out;
   shelfRoot.updateMatrixWorld(true);
   const tanV=Math.tan(ZOOM_SHELF.fov*Math.PI/360);
-  const pr=ZOOM_SHELF.pitch*Math.PI/180;
+  const pitchDeg=_lerp(ZOOM_SHELF.pitch,ZOOM_SHELF.slotPitch,slotViewMix);   // 소품 시트 중엔 바닥 8칸이 보이게 더 내려다본다
+  const pr=pitchDeg*Math.PI/180;
   const a=Math.max(0.2,aspect);
   const hw=(a<0.72)?ZOOM_SHELF.halfWFront
         :ZOOM_SHELF.halfWFront+(ZOOM_SHELF.halfWLand-ZOOM_SHELF.halfWFront)*Math.min(1,(a-0.72)/0.38);
   const dist=hw/(Math.cos(pr)*tanV*a);                     // 선반 앞면 평면까지의 거리(시선축)
   const depth=(SHELF_D*0.5+Math.abs(shelfRoot.scale.z||1)*SHELF_D*0.5)*1.0;  // 앞면→뒷벽
-  const barFrac=(typeof shelfBarFrac==='number'&&shelfBarFrac>0)?shelfBarFrac:0.10;
+  let barFrac=(typeof shelfBarFrac==='number'&&shelfBarFrac>0)?shelfBarFrac:0.10;
+  /* 소품 시트가 열려 있으면 시트 높이만큼 시야를 내려, 바닥 8칸이 시트 위로 보이게 한다(slotViewMix로 부드럽게) */
+  if(slotSheetFrac>barFrac) barFrac=_lerp(barFrac,slotSheetFrac,slotViewMix);
   const panW=barFrac*0.92*(dist+depth)*tanV/Math.cos(pr);   // 하단 바에 가리지 않게 시야 중심을 아래로
   const yLocal=SHELF_BASE+uiTier*TIER_H+TIER_H*0.5;
   tg.localToWorld(_zTmp.set(0,yLocal,SHELF_D/2));
   out.cx=_zTmp.x; out.cy=_zTmp.y-panW; out.cz=_zTmp.z;
   out.yaw=shelfYawDeg()+ZOOM_SHELF.yaw;
-  out.pitch=ZOOM_SHELF.pitch;
+  out.pitch=pitchDeg;
   out.dist=dist;
   out.tan=tanV;
   return out;
 }
-let shelfBarFrac=0.10;
+let shelfBarFrac=0.10, slotSheetFrac=0, slotViewMix=0;   // slotViewMix: 소품 시트 시점 0~1
 const zMT=document.getElementById('zMaskT'), zMB=document.getElementById('zMaskB');
 const _zmA=new THREE.Vector3(), _zmB=new THREE.Vector3();
 let _zmLast='';
@@ -4197,6 +4200,9 @@ function applyShelfCamera(dt){
   const s=_sstep(shelfMix);
   if(s<=0 && !shelfZoomOn){ viewCam=cam; setOthersHidden(false); shelfFocusInit=false; updateZoomMasks(0); return; }
   orthoEquivPose(_poseA);
+  { const goal=(slotSheetOpen&&shelfZoomOn)?1:0;
+    slotViewMix+=(goal-slotViewMix)*Math.min(1,dt*6);
+    if(Math.abs(goal-slotViewMix)<0.002) slotViewMix=goal; }
   const aspect=cv.clientWidth/Math.max(1,cv.clientHeight);
   shelfZoomPose(aspect,_poseB);
   if(!shelfFocusInit || shelfZoomOn && shelfMix<=0.0001){ shelfFocus.set(_poseB.cx,_poseB.cy,_poseB.cz); shelfFocusInit=true; }
@@ -4641,6 +4647,8 @@ function openSlotSheet(k,t){
   renderSlotSheet();
   slotEl.classList.add('on'); slotEl.setAttribute('aria-hidden','false');
   slotSheetOpen=true;
+  { const sh=document.getElementById('slotSheet'), H=cv.clientHeight||1;
+    slotSheetFrac=Math.min(0.62,(sh.offsetHeight||0)/H); }
   updateSlotSel();
   markUiOpen();
   hideHint(); chipEl.classList.remove('on'); chipT=0;
