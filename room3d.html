@@ -3387,7 +3387,7 @@ function updateDog(dt,now){
   if(moving){
     const g=dog.carrying?'carry':'walk';
     const grp=MOTS[g];
-    const fr=(grp?(1/grp.fps):FRAME_DT)/(dog.fetch?1.4:1);   // 공 물어올 땐 발도 더 빠르게
+    const fr=(grp?(1/(grp.fps*(grp.sub||1))):FRAME_DT)/(dog.fetch?1.4:1);   // 공 물어올 땐 발도 더 빠르게
     const n=grp?grp.names.length:8;
     dog.fAcc+=dt;
     while(dog.fAcc>=fr){ dog.fAcc-=fr; dog.frame=(dog.frame+1)%n; }
@@ -5315,20 +5315,24 @@ const MOT_TABLE={
 /* 서 있기 대기 루프 14프레임(idle1을 부위별로 움직여 만든 컷, tools/motion/idle_warp.py) — idle1과 같은 캔버스 */
 const STAND_NAMES=[];
 for(let i=1;i<=14;i++){ const n='idle_l'+String(i).padStart(2,'0'); STAND_NAMES.push(n); MOT_TABLE[n]=[301,248,7]; }
+/* 키 컷을 12~16프레임 루프로 늘린 모션(tools/motion/key_warp.py) — 이름은 <그룹>_s01..
+   fps는 '키 컷이 바뀌는 속도'(예전과 같음), sub는 키 한 칸당 프레임 수. 실제 재생은 fps×sub.
+   names는 이미 왕복 순서로 펼쳐 둔 루프라 그대로 앞으로만 돈다.
+   keys[i]는 i번째 원본 키 컷에 해당하는 프레임들 — startDogAct의 list:[i]가 이걸로 바뀐다. */
+const MOT_STRIP=(g,n,base)=>{ const a=[]; for(let i=1;i<=n;i++){ const k=g+'_s'+String(i).padStart(2,'0'); a.push(k); MOT_TABLE[k]=MOT_TABLE[base]; } return a; };
 const MOTS={
-  eat:{names:['eat1n','eat2n','eat3n'],fps:4.2},
-  drink:{names:['water1n','water2n','water3n'],fps:4.2},
-  pet:{names:['pet1','pet2'],fps:3.6},
-  belly:{names:['belly1','belly2','belly3','belly4'],fps:3.8},
-  /* 쿠션에서 자는 모션은 2D 쿠션이 베이크된 sleep 시트 대신 바닥 자세(lie)를 쓴다
-     — 3D 쿠션(prop 'bed') 위에 얹혀 자게 하고 2D 쿠션 겹침을 없앤다 */
-  sleep:{names:['lie3','lie4'],fps:1.15},
-  lie:{names:['lie1','lie2','lie3','lie4'],fps:3.6},
-  idleq:{names:['idle1','idle2','idle3','idle4','idle5','idle6'],fps:2.6},
+  eat:{names:MOT_STRIP('eat',16,'eat1n'),fps:4.2,sub:4,keys:[[0,1,2,3],[4,5,6,7],[8,9,10,11]]},
+  drink:{names:MOT_STRIP('drink',16,'water1n'),fps:4.2,sub:4,keys:[[0,1,2,3],[4,5,6,7],[8,9,10,11]]},
+  pet:{names:MOT_STRIP('pet',14,'pet1'),fps:3.6,sub:7,keys:[[0,1,2,3,4,5,6],[7,8,9,10,11,12,13]]},
+  belly:{names:MOT_STRIP('belly',12,'belly1'),fps:3.8,sub:2,keys:[[0,1],[2,3],[4,5],[6,7]]},
+  /* 자는 모션은 2D 쿠션이 베이크된 sleep 시트 대신 바닥 자세(lie3·lie4)를 늘려 쓴다 — 3D 쿠션 위에 얹혀 잔다 */
+  sleep:{names:MOT_STRIP('sleep',14,'lie3'),fps:1.15,sub:7,keys:[[0,1,2,3,4,5,6],[7,8,9,10,11,12,13]]},
+  lie:{names:MOT_STRIP('lie',12,'lie1'),fps:3.6,sub:2,keys:[[0,1],[2,3],[4,5],[6,7]]},
+  idleq:{names:MOT_STRIP('idleq',12,'idle1'),fps:2.6,sub:2,keys:[[0,1],[2,3],[4,5],[6,7],[8,9],[10,11]]},
   stand:{names:STAND_NAMES,fps:6},
-  chew:{names:['bone1','bone2','bone3'],fps:4.2},
-  play:{names:['ball1','ball2','ball3'],fps:4.2},
-  carry:{names:['carry1','carry2','carry3'],fps:3.6}
+  chew:{names:MOT_STRIP('chew',16,'bone1'),fps:4.2,sub:4,keys:[[0,1,2,3],[4,5,6,7],[8,9,10,11]]},
+  play:{names:MOT_STRIP('play',16,'ball1'),fps:4.2,sub:4,keys:[[0,1,2,3],[4,5,6,7],[8,9,10,11]]},
+  carry:{names:MOT_STRIP('carry',12,'carry1'),fps:3.6,sub:4,keys:[[0,1,2,3],[4,5,6,7],[8,9,10,11]]}
 };
 /* 모션별 체구 보정 배율 (2026-12-17 사용자 제보 — 모션마다 강아지 크기가 달라짐)
    기준: 8프레임 걷기(pome_walk_f*) 스프라이트 속 강아지 코(nose) 크기 = 기준 1.00.
@@ -5452,9 +5456,12 @@ function startDogAct(g,o){
   hidePin();
   if(!motionReady(g)) return false;
   const m=MOTS[g];
-  const seqN=o.list?o.list.length:m.names.length;
-  const ping=(o.ping!==undefined)?!!o.ping:!o.list;
-  dog.act={g, list:o.list||null, fps:o.fps||m.fps, t:0,
+  const sub=m.sub||1;
+  // 늘린 모션: list는 원본 키 번호 → 그 키의 프레임들로 펼치고, 재생 속도는 키 속도×sub
+  const list=o.list?(m.keys?o.list.flatMap(i=>m.keys[Math.min(m.keys.length-1,i)]):o.list):null;
+  const seqN=list?list.length:m.names.length;
+  const ping=m.keys?false:((o.ping!==undefined)?!!o.ping:!o.list);
+  dog.act={g, list, fps:(o.fps||m.fps)*sub, t:0,
     dur:(o.dur===undefined)?Infinity:o.dur,
     loop:o.loop!==false, onEnd:o.onEnd||null, fi:0, fAcc:0, n:m.names.length,
     seq:ping?pingPongSeq(seqN):null, si:0};
