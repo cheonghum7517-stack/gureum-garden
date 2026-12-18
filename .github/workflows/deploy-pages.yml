@@ -1,0 +1,60 @@
+# main에 푸시하면 Cloudflare Pages(gureum-garden) 프로덕션에 배포.
+# 올리는 묶음(유진 정리 기준):
+#   루트 7개: _headers, ads.txt, bgm.mp3, index.html, manifest.json, og-cover.png, room3d.html
+#   폴더: icons/, sprites/, map-assets/(_kit 제외), assets/room3d/
+# 올리지 않는 것: README.md, supabase-schema.sql, tools/, _study/, _shots/, .gitignore, .github/ 등
+# 비밀값은 GitHub Secrets(CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID)로만 읽는다.
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pages-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build site bundle
+        run: |
+          set -euo pipefail
+          rm -rf _deploy && mkdir -p _deploy/assets
+          cp _headers ads.txt bgm.mp3 index.html manifest.json og-cover.png room3d.html _deploy/
+          cp -r icons sprites map-assets _deploy/
+          rm -rf _deploy/map-assets/_kit
+          cp -r assets/room3d _deploy/assets/
+          echo "files: $(find _deploy -type f | wc -l)"
+          (cd _deploy && find . -type f | sort)
+
+      - name: Deploy (wrangler pages deploy)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy _deploy --project-name=gureum-garden --branch=main --commit-dirty=true
+
+      - name: Check live matches repo (/, /room3d)
+        run: |
+          set -u
+          check() {
+            local path="$1" file="$2" want got
+            want=$(md5sum "$file" | cut -d' ' -f1)
+            for i in $(seq 1 12); do
+              got=$(curl -fsSL "https://gureum-garden.pages.dev${path}?v=${GITHUB_SHA}" | md5sum | cut -d' ' -f1)
+              [ "$got" = "$want" ] && { echo "OK ${path} ${got}"; return 0; }
+              sleep 10
+            done
+            echo "MISMATCH ${path}: live=${got} repo=${want}"; return 1
+          }
+          check / index.html
+          check /room3d room3d.html
