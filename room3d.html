@@ -3585,9 +3585,9 @@ function walkTo(x,z,opts){
   if(!path||!path.length) return false;
   /* 사용자가 바닥을 눌러 다른 데로 보내면 공 놀이는 그만둔다 — 공으로 가던 중이면 취소,
      공 앞에서 고개 숙이던 중이면 숨겨 둔 공을 제자리에 다시 보인다(공이 사라진 채 남지 않게) */
-  if(opts&&opts.user&&dog.fetch&&dog.fetch.phase!=='carry'){
-    if(dog.fetch.phase==='pick'||dog.fetch.phase==='play'){ const b=propById('ball'); if(b) b.visible=true; }
-    dog.fetch=null;
+  if(opts&&opts.user){
+    if(dog.ballHeld) releaseHeldBall();
+    else if(dog.fetch) dog.fetch=null;
   }
   if(dog.act) endDogAct(false);          // 걷기를 시작하면 하던 모션은 접는다
   dog.path=path;
@@ -5857,7 +5857,7 @@ function petDog(){
   if(!dog.ready) return;
   if(nightBlock()) return;
   if(dog.asleep){ say('음… 자는 중이야'); hearts(1); return; }
-  if(dog.fetch) return;
+  yieldBall();
   hearts(2+Math.floor(Math.random()*3));
   say(PET_LINES[Math.floor(Math.random()*PET_LINES.length)]);
   addNeed('happy',8);
@@ -5936,8 +5936,9 @@ function approachPoint(sp){
   return null;
 }
 function goBowl(kind){
-  if(!dog.ready||dog.asleep||dog.fetch) return;
+  if(!dog.ready||dog.asleep) return;
   if(nightBlock()) return;
+  yieldBall();
   const b=propById('bowls'); if(!b) return;
   const k=(kind==='water')?'water':'food';
   const sp=bowlSpot(k);
@@ -6043,7 +6044,7 @@ function updateBallPhys(dt){
   }
 }
 /* 공 그림 위치(캔버스 비율, 포메·말티즈 실측) — 놀기 키0은 앞발 사이 바닥의 공, 물고 앉기(키2)는 입에 문 공 */
-const BALL_UV={play:{u:0.20,v:0.876}, carry:{u:0.385,v:0.55}};
+const BALL_UV={play:{u:0.20,v:0.876}, carry:{u:0.385,v:0.55}, carryWalk:{u:0.38,v:0.70}};
 function setFace(f){
   if(dog.face!==f){ dog.face=f; dogPivot.scale.x=(f==='right')?-1:1; }
 }
@@ -6086,6 +6087,7 @@ function fetchArrive(){
   if(f.face) setFace(f.face);
   /* 공 위로 고개를 숙이는 놀기 첫 컷 — 그림 속 공이 나오는 그 프레임에 방의 공을 숨긴다(공이 2개로 보이지 않게) */
   p.visible=false;
+  dog.ballHeld=true;                                  // 지금 공은 강아지 그림 속에 있다(방 공은 숨김)
   f.phase=(f.mode==='play')?'play':'pick';
   if(!motionReady('play')){ if(f.mode==='play') kickBall(); else beginCarry(); return; }
   if(f.mode==='play'){
@@ -6106,7 +6108,7 @@ function kickBall(){
   p.position.x=Math.max(X0+0.1,Math.min(X1-0.1,p.position.x));
   p.position.z=Math.max(Z0+0.1,Math.min(Z1-0.1,p.position.z));
   syncPropHeights([p]);
-  p.visible=true;
+  p.visible=true; dog.ballHeld=false;
   setDogPose('stand',0);                             // 공이 그림에서 빠지는 같은 프레임에 서기 그림으로
   stopDogAct();
   const a=Math.atan2(o.z,o.x)+(Math.random()-0.5)*0.9;   // 강아지 → 공 방향으로
@@ -6115,7 +6117,7 @@ function kickBall(){
 }
 function beginCarry(){
   const f=dog.fetch;
-  if(!f){ const p=propById('ball'); if(p&&!p.visible){ p.visible=true; } return; }
+  if(!f){ const p=propById('ball'); if(p&&!p.visible){ p.visible=true; } dog.ballHeld=false; return; }
   dog.carrying=true;
   f.phase='carry';
   hearts(2); say('가져왔어!');
@@ -6127,22 +6129,45 @@ function endCarry(){
   dog.fetch=null;
   if(!p) return;
   const drop=()=>{
-    /* 입에 문 공 자리에서 바닥으로 톡 떨어뜨려 앞으로 살짝 굴린다 — 그림 속 공이 사라지는 프레임에 방의 공이 나타난다 */
-    const o=poseCanvasOffset('carry',BALL_UV.carry.u,BALL_UV.carry.v,dog.face,new THREE.Vector3());
-    p.position.x=Math.max(X0+0.1,Math.min(X1-0.1,dog.x+o.x));
-    p.position.z=Math.max(Z0+0.1,Math.min(Z1-0.1,dog.z+o.z));
-    syncPropHeights([p]);
-    p.visible=true;
-    launchBall(p,camFwdX()*0.45,camFwdZ()*0.45);
-    ballPhys.y=Math.max(ballPhys.y,dog.y+o.y-0.078);
-    ballPhys.vy=0;
-    ballPhys.noFetch=true;
+    dropHeldBall(BALL_UV.carry);
     addNeed('happy',12); hearts(3); say('자, 여기!');
     setDogPose('stand',0);
     stopDogAct();
   };
   if(!motionReady('carry')){ drop(); return; }
   startDogAct('carry',{list:[2],dur:1.1,fps:1,onEnd:drop});
+}
+/* 입에 문 공을 그 자리에서 바닥으로 톡 떨어뜨려 앞으로 살짝 굴린다(다시 물러 가지 않는다)
+   — 그림 속 공이 사라지는 프레임에 방의 공이 나타난다 */
+function dropHeldBall(uv){
+  const p=propById('ball');
+  dog.ballHeld=false;
+  if(!p) return;
+  const o=poseCanvasOffset('carry',uv.u,uv.v,dog.face,new THREE.Vector3());
+  p.position.x=Math.max(X0+0.1,Math.min(X1-0.1,dog.x+o.x));
+  p.position.z=Math.max(Z0+0.1,Math.min(Z1-0.1,dog.z+o.z));
+  syncPropHeights([p]);
+  p.visible=true;
+  launchBall(p,camFwdX()*0.45,camFwdZ()*0.45);
+  ballPhys.y=Math.max(ballPhys.y,dog.y+o.y-0.078);
+  ballPhys.vy=0;
+  ballPhys.noFetch=true;
+}
+/* 공을 문 채 다른 일을 시키면(바닥·부르기·밥그릇 등) 그 자리에 공을 내려놓고 넘어간다 */
+/* 공 놀이 중에 사용자가 다른 걸 시키면 공 놀이는 접는다(문 공은 그 자리에 내려놓는다) */
+function yieldBall(){
+  if(!dog.fetch && !dog.ballHeld) return;
+  if(dog.ballHeld) releaseHeldBall(); else dog.fetch=null;
+  if(dog.act) stopDogAct();
+}
+function releaseHeldBall(){
+  if(!dog.ballHeld) return;
+  const f=dog.fetch;
+  if(f&&(f.phase==='pick'||f.phase==='play')){       // 아직 입에 넣기 전 — 숨겨 둔 공을 제자리에
+    const p=propById('ball'); if(p) p.visible=true;
+    dog.ballHeld=false;
+  }else dropHeldBall(BALL_UV.carryWalk);
+  dog.carrying=false; dog.fetch=null;
 }
 /* 화면 앞쪽(카메라를 향하는) 바닥 방향 */
 function camFwdX(){ cam.updateMatrixWorld(true); const v=new THREE.Vector3(); cam.getWorldDirection(v); const L=Math.hypot(v.x,v.z)||1; return -v.x/L; }
@@ -6347,8 +6372,9 @@ function beginSleep(){
 }
 /* 쿠션을 톡 누르면 그 자리로 가서 쿠션 위에 포옥 앉아 쉰다 */
 function goCushion(){
-  if(!dog.ready||dog.fetch) return false;
+  if(!dog.ready) return false;
   if(nightBlock()) return false;
+  yieldBall();
   const b=bedSpot(); if(!b) return false;
   const ap=bedApproach(b); if(!ap) return false;
   if(dog.asleep) wakeUp();
@@ -6456,6 +6482,8 @@ function bowlTap(d){
 /* ---------- 11-12. 매 프레임 ---------- */
 function stage2Tick(dt,now){
   if(dog.carrying && !dog.path.length && !dog.act) endCarry();
+  /* 안전망: 공이 그림 속에 있다고 표시됐는데 물고 걷기·무는 컷·내려놓기 중 어느 것도 아니면(다른 동작에 끊긴 경우) 바로 내려놓는다 */
+  if(dog.ballHeld && !dog.carrying && !dog.fetch && !(dog.act && dog.act.g==='carry')) releaseHeldBall();
   if(pinRoot.visible){
     const t=now*0.001;
     const bob=Math.sin(t*3.2)*0.010;
