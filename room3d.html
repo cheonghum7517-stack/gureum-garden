@@ -3190,13 +3190,26 @@ function syncCamRight(){ camRight.setFromMatrixColumn(viewCam.matrixWorld,0); }
 /* ---------- 우리 아이 강아지 모습(견종 몸 + 털색) ----------
    털색: 포메 인형 원본의 털(밝고 채도 있는 부분)만 사진에서 뽑은 색으로 바꾼다.
    눈·코·그림자처럼 어둡거나 채도가 없는 부분은 그대로 둔다. 브라우저에서 처리(서버·비용 없음).
-   견종 몸: 지금은 포메 몸 하나 — 견종별 그림이 생기면 BREEDS[].dir 에 폴더를 넣으면 된다. */
+   견종 몸: 그림 폴더가 있는 몸(BODIES)만 쓴다. 아직 그림이 없는 견종은 가장 가까운 몸(BREEDS[].body)에
+   털색만 입힌다. 새 견종 그림이 생기면 BODIES에 폴더를 넣고 BREEDS[].body를 바꾸면 된다.
+   폴더 안 파일 이름은 포메와 같다(pome_walk_f1~8, mot_*). */
 const DOG_KEY='gureum_room3d_dog_v1';
+const BODIES={
+  pome:{dir:'assets/room3d/',tint:'warm'},                       // 크림 포메 인형(원본)
+  maltese:{dir:'assets/room3d/breeds/maltese/',tint:'light'}      // 흰 말티즈 인형(귀 처진 몸)
+};
 const BREEDS=[
-  {id:'pome',label:'포메라니안'},{id:'maltese',label:'말티즈'},{id:'bichon',label:'비숑'},
-  {id:'poodle',label:'푸들'},{id:'shih',label:'시츄'},{id:'corgi',label:'웰시코기'},
-  {id:'golden',label:'골든리트리버'},{id:'beagle',label:'비글'},{id:'mix',label:'믹스·기타'}
+  {id:'pome',label:'포메라니안',body:'pome'},{id:'maltese',label:'말티즈',body:'maltese'},
+  {id:'bichon',label:'비숑',body:'maltese'},{id:'poodle',label:'푸들',body:'maltese'},
+  {id:'shih',label:'시츄',body:'maltese'},{id:'corgi',label:'웰시코기',body:'pome'},
+  {id:'golden',label:'골든리트리버',body:'maltese'},{id:'beagle',label:'비글',body:'maltese'},
+  {id:'mix',label:'믹스·기타',body:'pome'}
 ];
+function bodyOf(breed){
+  const b=BREEDS.find(x=>x.id===breed);
+  return (b&&BODIES[b.body])?b.body:'pome';
+}
+let dogBody='pome', dogBodyWant='pome';                 // 화면에 올라간 몸 / 받고 있는 몸(loadDog 때 정해진다)
 const COAT_BASE=[235,210,176];                         // 포메 인형 원본 털 중앙값(실측)
 const COAT_BASE_L=(0.299*COAT_BASE[0]+0.587*COAT_BASE[1]+0.114*COAT_BASE[2])/255;
 function validCoat(c){
@@ -3217,13 +3230,32 @@ function saveDogLook(){
   try{ localStorage.setItem(DOG_KEY,JSON.stringify({v:1,breed:dogLook.breed,coat:dogLook.coat,at:Date.now()})); cloudDirty(); return true; }
   catch(e){ return false; }
 }
-function recolorCanvas(img,coat){
+const COAT_LIGHT_L=0.88;                                // 흰 말티즈 인형 털 밝기 중앙값(실측)
+function recolorCanvas(img,coat,body){
   const w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
   const c=CV(w,h), g=c.getContext('2d',{willReadFrequently:true});
   g.drawImage(img,0,0);
   if(!coat) return c;
   const d=g.getImageData(0,0,w,h), p=d.data;
   const tr=coat[0], tg=coat[1], tb=coat[2];
+  if((BODIES[body||dogBody]||BODIES.pome).tint==='light'){
+    /* 흰 몸: 채도가 거의 없는 밝은 털만 바꾼다. 눈·코(어둡다)·혀·발바닥(분홍·갈색, 채도 있다)은 그대로 */
+    for(let i=0;i<p.length;i+=4){
+      if(p[i+3]===0) continue;
+      const r=p[i], gg=p[i+1], b=p[i+2];
+      const mx=Math.max(r,gg,b), mn=Math.min(r,gg,b);
+      const sat=(mx-mn)/(mx+0.001);
+      const L=(0.299*r+0.587*gg+0.114*b)/255;
+      let w1=(L-0.42)/0.18;   w1=w1<0?0:(w1>1?1:w1);
+      let w2=(0.30-sat)/0.12; w2=w2<0?0:(w2>1?1:w2);
+      const wt=w1*w2; if(wt<=0) continue;
+      const k=Math.min(1.12,L/COAT_LIGHT_L);
+      const nr=Math.min(255,tr*k), ng=Math.min(255,tg*k), nb=Math.min(255,tb*k);
+      p[i]=r+(nr-r)*wt; p[i+1]=gg+(ng-gg)*wt; p[i+2]=b+(nb-b)*wt;
+    }
+    g.putImageData(d,0,0);
+    return c;
+  }
   for(let i=0;i<p.length;i+=4){
     if(p[i+3]===0) continue;
     const r=p[i], gg=p[i+1], b=p[i+2];
@@ -3258,16 +3290,47 @@ function reapplyDogLook(){
   }
 }
 
-async function loadDog(){
-  for(let i=1;i<=8;i++){
-    const url=`assets/room3d/pome_walk_f${i}.webp`;
-    const img=await new Promise((res,rej)=>{
-      const im=new Image(); im.decoding='async';
-      im.onload=()=>res(im); im.onerror=()=>rej(new Error(url)); im.src=url;
-    });
-    const t=dogTexFromImg(img);
-    TEXS.push(t); SPR['pome_walk_f'+i]=t;
+/* 몸 바꾸기 — 이미 만든 텍스처는 그대로 두고 그림만 새 몸 폴더에서 다시 받아 끼운다(메시·머티리얼 공유 유지) */
+function loadImg(url){
+  return new Promise((res,rej)=>{
+    const im=new Image(); im.decoding='async';
+    im.onload=()=>res(im); im.onerror=()=>rej(new Error(url)); im.src=url;
+  });
+}
+async function swapDogBody(body){
+  if(!BODIES[body]||body===dogBody) return true;
+  const prev=dogBodyWant; dogBodyWant=body;       // 지금부터 받는 모션 그림은 새 몸 폴더에서
+  const dir=BODIES[body].dir, jobs=[];
+  for(const [n,t] of Object.entries(SPR)){
+    if(!t) continue;
+    const file=n.startsWith('pome_walk_f')?n+'.webp':'mot_'+n+'.webp';
+    jobs.push(loadImg(dir+file).then(im=>[t,im]));
   }
+  let got;
+  try{ got=await Promise.all(jobs); }catch(e){ console.warn('[dog] body swap failed',e); dogBodyWant=prev; return false; }
+  dogBody=body;
+  for(const [t,im] of got){
+    t.userData.src=im;
+    t.image=dogLook.coat?recolorCanvas(im,dogLook.coat,body):im;
+    t.needsUpdate=true;
+  }
+  return true;
+}
+
+async function loadDog(){
+  dogBody=dogBodyWant=bodyOf(dogLook.breed);
+  let walk;
+  const getWalk=b=>Promise.all([1,2,3,4,5,6,7,8].map(i=>loadImg(BODIES[b].dir+`pome_walk_f${i}.webp`)));
+  try{ walk=await getWalk(dogBody); }
+  catch(e){
+    if(dogBody==='pome') throw e;
+    console.warn('[dog] body not available, using pome',e);   // 견종 그림을 못 받으면 기본 몸으로
+    dogBody=dogBodyWant='pome'; walk=await getWalk('pome');
+  }
+  walk.forEach((img,i)=>{
+    const t=dogTexFromImg(img);
+    TEXS.push(t); SPR['pome_walk_f'+(i+1)]=t;
+  });
   const g=new THREE.PlaneGeometry(DOG_W,DOG_H);
   g.translate(0,DOG_H/2,0);                       // 밑동 = y0 (발바닥 선)
   g.userData.gkey='walk|'+WALK_DIMS[0]+'|1';      // setDogPose 재구축 방지
@@ -5520,7 +5583,14 @@ function loadMotionTex(){
     while(q.length){
       const n=q.shift();
       for(let k=0;k<3;k++){
-        try{ SPR[n]=await loadDogTex('assets/room3d/mot_'+n+'.webp'); break; }
+        try{
+          const b=dogBodyWant, t=await loadDogTex(BODIES[b].dir+'mot_'+n+'.webp');
+          if(b!==dogBodyWant){                    // 받는 사이 몸이 바뀌었으면 새 몸 그림으로 다시
+            const im=await loadImg(BODIES[dogBodyWant].dir+'mot_'+n+'.webp');
+            t.userData.src=im; t.image=dogLook.coat?recolorCanvas(im,dogLook.coat,dogBodyWant):im; t.needsUpdate=true;
+          }
+          SPR[n]=t; break;
+        }
         catch(e){
           if(k===2) window.__MOT_FAIL.push(n);
           await new Promise(r=>setTimeout(r,180*(k+1)));
@@ -6432,22 +6502,19 @@ const onbHeroCv=document.getElementById('onbHero');
 const onbPinEl=document.getElementById('onbPin'), onbSwEl=document.getElementById('onbSw');
 const onbNameEl=document.getElementById('onbName'), onbBreedsEl=document.getElementById('onbBreeds');
 const ONB_SWATCH=[[250,246,238],[236,208,160],[214,160,96],[150,96,58],[170,168,165],[58,52,50]];
-let onbOpen=false, onbFile=null, onbCoat=null, onbAutoCoat=null, onbBreed='pome', onbPreviewImg=null;
-function onbPreviewSrc(){
-  if(onbPreviewImg) return Promise.resolve(onbPreviewImg);
-  return new Promise(res=>{
-    const im=new Image();
-    im.onload=()=>{ onbPreviewImg=im; res(im); };
-    im.onerror=()=>res(null);
-    im.src='assets/room3d/mot_idle_l01.webp';
-  });
+let onbOpen=false, onbFile=null, onbCoat=null, onbAutoCoat=null, onbBreed='pome';
+const onbPreviewImg={};                                   // 몸별 미리보기 그림
+function onbPreviewSrc(body){
+  if(onbPreviewImg[body]) return Promise.resolve(onbPreviewImg[body]);
+  return loadImg(BODIES[body].dir+'mot_idle_l01.webp').then(im=>(onbPreviewImg[body]=im)).catch(()=>null);
 }
-function onbDrawDog(cv,coat){
-  onbPreviewSrc().then(im=>{
-    if(!im) return;
+function onbDrawDog(cv,coat,breed){
+  const body=bodyOf(breed);
+  onbPreviewSrc(body).then(im=>{
+    if(!im||bodyOf(breed)!==body) return;
     const g=cv.getContext('2d');
     g.clearRect(0,0,cv.width,cv.height);
-    g.drawImage(recolorCanvas(im,coat),0,0,cv.width,cv.height);
+    g.drawImage(recolorCanvas(im,coat,body),0,0,cv.width,cv.height);
   });
 }
 function onbRenderSw(){
@@ -6467,14 +6534,14 @@ function onbSetCoat(c,pin){
   if(pin){ onbPinEl.style.display='block'; onbPinEl.style.left=pin[0]+'%'; onbPinEl.style.top=pin[1]+'%';
     onbPinEl.style.background='rgb('+onbCoat.join(',')+')'; }
   else onbPinEl.style.display='none';
-  onbRenderSw(); onbDrawDog(onbDogCv,onbCoat);
+  onbRenderSw(); onbDrawDog(onbDogCv,onbCoat,onbBreed);
 }
 function onbRenderBreeds(){
   onbBreedsEl.innerHTML='';
   for(const b of BREEDS){
     const el=document.createElement('button'); el.type='button';
     el.textContent=b.label; if(b.id===onbBreed) el.className='on';
-    el.onclick=()=>{ onbBreed=b.id; onbRenderBreeds(); };
+    el.onclick=()=>{ onbBreed=b.id; onbRenderBreeds(); onbDrawDog(onbDogCv,onbCoat,onbBreed); };
     onbBreedsEl.appendChild(el);
   }
 }
@@ -6488,7 +6555,7 @@ function onbAutoPick(g,S){
 }
 function onbShowStep(n){
   onbS1.hidden=(n!==1); onbS2.hidden=(n!==2);
-  if(n===1) onbDrawDog(onbHeroCv,dogLook.coat);
+  if(n===1) onbDrawDog(onbHeroCv,dogLook.coat,dogLook.breed);
 }
 function openOnb(){
   onbOpen=true; markUiOpen();
@@ -6554,6 +6621,7 @@ document.getElementById('onbGo').onclick=async()=>{
   const okShelf=saveShelf();
   dogLook={breed:onbBreed,coat:onbCoat};
   const okLook=saveDogLook();
+  if(bodyOf(onbBreed)!==dogBody) await swapDogBody(bodyOf(onbBreed));
   reapplyDogLook();
   rebuildTier(0); updateSlotHints(); updateShelfBar(); report();
   closeOnb();
@@ -6561,7 +6629,7 @@ document.getElementById('onbGo').onclick=async()=>{
 };
 document.getElementById('memOnbBtn').onclick=()=>{ closeMem(); openOnb(); };
 window.__openOnb=openOnb;
-window.__dogLook=()=>({breed:dogLook.breed,coat:dogLook.coat,firstVisit:FIRST_VISIT,onb:onbOpen});
+window.__dogLook=()=>({breed:dogLook.breed,coat:dogLook.coat,body:dogBody,firstVisit:FIRST_VISIT,onb:onbOpen});
 
 /* ── 계정 저장(Supabase public.rooms) ─────────────────────────────
    메인 정원(index.html)과 같은 주소·같은 로그인 세션을 같이 쓴다(브라우저 저장소의 Supabase 세션).
