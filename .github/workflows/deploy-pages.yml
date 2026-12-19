@@ -1,4 +1,8 @@
 # main에 푸시하면 Cloudflare Pages(gureum-garden) 프로덕션에 배포.
+# main이 아닌 브랜치에 푸시하면 같은 묶음을 '미리보기'로 올린다(실제 사이트는 안 바뀜).
+#   주소: https://<브랜치 이름에서 / 등을 -로 바꾼 것, 최대 28자>.gureum-garden.pages.dev
+#   예: claude/project-thread-uy2bzo → https://claude-project-thread-uy2bzo.gureum-garden.pages.dev/room3d
+#   미리보기 주소는 Actions 실행 요약(Summary)에도 적힌다. 로그인(Supabase)은 실제 주소에서만 확인할 것.
 # 올리는 묶음(유진 정리 기준):
 #   루트 7개: _headers, ads.txt, bgm.mp3, index.html, manifest.json, og-cover.png, room3d.html
 #   폴더: icons/, sprites/, map-assets/(_kit 제외), assets/room3d/
@@ -8,11 +12,11 @@ name: Deploy to Cloudflare Pages
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   workflow_dispatch:
 
 concurrency:
-  group: pages-production
+  group: pages-${{ github.ref_name }}
   cancel-in-progress: false
 
 permissions:
@@ -37,20 +41,33 @@ jobs:
           (cd _deploy && find . -type f | sort)
 
       - name: Deploy (wrangler pages deploy)
+        id: wr
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy _deploy --project-name=gureum-garden --branch=main --commit-dirty=true
+          # main → 프로덕션, 그 밖의 브랜치 → 그 브랜치 이름의 미리보기
+          command: pages deploy _deploy --project-name=gureum-garden --branch=${{ github.ref_name }} --commit-dirty=true
 
       - name: Check live matches repo (/, /room3d)
+        env:
+          ALIAS_URL: ${{ steps.wr.outputs.pages-deployment-alias-url }}
+          DEPLOY_URL: ${{ steps.wr.outputs.deployment-url }}
         run: |
           set -u
+          if [ "${GITHUB_REF_NAME}" = "main" ]; then
+            BASE="https://gureum-garden.pages.dev"
+          else
+            BASE="${ALIAS_URL:-${DEPLOY_URL}}"
+            BASE="${BASE%/}"
+            echo "### 미리보기: ${BASE}/room3d" >> "$GITHUB_STEP_SUMMARY"
+            echo "preview: ${BASE}/room3d"
+          fi
           check() {
             local path="$1" file="$2" want got
             want=$(md5sum "$file" | cut -d' ' -f1)
             for i in $(seq 1 12); do
-              got=$(curl -fsSL "https://gureum-garden.pages.dev${path}?v=${GITHUB_SHA}" | md5sum | cut -d' ' -f1)
+              got=$(curl -fsSL "${BASE}${path}?v=${GITHUB_SHA}" | md5sum | cut -d' ' -f1)
               [ "$got" = "$want" ] && { echo "OK ${path} ${got}"; return 0; }
               sleep 10
             done
