@@ -6684,11 +6684,16 @@ onbGoEl.onclick=async()=>{
   const okShelf=saveShelf();
   dogLook={breed:onbBreed,coat:onbCoat};
   const okLook=saveDogLook();
-  if(bodyOf(onbBreed)!==dogBody) await swapDogBody(bodyOf(onbBreed));
+  /* 창은 바로 닫는다 — 다른 몸(견종) 그림은 뒤에서 받아 다 모이면 한 번에 갈아입는다(그동안은 지금 몸에 새 털색) */
   reapplyDogLook();
   rebuildTier(0); updateSlotHints(); updateShelfBar(); report();
   closeOnb();
-  showChip((okShelf&&okLook)?(wasEdit?'고친 대로 저장했어요':((p.name||'우리 아이')+'의 방이에요')):'사진이 커서 저장하지 못했어요',2600);
+  const msg=(okShelf&&okLook)?(wasEdit?'고친 대로 저장했어요':((p.name||'우리 아이')+'의 방이에요')):'사진이 커서 저장하지 못했어요';
+  const want=bodyOf(onbBreed);
+  if(want===dogBody){ showChip(msg,2600); return; }
+  showChip(msg+' · 새 모습으로 갈아입는 중',4000);
+  const ok=await swapDogBody(want);
+  if(ok) showChip('새 모습으로 갈아입었어요',2000);
 };
 /* 소개 창의 버튼 — 강아지를 이미 만들었으면 고치기로 연다 */
 function hasDogMade(){ try{ return !!localStorage.getItem(DOG_KEY); }catch(e){ return false; } }
