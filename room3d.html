@@ -249,6 +249,24 @@
   .onbBreeds button.on{background:var(--glassOn);border-color:var(--accent);box-shadow:0 0 0 2px #ecd9b6 inset}
   body.night .onbBreeds button{background:rgba(52,62,98,.8);border-color:rgba(160,175,215,.3)}
   body.night .onbBreeds button.on{background:rgba(96,84,64,.9);border-color:#c9a670}
+  /* 강아지 고치기 — 상단 오른쪽 작은 버튼(온보딩에서 정한 사진·털색·이름·견종을 다시 고친다) */
+  #editDog{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:21;
+    display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;
+    background:var(--glass);color:var(--ink);padding:7px 11px 7px 9px;font:700 11.5px/1 inherit;font-family:inherit;
+    box-shadow:0 2px 6px -3px rgba(120,90,55,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  #editDog svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  body.night #editDog{background:rgba(38,46,76,.86);color:#e8e2d6;border-color:rgba(160,175,215,.3)}
+  body.editing #editDog{display:none}
+  /* 문 → 나가기 — 방 문을 누르면 문 위에 「나가기」 하나가 뜬다(메인 정원으로) */
+  #doorExit{position:absolute;z-index:23;transform:translate(-50%,-100%);display:none;align-items:center;gap:4px;
+    border:1px solid var(--accent);border-radius:999px;background:var(--glassOn);color:var(--ink);text-decoration:none;
+    padding:10px 16px;font:800 13px/1 inherit;font-family:inherit;white-space:nowrap;
+    box-shadow:0 6px 18px -8px rgba(74,52,30,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  #doorExit.on{display:flex}
+  #doorExit svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  body.night #doorExit{background:rgba(96,84,64,.92);color:#f3e9d4;border-color:#c9a670}
+  #onbCancel{display:none}
+  #onb.edit #onbCancel{display:block}
   #memOnbBtn{margin-top:2px;width:100%;border:1px dashed rgba(180,150,110,.6);background:rgba(255,255,255,.5);
     border-radius:11px;padding:8px;font:700 11.5px/1 inherit;color:var(--ink2);font-family:inherit}
   body.night #memOnbBtn{background:rgba(52,62,98,.6);border-color:rgba(160,175,215,.35);color:#c6cfe6}
@@ -503,7 +521,9 @@
     <h1>내 아이의 방</h1>
     <p>마루를 톡 누르면 아이가 걸어가요</p>
   </header>
-  <div id="hint">바닥을 누르면 강아지가 걸어가요 · 가구는 「가구 편집」에서 옮겨요</div>
+  <a id="doorExit" href="/" aria-label="정원으로 나가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/></svg>나가기</a>
+  <button id="editDog" type="button" aria-label="우리 아이 강아지 고치기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>강아지 고치기</button>
+  <div id="hint">바닥을 누르면 강아지가 걸어가요 · 문을 누르면 정원으로 나가요</div>
 
   <div id="say"></div>
   <div id="chip"></div>
@@ -588,7 +608,7 @@
         <button id="onbSkip" class="onbLink" type="button">나중에 할게요</button>
       </div>
       <div id="onbS2" hidden>
-        <h2>이 아이가 맞나요?</h2>
+        <h2 id="onbS2Title">이 아이가 맞나요?</h2>
         <div class="onbRow">
           <div class="onbPhoto" id="onbPhotoBox"><canvas id="onbPhoto" width="240" height="240"></canvas><span id="onbPin"></span></div>
           <span class="onbArrow" aria-hidden="true">→</span>
@@ -600,6 +620,7 @@
         <div class="onbF">견종<div class="onbBreeds" id="onbBreeds"></div></div>
         <button id="onbGo" class="onbMain" type="button">우리 방으로</button>
         <button id="onbBack" class="onbLink" type="button">사진 다시 고르기</button>
+        <button id="onbCancel" class="onbLink" type="button">고치지 않고 닫기</button>
       </div>
     </div>
   </div>
@@ -1407,10 +1428,15 @@ const dayGroup=[], nightGroup=[];
 
 /* --- 문 --- */
 const doorGlows=[];
+/* 문 탭 대상 — 문틀·문짝·문 너머 구멍(보이지 않는 판)을 한 그룹으로 묶는다(누르면 「나가기」) */
+const doorRoot=new THREE.Group(); doorRoot.userData.id='door'; room.add(doorRoot);
+let doorPivot=null;
 {
   const frame=new THREE.Mesh(archRingGeo(DOOR.w, DOOR.h, 0.078, T+0.10, 0.024), matWoodD);
   frame.position.set(DOOR.x, 0, Z0-T/2);
-  frame.castShadow=true; frame.receiveShadow=true; room.add(frame);
+  frame.castShadow=true; frame.receiveShadow=true; doorRoot.add(frame);
+  const hole=new THREE.Mesh(archPlaneGeo(DOOR.w, DOOR.h, 1.0), new THREE.MeshBasicMaterial({visible:false}));
+  hole.position.set(DOOR.x, 0, Z0-T/2); doorRoot.add(hole);
 
   // 문턱 (바닥에서 살짝 솟은 나무 판)
   const sill=RB(DOOR.w+0.16,0.045,0.24,0.018,matWoodD,5);
@@ -1420,7 +1446,7 @@ const doorGlows=[];
   const pivot=new THREE.Group();
   pivot.position.set(DOOR.x-DOOR.w/2+0.015, 0, Z0+0.01);
   pivot.rotation.y=-0.86;
-  room.add(pivot);
+  doorRoot.add(pivot); doorPivot=pivot;
   const pw=DOOR.w-0.07;
   const panelGeo=new THREE.ExtrudeGeometry(archShape(pw, DOOR.h-0.04, 0),{
     depth:0.062, bevelEnabled:true, bevelSize:0.014, bevelThickness:0.014,
@@ -3755,6 +3781,7 @@ function rayPick(ev){
   else if(shelfRoot){                                // 편집 OFF — 추모 선반·우편함·장난감·패드는 탭 대상
     objs.push(shelfRoot);
     if(!shelfZoomOn && mailboxRoot) objs.push(mailboxRoot);
+    if(!shelfZoomOn) objs.push(doorRoot);
     if(!shelfZoomOn) for(const id of INTERACT_IDS){
       const q=propById(id); if(q) objs.push(q);
     }
@@ -3780,6 +3807,7 @@ function rayPick(ev){
       continue;
     }
     if(q.userData.id==='mailbox' && !editMode) return {kind:'guest',prop:q};
+    if(q.userData.id==='door') return editMode?null:{kind:'door'};
     if(!editMode && (q.userData.id==='ball'||q.userData.id==='bone'||q.userData.id==='bowls'||q.userData.id==='pad'||q.userData.id==='bed'))
       return {kind:q.userData.id,prop:q,point:h.point};
     return {kind:'prop',prop:q};
@@ -3953,7 +3981,7 @@ cv.addEventListener('pointerdown',ev=>{
   const hit=hitTest(ev);
   /* 밤 모드 — 강아지 관련 상호작용(이동·공·개껌·밥그릇·패드·쿠션·쓰다듬기)은 잠근다.
      추모함(선반)·우편함·가구 편집은 밤에도 그대로. */
-  if(nightTarget===1 && !editMode && !(hit && (hit.kind==='shelf' || hit.kind==='guest'))){
+  if(nightTarget===1 && !editMode && !(hit && (hit.kind==='shelf' || hit.kind==='guest' || hit.kind==='door'))){
     nightBlock();
     return;
   }
@@ -4012,6 +4040,12 @@ cv.addEventListener('pointerdown',ev=>{
     hideHint();
     return;
   }
+  if(!editMode && hit && hit.kind==='door'){            // 문 탭 = 「나가기」 버튼
+    pd={kind:'door',x0:ev.clientX,y0:ev.clientY,moved:false};
+    try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
+    hideHint();
+    return;
+  }
   if(!editMode && hit && hit.kind==='guest'){           // 우편함 탭 = 방명록
     pd={kind:'guest',x0:ev.clientX,y0:ev.clientY,moved:false};
     try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
@@ -4028,7 +4062,7 @@ cv.addEventListener('pointerdown',ev=>{
   hideHint();
 });
 cv.addEventListener('pointermove',ev=>{
-  if(!pd) return;
+  if(!pd){ doorHover(ev); return; }
   if(!pd.moved && Math.hypot(ev.clientX-pd.x0, ev.clientY-pd.y0)>7) pd.moved=true;
   if(pd.kind==='toy'){
     if(!pd.grabbed && pd.moved){          // 꾹 누르지 않아도 끌면 바로 집힌다
@@ -4079,6 +4113,7 @@ function endPointer(ev){
     if(d.kind==='dog') petDog();
     else if(d.kind==='shelf') onShelfTap(d);
     else if(d.kind==='guest') openGuest();
+    else if(d.kind==='door') showDoorExit();
     else if(d.kind==='bowls') bowlTap(d);
     else if(d.kind==='pad') padTap();
     else if(d.kind==='floor' && d.point){
@@ -4725,6 +4760,7 @@ function shrinkPhoto(file){
 
 /* ---------- 우리 아이 소개 편집 팝업(메모지 탭 — 이름·태어난 날·떠난 날·견종·소개글) ---------- */
 const memEl=document.getElementById('mem');
+const memOnbBtnEl=document.getElementById('memOnbBtn');
 const memSubEl=document.getElementById('memSub');
 const memTabsEl=document.getElementById('memTabs');
 const memNameEl=document.getElementById('memName');
@@ -4762,6 +4798,7 @@ function renderMem(){
   memPassedEl.value=p.passed||'';
   if(memIntroEl.value!==(p.intro||'')) memIntroEl.value=p.intro||'';
   memClearEl.textContent='이 자리 비우기';
+  memOnbBtnEl.textContent=hasDogMade()?'우리 아이 강아지 고치기 (사진·털색·견종)':'사진으로 우리 아이 강아지 만들기';
 }
 function openMem(t){
   if(typeof t==='number') uiTier=Math.max(0,Math.min(2,t|0));
@@ -6502,7 +6539,9 @@ const onbHeroCv=document.getElementById('onbHero');
 const onbPinEl=document.getElementById('onbPin'), onbSwEl=document.getElementById('onbSw');
 const onbNameEl=document.getElementById('onbName'), onbBreedsEl=document.getElementById('onbBreeds');
 const ONB_SWATCH=[[250,246,238],[236,208,160],[214,160,96],[150,96,58],[170,168,165],[58,52,50]];
-let onbOpen=false, onbFile=null, onbCoat=null, onbAutoCoat=null, onbBreed='pome';
+let onbOpen=false, onbFile=null, onbCoat=null, onbAutoCoat=null, onbBreed='pome', onbEdit=false;
+const onbGoEl=document.getElementById('onbGo'), onbBackEl=document.getElementById('onbBack');
+const onbS2TitleEl=document.getElementById('onbS2Title');
 const onbPreviewImg={};                                   // 몸별 미리보기 그림
 function onbPreviewSrc(body){
   if(onbPreviewImg[body]) return Promise.resolve(onbPreviewImg[body]);
@@ -6557,18 +6596,45 @@ function onbShowStep(n){
   onbS1.hidden=(n!==1); onbS2.hidden=(n!==2);
   if(n===1) onbDrawDog(onbHeroCv,dogLook.coat,dogLook.breed);
 }
-function openOnb(){
+/* 사진을 정사각 칸에 꽉 차게 그리고, 가운데 색을 사진 색으로 뽑는다 */
+function onbDrawPhoto(im){
+  const S=onbPhotoCv.width, g=onbPhotoCv.getContext('2d',{willReadFrequently:true});
+  g.fillStyle='#f6ecd8'; g.fillRect(0,0,S,S);
+  if(!im) return null;
+  const sc=Math.max(S/im.width,S/im.height), dw=im.width*sc, dh=im.height*sc;
+  g.drawImage(im,(S-dw)/2,(S-dh)/2,dw,dh);
+  return onbAutoPick(g,S);
+}
+function onbSetMode(edit){
+  onbEdit=!!edit;
+  onbEl.classList.toggle('edit',onbEdit);
+  onbS2TitleEl.textContent=onbEdit?'우리 아이 고치기':'이 아이가 맞나요?';
+  onbGoEl.textContent=onbEdit?'고친 대로 저장':'우리 방으로';
+  onbBackEl.textContent=onbEdit?'사진 바꾸기':'사진 다시 고르기';
+}
+function openOnb(opts){
   onbOpen=true; markUiOpen();
   onbEl.classList.add('on'); onbEl.setAttribute('aria-hidden','false');
   onbFile=null; onbBreed=dogLook.breed||'pome';
   const p=shelfState.tiers[0];
   onbNameEl.value=(p&&p.filled&&p.name&&p.name!=='포메')?p.name:'';
-  onbShowStep(1);
+  onbSetMode(opts&&opts.edit);
+  if(!onbEdit){ onbShowStep(1); return; }
+  /* 고치기: 사진 고르기를 건너뛰고 지금 모습(저장된 사진·털색·견종·이름)으로 바로 연다 */
+  onbAutoCoat=null; onbDrawPhoto(null);
+  onbShowStep(2); onbRenderBreeds(); onbSetCoat(dogLook.coat,null);
+  if(p&&p.photo){
+    const im=new Image();
+    im.onload=()=>{ if(!onbOpen||!onbEdit||onbFile) return; onbAutoCoat=onbDrawPhoto(im); onbRenderSw(); };
+    im.src=p.photo;
+  }
 }
 function closeOnb(){
-  onbOpen=false;
+  onbOpen=false; onbSetMode(false);
   onbEl.classList.remove('on'); onbEl.setAttribute('aria-hidden','true');
 }
+document.getElementById('editDog').onclick=()=>{ if(onbOpen) return; if(memOpen) closeMem(); openOnb({edit:true}); };
+document.getElementById('onbCancel').onclick=()=>{ closeOnb(); };
 document.getElementById('onbPick').onclick=()=>{ markUiOpen(); onbFileEl.value=''; onbFileEl.click(); };
 document.getElementById('onbBack').onclick=()=>{ markUiOpen(); onbFileEl.value=''; onbFileEl.click(); };
 document.getElementById('onbSkip').onclick=()=>{
@@ -6585,11 +6651,7 @@ onbFileEl.addEventListener('change',()=>{
     im.onerror=()=>showChip('사진을 읽지 못했어요');
     im.onload=()=>{
       onbFile=f;
-      const S=onbPhotoCv.width, g=onbPhotoCv.getContext('2d',{willReadFrequently:true});
-      const sc=Math.max(S/im.width,S/im.height), dw=im.width*sc, dh=im.height*sc;
-      g.fillStyle='#f6ecd8'; g.fillRect(0,0,S,S);
-      g.drawImage(im,(S-dw)/2,(S-dh)/2,dw,dh);
-      onbAutoCoat=onbAutoPick(g,S);
+      onbAutoCoat=onbDrawPhoto(im);
       onbShowStep(2); onbRenderBreeds(); onbSetCoat(onbAutoCoat,null);
     };
     im.src=fr.result;
@@ -6606,10 +6668,11 @@ document.getElementById('onbPhotoBox').addEventListener('pointerdown',ev=>{
   let R=0,G=0,B=0,n=0; for(let i=0;i<d.length;i+=4){ R+=d[i]; G+=d[i+1]; B+=d[i+2]; n++; }
   onbSetCoat([R/n,G/n,B/n],[fx*100,fy*100]);
 });
-document.getElementById('onbGo').onclick=async()=>{
-  if(!onbFile) return;
+onbGoEl.onclick=async()=>{
+  if(!onbFile&&!onbEdit) return;
+  const wasEdit=onbEdit;
   let photo=null;
-  try{ photo=await shrinkPhoto(onbFile); }catch(e){}
+  if(onbFile){ try{ photo=await shrinkPhoto(onbFile); }catch(e){} }
   const p=shelfState.tiers[0];
   const nm=onbNameEl.value.trim().slice(0,12);
   if(nm) p.name=nm;
@@ -6625,10 +6688,63 @@ document.getElementById('onbGo').onclick=async()=>{
   reapplyDogLook();
   rebuildTier(0); updateSlotHints(); updateShelfBar(); report();
   closeOnb();
-  showChip((okShelf&&okLook)?((p.name||'우리 아이')+'의 방이에요'):'사진이 커서 저장하지 못했어요',2600);
+  showChip((okShelf&&okLook)?(wasEdit?'고친 대로 저장했어요':((p.name||'우리 아이')+'의 방이에요')):'사진이 커서 저장하지 못했어요',2600);
 };
-document.getElementById('memOnbBtn').onclick=()=>{ closeMem(); openOnb(); };
+/* 소개 창의 버튼 — 강아지를 이미 만들었으면 고치기로 연다 */
+function hasDogMade(){ try{ return !!localStorage.getItem(DOG_KEY); }catch(e){ return false; } }
+document.getElementById('memOnbBtn').onclick=()=>{ closeMem(); openOnb({edit:hasDogMade()}); };
+/* ── 문 → 「나가기」 ─────────────────────────────────────────────
+   문(문틀·문짝·문 너머)을 누르면 문이 조금 더 열리고, 문 위에 「나가기」 버튼 하나가 뜬다.
+   버튼은 메인 정원(/)으로 가는 링크. 다른 곳을 누르거나 10초가 지나면 닫힌다. */
+const doorExitEl=document.getElementById('doorExit');
+const doorTop=new THREE.Vector3();
+let doorExitT=0, doorExitRaf=0, doorSwing=null;
+function swingDoor(to){
+  if(!doorPivot) return;
+  doorSwing={from:doorPivot.rotation.y,to,t0:performance.now()};
+}
+function placeDoorExit(){
+  if(!doorExitEl.classList.contains('on')) { doorExitRaf=0; return; }
+  if(doorSwing&&doorPivot){
+    const k=Math.min(1,(performance.now()-doorSwing.t0)/320), e=k*(2-k);
+    doorPivot.rotation.y=doorSwing.from+(doorSwing.to-doorSwing.from)*e;
+    if(k>=1) doorSwing=null;
+  }
+  doorTop.set(DOOR.x, DOOR.h+0.06, Z0-T/2); room.localToWorld(doorTop); doorTop.project(viewCam);
+  const r=cv.getBoundingClientRect();
+  let x=r.left+(doorTop.x*0.5+0.5)*r.width, y=r.top+(-doorTop.y*0.5+0.5)*r.height;
+  x=Math.max(56,Math.min(innerWidth-56,x)); y=Math.max(64,Math.min(innerHeight-140,y));
+  doorExitEl.style.left=x+'px'; doorExitEl.style.top=y+'px';
+  doorExitRaf=requestAnimationFrame(placeDoorExit);
+}
+function showDoorExit(){
+  doorExitEl.classList.add('on');
+  swingDoor(-1.18);
+  clearTimeout(doorExitT); doorExitT=setTimeout(hideDoorExit,10000);
+  if(!doorExitRaf) doorExitRaf=requestAnimationFrame(placeDoorExit);
+}
+function hideDoorExit(){
+  if(!doorExitEl.classList.contains('on')) return;
+  clearTimeout(doorExitT);
+  doorExitEl.classList.remove('on');
+  if(doorPivot){ doorSwing=null; doorPivot.rotation.y=-0.86; }
+}
+/* 문 위에 마우스를 올리면 손가락 커서 — 누를 수 있다는 표시(마우스만) */
+let doorHoverT=0;
+function doorHover(ev){
+  if(ev.pointerType!=='mouse') return;
+  const now=performance.now(); if(now-doorHoverT<60) return; doorHoverT=now;
+  let over=false;
+  if(!editMode&&!shelfZoomOn){ const h=rayPick(ev); over=!!(h&&h.kind==='door'); }
+  cv.style.cursor=over?'pointer':'';
+}
+cv.addEventListener('pointerdown',ev=>{ if(doorExitEl.classList.contains('on')) hideDoorExit(); },true);
+window.__doorExit=()=>({on:doorExitEl.classList.contains('on'),href:doorExitEl.getAttribute('href'),
+  box:(r=>[Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)])(doorExitEl.getBoundingClientRect())});
+window.__doorScreen=()=>{ const v=new THREE.Vector3(DOOR.x,DOOR.h*0.55,Z0-T/2); room.localToWorld(v); v.project(viewCam);
+  const r=cv.getBoundingClientRect(); return [r.left+(v.x*0.5+0.5)*r.width, r.top+(-v.y*0.5+0.5)*r.height]; };
 window.__openOnb=openOnb;
+window.__onbEdit=()=>onbEdit;
 window.__dogLook=()=>({breed:dogLook.breed,coat:dogLook.coat,body:dogBody,firstVisit:FIRST_VISIT,onb:onbOpen});
 
 /* ── 계정 저장(Supabase public.rooms) ─────────────────────────────
