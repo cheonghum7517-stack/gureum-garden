@@ -513,7 +513,7 @@ HOUSES.forEach(h=>{
   const mine=h.no===MY_HOUSE&&!guest, host=guest&&h.no===visitNo;
   h.tag=tag(mine?'우리 집':host?'놀러 온 '+h.no+'호':h.no+'호',h.x,2.2,h.z,(mine||host)?'mine':'small');
 });
-tag('연못',0,0.8,0,'place');
+tag('연못',0,2.35,0,'place');
 tag('구름 정류장',STOP.x,1.25,STOP.z,'place');
 if(!guest)tag('내 텃밭',HOUSES[0].px,0.75,HOUSES[0].pz,'place');
 
