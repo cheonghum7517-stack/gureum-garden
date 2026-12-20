@@ -633,7 +633,7 @@ function computeView(){
   const shiftPx=(topPad-botPad)/2;                    // 가운데 띠로 내리기
   const shiftWorld=shiftPx/h*2*hh;                     // 화면 위로 shift → 타깃을 화면상 위로
   fitAll={cx:0,cz:-shiftWorld/Math.sin(PITCH)*0+0,h:hh,shift:shiftWorld};
-  halfHGoal=viewMode==="all"?hh:Math.max(4.2,4.4/Math.max(asp,0.5)*0.75);
+  halfHGoal=viewMode==="all"?hh:(asp<1?3.6:4.2);       // 따라가기: 폰 세로는 조금 더 가까이
   resizeCam();
 }
 function resizeCam(){
@@ -706,8 +706,9 @@ function tick(now){
   clouds.rotation.y+=dt*0.004;
   renderer.render(scene,cam);
   // 이름표
-  for(const t of TAGS){_v.copy(t.p).project(cam);const hw=(t.el.offsetWidth||40)/2+4;   // 화면 가장자리에서 잘리지 않게
-    t.el.style.left=Math.min(innerWidth-hw,Math.max(hw,(_v.x+1)/2*innerWidth))+'px';t.el.style.top=((1-_v.y)/2*innerHeight)+'px'}
+  for(const t of TAGS){_v.copy(t.p).project(cam);const hw=(t.el.offsetWidth||40)/2+4, px=(_v.x+1)/2*innerWidth, py=(1-_v.y)/2*innerHeight;
+    const off=px<-hw||px>innerWidth+hw||py<0||py>innerHeight;            // 화면 밖이면 숨기고, 가장자리면 잘리지 않게 안으로
+    t.el.style.display=off?'none':'';if(!off){t.el.style.left=Math.min(innerWidth-hw,Math.max(hw,px))+'px';t.el.style.top=py+'px'}}
   requestAnimationFrame(tick);
 }
 
