@@ -398,6 +398,23 @@ const STOP={x:0,z:RING};              // 구름 정류장(손님 도착)
   g.position.set(STOP.x,0,STOP.z+0.05); scene.add(g);
   g.traverse(o=>{if(o.isMesh){o.userData.place={kind:'stop'};pickables.push(o)}});
 }
+// 마을 상점: 구름 정류장 옆 잔디(손님이 내리자마자 보이는 자리), 문은 아랫길 쪽
+const SHOP={x:-2.9,z:6.05,w:1.9,d:1.35};
+SHOP.door={x:SHOP.x,z:SHOP.z+SHOP.d/2+0.55};
+{
+  const g=new THREE.Group();
+  const walls=box(SHOP.w,0.95,SHOP.d,mat.wall); walls.position.y=0.48; g.add(walls);
+  const base=box(SHOP.w+0.15,0.1,SHOP.d+0.15,mat.woodD); base.position.y=0.05; g.add(base);
+  const roof=box(SHOP.w+0.2,0.16,SHOP.d+0.25,M('#c98b6b')); roof.position.y=1.03; g.add(roof);
+  const sM=[M('#f2b8c6'),M('#fff6e6')];                    // 줄무늬 차양
+  for(let i=0;i<8;i++){const st=box(SHOP.w/8,0.06,0.55,sM[i%2]);st.position.set(-SHOP.w/2+SHOP.w/16+i*SHOP.w/8,0.86,SHOP.d/2+0.22);st.rotation.x=0.35;g.add(st)}
+  const counter=box(SHOP.w*0.8,0.42,0.3,mat.wood); counter.position.set(0,0.21,SHOP.d/2+0.12); g.add(counter);
+  const goods=[M('#e88a5a'),M('#9fbf6a'),M('#f3d27a'),M('#c9a0d8')];   // 진열된 씨앗·간식 상자
+  for(let i=0;i<4;i++){const gd=box(0.22,0.14,0.18,goods[i]);gd.position.set(-0.5+i*0.33,0.49,SHOP.d/2+0.12);g.add(gd)}
+  const sign=box(0.9,0.3,0.06,mat.wood); sign.position.set(0,1.3,SHOP.d/2+0.05); g.add(sign);
+  g.position.set(SHOP.x,0,SHOP.z); scene.add(g);
+  g.traverse(o=>{if(o.isMesh){o.userData.place={kind:'shop'};pickables.push(o)}});
+}
 // 가로등(순환길 네 귀퉁이 + 변 가운데)
 [[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[-1,0],[1,0]].forEach(([a,b])=>{
   const x=a*(RING-0.85), z=b*(RING-0.85);
@@ -420,7 +437,7 @@ const TREES=OBST;
   const fc=['#f2b8c6','#fff3c4','#c9b6e8','#f7c59f'].map(c=>M(c));
   const rnd=mulberry(3);
   for(let i=0;i<60;i++){const a=rnd()*Math.PI*2, d=lakeR(a)+0.75+rnd()*0.7;
-    const x=Math.cos(a)*d, z=Math.sin(a)*d; if(Math.abs(x)<0.9&&z>0)continue;
+    const x=Math.cos(a)*d, z=Math.sin(a)*d; if(Math.abs(x)<0.9&&z>0)continue; if(Math.abs(x-SHOP.x)<1.3&&Math.abs(z-SHOP.z)<1.3)continue;
     const f=new THREE.Mesh(fg,fc[i%4]);f.position.set(x,0.08,z);scene.add(f)}
 }
 
@@ -431,6 +448,7 @@ const toCell=v=>Math.min(N-1,Math.max(0,Math.floor((v+HALF)/RES)));
 const cellC=i=>-HALF+(i+0.5)*RES;
 for(let gz=0;gz<N;gz++)for(let gx=0;gx<N;gx++){
   const x=cellC(gx), z=cellC(gz); let ok=Math.abs(x)<HALF-0.5&&Math.abs(z)<HALF-0.5;
+  if(Math.abs(x-SHOP.x)<SHOP.w/2+0.15&&Math.abs(z-SHOP.z)<SHOP.d/2+0.35)ok=false;   // 상점 건물·카운터
   for(const h of HOUSES){
     if(Math.abs(x-h.x)<1.15&&Math.abs(z-h.z)<1.0+(h.face==='e'||h.face==='w'?0.15:0))ok=false;
     if(Math.abs(x-h.px)<1.05&&Math.abs(z-h.pz)<1.05)ok=false;
@@ -518,6 +536,7 @@ HOUSES.forEach(h=>{
 });
 tag('연못',0,2.35,0,'place');
 tag('구름 정류장',STOP.x,1.25,STOP.z,'place');
+tag('상점',SHOP.x,1.75,SHOP.z,'place');
 if(!guest)tag('내 텃밭',HOUSES[0].px,0.75,HOUSES[0].pz,'place');
 
 /* ---------- 10. 장소 카드·바로 이동 ---------- */
@@ -555,6 +574,7 @@ function placeInfo(p){
   }
   if(p.kind==='lake'){let at=FISH;if(p.x!==undefined){const c=nearestFree(p.x,p.z);if(c)at={x:cellC(c[0]),z:cellC(c[1])}}
     return{at,show:()=>card('연못','물가나 데크·다리 어디서든 하루 정해진 만큼 낚시해요. 아이는 옆에 앉아요. (시안이라 아직 동작 없음)',[['낚시하기',()=>toast('시안이라 아직 동작 없어요'),true],['닫기',closeSheets]])}}
+  if(p.kind==='shop')return{at:SHOP.door,show:()=>card('마을 상점','씨앗·간식·추모함 소품을 발도장으로 사고, 남은 수확물을 팔아요. (시안이라 아직 동작 없음)',[['구경하기',()=>toast('상점은 다음 단계에서 열려요 (시안)'),true],['닫기',closeSheets]])};
   if(p.kind==='stop')return{at:STOP,show:()=>card('구름 정류장','링크로 놀러 온 손님이 여기 도착해요.',[['닫기',closeSheets]])};
   return null;
 }
@@ -562,7 +582,7 @@ const GO=()=>{
   const L=[];
   if(guest)L.push(['놀러 온 집 ('+visitNo+'호)',{kind:'house',no:visitNo}]);
   else L.push(['우리 집',{kind:'house',no:MY_HOUSE}],['내 텃밭',{kind:'plot',no:MY_HOUSE}]);
-  L.push(['연못',{kind:'lake'}],['구름 정류장',{kind:'stop'}]);
+  L.push(['연못',{kind:'lake'}],['상점',{kind:'shop'}],['구름 정류장',{kind:'stop'}]);
   return L;
 };
 $('bGo').onclick=()=>{
