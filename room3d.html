@@ -3577,12 +3577,23 @@ function setZoom(mode,{pin=false}={}){
     if(lb) lb.textContent=(mode==='dog')?'방 전체':'따라가기';
   }
 }
+/* 그릇·쿠션으로 가던 예약을 지운다 — 사용자가 다른 데로 보내면 도착해서 엉뚱하게 그릇·쿠션으로 튀지 않게 */
+function clearPendingGoals(){ dog.pendingBowl=null; dog.pendingSettle=null; dog.pendingCushion=null; }
 function walkTo(x,z,opts){
   x=Math.max(X0+DOG_R,Math.min(X1-DOG_R,x));
   z=Math.max(Z0+DOG_R,Math.min(Z1-DOG_R,z));
   window.__lastWalk={x:+x.toFixed(3),z:+z.toFixed(3),from:[+dog.x.toFixed(3),+dog.z.toFixed(3)]};
-  const path=findPath(dog.x,dog.z,x,z);
-  if(!path||!path.length) return false;
+  /* 쿠션에 뛰어오르내리는(또는 그릇 앞으로 들어가는) 중이면 닿은 뒤에 간다 — 공중에서 길을 걸으면 두 움직임이 겹친다 */
+  if(dog.tween){
+    const w=dog.tween; w.onEnd=()=>{ walkTo(x,z,opts); };
+    if(opts&&opts.user) clearPendingGoals();
+    return true;
+  }
+  /* 쿠션 위에서 다른 데로 갈 땐 가는 쪽 가장자리 바깥으로 먼저 뛰어내린다(테두리를 뚫고 미끄러지지 않게) */
+  let off=null;
+  if(onBed()){ const b=bedSpot(); off=b?bedApproach(b,x,z):null; }
+  const path=findPath(off?off.x:dog.x,off?off.z:dog.z,x,z);
+  if(!path||(!off&&!path.length)) return false;
   /* 사용자가 바닥을 눌러 다른 데로 보내면 공 놀이는 그만둔다 — 공으로 가던 중이면 취소,
      공 앞에서 고개 숙이던 중이면 숨겨 둔 공을 제자리에 다시 보인다(공이 사라진 채 남지 않게) */
   if(opts&&opts.user){
@@ -3590,7 +3601,8 @@ function walkTo(x,z,opts){
     else if(dog.fetch) dog.fetch=null;
   }
   if(dog.act) endDogAct(false);          // 걷기를 시작하면 하던 모션은 접는다
-  dog.path=path;
+  if(off) hopTo(off.x,off.z,dogGround(off.x,off.z),()=>{ if(path.length) dog.path=path; else onDogArrive(); });
+  else dog.path=path;
   dog.call=!!(opts&&opts.call);
   dog.idle=0;
   /* 2026-12-17 사용자 제보 — 바닥 탭만으로 따라가기로 넘어가던 자동 전환 삭제.
@@ -3639,6 +3651,9 @@ function updateDog(dt,now){
     dog.fAcc+=dt;
     while(dog.fAcc>=fr){ dog.fAcc-=fr; dog.frame=(dog.frame+1)%n; }
     setDogPose(g,seq?seq[dog.frame%n]:dog.frame);
+    dogPivot.scale.y=1;
+  }else if(dog.tween && dog.tween.pose){
+    setDogPose(dog.tween.pose[0],dog.tween.pose[1]);   // 쿠션 점프 — 공중에선 다리 뻗은 컷 하나
     dogPivot.scale.y=1;
   }else if(dog.act){
     updateDogAct(dt);
@@ -3696,7 +3711,7 @@ function updateDog(dt,now){
   dogFocus.set(dog.x,dog.y+0.34,dog.z);
 
   // 혼자 산책
-  if(!moving && !dog.act && !dog.asleep && !dog.fetch && wanderOn){
+  if(!moving && !dog.act && !dog.tween && !dog.asleep && !dog.fetch && wanderOn){
     dog.idle+=dt;
     if(dog.idle>dog.wanderAt){
       dog.idle=0; dog.wanderAt=5.5+Math.random()*5.0;
@@ -4126,7 +4141,7 @@ function endPointer(ev){
     else if(d.kind==='floor' && d.point){
       if(editMode){                            // 편집 중 바닥 탭 = 선택 해제(아이는 그대로)
         if(selId){ selId=null; window.__SEL__=null; updateSelRing(); showChip('선택을 풀었어'); }
-      } else walkTo(d.point.x,d.point.z,{user:true});
+      } else { clearPendingGoals(); walkTo(d.point.x,d.point.z,{user:true}); }
     }
   }else if(d.kind==='prop'){
     syncPropHeights();
@@ -4287,7 +4302,7 @@ if(bWin) bWin.onclick=()=>{
 bCall.onclick=()=>{
   if(nightBlock()) return;
   if(dog.asleep) wakeUp();
-  walkTo(dog.x+0.02, 0.98, {call:true,user:true});
+  clearPendingGoals(); walkTo(dog.x+0.02, 0.98, {call:true,user:true});
   hideHint();
   showChip('아이를 불렀어');
 };
@@ -6346,7 +6361,8 @@ function bedTopAt(x,z){
   return bedCushionY(cx,cz);
 }
 /* 침대 가장자리 바깥 중 걸어갈 수 있는 가까운 자리 */
-function bedApproach(b){
+function bedApproach(b,rx,rz){
+  if(rx===undefined){ rx=dog.x; rz=dog.z; }
   const cands=[[0,1],[1,0],[0,-1],[-1,0],[0.7,0.7],[-0.7,0.7],[0.7,-0.7],[-0.7,-0.7]];
   let best=null,bd=1e9;
   for(const [ux,uz] of cands){
@@ -6354,19 +6370,42 @@ function bedApproach(b){
     if(x<X0+DOG_R||x>X1-DOG_R||z<Z0+DOG_R||z>Z1-DOG_R) continue;
     const i=Math.floor((x-X0)/CELL), j=Math.floor((z-Z0)/CELL);
     if(typeof navFree==='function' && !navFree(i,j)) continue;  // 침대에 깔린 칸으로는 걷지 않는다
-    const d=Math.hypot(dog.x-x,dog.z-z);
+    const d=Math.hypot(rx-x,rz-z);
     if(d<bd){ bd=d; best={x,z}; }
   }
   return best;
 }
-/* 침대 위로 포옥 올라가기 — 짧은 트윈 */
+/* 쿠션 위로 오르내리는 짧은 점프 — 도넛 테두리보다 높이 넘고, 공중에선 다리를 뻗은 걷기 컷.
+   (2026-12-19 점검: 서 있는 그림으로 미끄러지며 테두리를 뚫고 오르내렸다) */
+function hopTo(x1,z1,y1,onDone){
+  const b=propById('bed');
+  const top=(b?solidBox(b).max.y:0)+0.03;           // 테두리 위로 3cm
+  const y0=dog.y||dogGround(dog.x,dog.z);
+  const low=Math.min(y0+(y1-y0)*0.35, y0+(y1-y0)*0.65);
+  const arc=Math.max(0.06,(top-low)*1.1);
+  const svx=(x1-dog.x)*camRight.x+(z1-dog.z)*camRight.z;
+  if(Math.abs(svx)>1e-3){ const face=svx>0?'right':'left';
+    if(face!==dog.face){ dog.face=face; dogPivot.scale.x=(face==='right')?-1:1; } }
+  if(dog.act) endDogAct(false);
+  dog.path=[];
+  dogAnim.sy=0.86; dogAnim.sx=1.08;                  // 웅크렸다가 뛴다
+  dog.tween={t:0,dur:0.58,x0:dog.x,z0:dog.z,y0,x1,z1,y1,arc,pose:['walk',0],
+    onEnd:()=>{ dogAnim.sy=0.9; dogAnim.sx=1.06; if(onDone) onDone(); }};   // 착지할 때 살짝 눌림
+}
+/* 침대 위로 포옥 올라가기 */
 function hopToBed(onDone){
   const b=bedSpot();
   dog.path=[];
   if(!b){ if(onDone) onDone(); return; }
-  dog.y=dog.y||dogGround(dog.x,dog.z);
-  dog.tween={t:0,dur:0.52,x0:dog.x,z0:dog.z,y0:dog.y,
-    x1:b.x,z1:b.z,y1:b.cushion,arc:0.075,onEnd:onDone||null};
+  hopTo(b.x,b.z,b.cushion,onDone);
+}
+function onBed(){ return bedTopAt(dog.x,dog.z)!==null; }
+/* 쿠션 위에 있으면 (rx,rz) 쪽 가장자리 바깥으로 뛰어내린다 */
+function hopOffBed(rx,rz,onDone){
+  const b=bedSpot(); const off=b?bedApproach(b,rx,rz):null;
+  if(!off){ if(onDone) onDone(); return false; }
+  hopTo(off.x,off.z,dogGround(off.x,off.z),onDone);
+  return true;
 }
 let sleepWatch=-1;
 function goSleep(){
@@ -6374,9 +6413,9 @@ function goSleep(){
   dog.asleep='going';
   const b=bedSpot();
   const ap=b?bedApproach(b):null;
-  if(!b||!ap){ dog.pendingSleep=true; beginSleep(); return; }
+  if(!b||!ap||onBed()){ dog.pendingSleep=true; beginSleep(); return; }
   dog.pendingSleep=true;
-  if(!walkTo(ap.x,ap.z)){ hopToBed(beginSleep); }
+  if(!walkTo(ap.x,ap.z)){ dog.pendingSleep=null; hopToBed(beginSleep); }
 }
 function beginSleep(){
   dog.pendingSleep=null;
@@ -6392,23 +6431,25 @@ function goCushion(){
   if(nightBlock()) return false;
   yieldBall();
   const b=bedSpot(); if(!b) return false;
+  if(onBed() && !dog.tween){ if(dog.asleep) wakeUp(); stopDogAct(); restOnCushion(); return true; }
   const ap=bedApproach(b); if(!ap) return false;
   if(dog.asleep) wakeUp();
   dog.pendingCushion=true;
-  if(!walkTo(ap.x,ap.z)){ hopToBed(restOnCushion); }
+  if(!walkTo(ap.x,ap.z)){ dog.pendingCushion=null; hopToBed(restOnCushion); }   // 이미 그 앞 칸이면 바로 올라간다(예약은 지운다)
   return true;
 }
 function restOnCushion(){
   if(!motionReady('lie')){ stopDogAct(); return; }
   addNeed('happy',3);
   hearts(2); say('쿠션 폭신해~');
-  startDogAct('lie',{list:[1],dur:5.0,onEnd:()=>{ stopDogAct(); }});
+  startDogAct('lie',{list:[1],dur:5.0,onEnd:()=>{ stopDogAct(); if(onBed()) hopOffBed(CENTER.x,CENTER.z); }});   // 쉬고 나면 방 쪽으로 뛰어내린다
 }
 function wakeUp(){
   if(!dog.asleep) return;
   dog.asleep=false; dog.pendingSleep=null;
-  if(motionReady('idleq')) startDogAct('idleq',{list:[5],dur:1.1,onEnd:()=>{ stopDogAct(); }});
-  else stopDogAct();
+  const down=()=>{ if(onBed() && !dog.asleep) hopOffBed(CENTER.x,CENTER.z); };   // 깨면 쿠션에서 내려온다
+  if(motionReady('idleq')) startDogAct('idleq',{list:[5],dur:1.1,onEnd:()=>{ stopDogAct(); down(); }});
+  else { stopDogAct(); down(); }
 }
 function updateNightSleep(now){
   if(nightTarget===1 && !dog.asleep && dog.ready && !dog.fetch){
@@ -6536,7 +6577,7 @@ window.__st2=()=>({
   carrying:!!dog.carrying,
   fetch:dog.fetch?dog.fetch.phase:null, pendingBowl:dog.pendingBowl,
   motionReady:Object.keys(MOTS).filter(m=>motionReady(m)),
-  pos:[+dog.x.toFixed(3),+dog.z.toFixed(3)]
+  pos:[+dog.x.toFixed(3),+dog.z.toFixed(3)], y:+dog.y.toFixed(3), hop:!!(dog.tween&&dog.tween.pose)
 });
 window.__set2=(k,v)=>{ if(k in needs){ needs[k]=Math.max(0,Math.min(100,v)); paintStatus(); saveStatus(); } return window.__st2(); };
 window.__need=k=>addNeed(k,0)||window.__st2();
