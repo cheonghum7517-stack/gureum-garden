@@ -82,6 +82,12 @@
     font-size:12px;font-weight:700;color:#7a5f42;opacity:0;transition:opacity .3s;pointer-events:none;
     white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
   #toast.on{opacity:1}
+  #fishBtn{position:fixed;left:50%;transform:translate(-50%,8px);bottom:calc(84px + env(safe-area-inset-bottom));
+    min-height:40px;padding:0 18px;border-radius:999px;border:1px solid #9cc3cc;background:#e4f1f4;font-weight:800;
+    box-shadow:0 6px 16px -8px rgba(40,70,80,.6);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+  #fishBtn.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+  body.night #fishBtn{background:rgba(60,90,110,.95);color:#e8e2d6}
+  .sheet.on~#fishBtn{opacity:0;pointer-events:none}
   #fade{position:fixed;inset:0;background:#fffaf0;opacity:0;pointer-events:none;transition:opacity .28s}
   #fade.on{opacity:1}
   #pin{position:fixed;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #e3a58c;
@@ -128,6 +134,7 @@
     <button id="bHome">우리 집</button>
   </div>
 </div>
+<button id="fishBtn">낚시하기</button>
 <div id="fade"></div>
 <div id="load">구름마을 불러오는 중…</div>
 
@@ -308,6 +315,19 @@ HOUSES.forEach(h=>{makeHouse(h);makePlot(h)});
 
 /* ---------- 6. 연못(저수지 느낌 큰 물, 낚시터)·구름 정류장·나무 ---------- */
 const LAKE={rx:4.3,rz:4.3};
+const BOARD_Y=0.24, PLAT=0.95, ARCH=0.5;              // 데크 높이 · 가운데 정자 반폭 · 다리 아치 높이
+const bridgeY=t=>BOARD_Y+ARCH*Math.sin(Math.PI*t);     // 동서 다리: 정자(t=0)→물가(t=1)
+const inLake=(x,z)=>Math.hypot(x,z)<lakeR(Math.atan2(z,x))+0.4;
+const onNS=(x,z)=>Math.abs(x)<0.42;                     // 남북 데크 위(연못 안에서)
+const onEW=(x,z)=>Math.abs(z)<0.42;                     // 동서 다리 위
+const onPlat=(x,z)=>Math.abs(x)<PLAT-0.1&&Math.abs(z)<PLAT-0.1;
+function heightAt(x,z){                                 // 서 있는 바닥 높이
+  if(!inLake(x,z))return 0;
+  if(onPlat(x,z)||onNS(x,z))return BOARD_Y;
+  if(onEW(x,z)){const L=(x<0?lakeR(Math.PI)+0.5:lakeR(0)+0.5)-PLAT;const t=Math.min(1,Math.max(0,(Math.abs(x)-PLAT)/L));return bridgeY(t)}
+  return 0;
+}
+const nearWater=(x,z)=>Math.hypot(x,z)<lakeR(Math.atan2(z,x))+1.0;   // 물가·데크·다리 어디서나 낚시
 const lakeR=a=>4.3*(1+0.06*Math.sin(3*a+1)+0.04*Math.sin(5*a+2.2)+0.025*Math.sin(9*a+0.4));  // 들쭉날쭉한 물가
 function lakeShape(k,add){const sh=new THREE.Shape();for(let i=0;i<=96;i++){const a=i/96*Math.PI*2,r=lakeR(a)*k+add;
   const x=Math.cos(a)*r,y=Math.sin(a)*r;i?sh.lineTo(x,y):sh.moveTo(x,y)}return sh}
@@ -321,23 +341,39 @@ function flat(sh,m,y){const g=new THREE.ShapeGeometry(sh,1);g.rotateX(Math.PI/2)
   // 물가 돌(저수지 둑 느낌)
   const sg=new THREE.SphereGeometry(1,9,7); const rnd=mulberry(11);
   const stoneM=[M('#cfc3ab'),M('#bfb29a'),M('#ddd2bd')];
-  for(let i=0;i<64;i++){const a=i/64*Math.PI*2+rnd()*0.05; if(Math.abs(a-Math.PI/2)<0.16)continue;      // 데크 자리 비움
+  for(let i=0;i<64;i++){const a=i/64*Math.PI*2+rnd()*0.05; if([0,Math.PI/2,Math.PI,Math.PI*1.5,Math.PI*2].some(q=>Math.abs(a-q)<0.17))continue;      // 데크·다리 닿는 자리 비움
     const r=lakeR(a)+0.18+rnd()*0.12, s=0.13+rnd()*0.13;
     const st=new THREE.Mesh(sg,stoneM[i%3]);st.scale.set(s*1.3,s*0.6,s);st.position.set(Math.cos(a)*r,0.05,Math.sin(a)*r);
     st.rotation.y=rnd()*3;st.castShadow=true;scene.add(st)}
   // 갈대 무더기
   const rg=new THREE.CylinderGeometry(0.018,0.026,1,5), rM=M('#9aa86a'), hM=M('#a7865a');
-  [0.4,1.5,2.4,3.6,4.6,5.6].forEach((a,k)=>{const r=lakeR(a)-0.15;const cx=Math.cos(a)*r,cz=Math.sin(a)*r;
+  [0.7,1.05,2.2,2.6,3.8,4.25,5.3,5.85].forEach((a,k)=>{const r=lakeR(a)-0.15;const cx=Math.cos(a)*r,cz=Math.sin(a)*r;
     for(let i=0;i<9;i++){const h=0.45+rnd()*0.35;const g=new THREE.Mesh(rg,rM);g.scale.y=h;
       g.position.set(cx+(rnd()-.5)*0.5,0.07+h/2,cz+(rnd()-.5)*0.5);g.rotation.z=(rnd()-.5)*0.25;g.castShadow=true;scene.add(g);
       if(i%3===0){const t=new THREE.Mesh(rg,hM);t.scale.set(1.8,0.14,1.8);t.position.set(g.position.x,0.07+h,g.position.z);scene.add(t)}}});
-  // 낚시 데크(아래쪽, 정류장 쪽)
-  const dk=new THREE.Group();
-  const deck=box(1.0,0.12,2.2,mat.wood); deck.position.set(0,0.16,0); dk.add(deck);
-  for(let k=-2;k<=2;k++){const p=box(1.02,0.03,0.04,mat.woodD);p.position.set(0,0.23,k*0.45);dk.add(p)}
-  for(const sx of[-0.45,0.45])for(const sz of[-1,1]){const p=box(0.1,0.5,0.1,mat.woodD);p.position.set(sx,0,sz);dk.add(p)}
-  dk.position.set(0,0,lakeR(Math.PI/2)-0.6); scene.add(dk);
-  dk.traverse(o=>{if(o.isMesh){o.userData.place={kind:'lake'};pickables.push(o)}});
+  // 연못을 가로지르는 길: 남북 나무 데크 + 동서 아치 다리, 가운데 정자 쉼터
+  const railM=M('#b8644a'), deckM=M('#a8744c'), deckD=M('#8a5a38');
+  const tag=o=>o.traverse(m=>{if(m.isMesh){m.userData.place={kind:'lake'};pickables.push(m)}});
+  const nsLen=lakeR(-Math.PI/2)+lakeR(Math.PI/2)+1.0, nsZ=(lakeR(Math.PI/2)-lakeR(-Math.PI/2))/2;
+  { const g=new THREE.Group();
+    const d=box(0.9,0.1,nsLen,deckM); d.position.y=BOARD_Y-0.05; g.add(d);
+    for(let z=-nsLen/2+0.25;z<nsLen/2;z+=0.5){for(const sx of[-0.47,0.47]){const p=box(0.07,0.34,0.07,railM);p.position.set(sx,BOARD_Y+0.17,z);g.add(p)}
+      const pl=box(0.1,0.45,0.1,deckD);pl.position.set(0.3,-0.12,z);g.add(pl)}
+    for(const sx of[-0.47,0.47]){const r=box(0.06,0.05,nsLen,railM);r.position.set(sx,BOARD_Y+0.34,0);g.add(r)}
+    g.position.set(0,0,nsZ); scene.add(g); tag(g); }
+  const ewIn=PLAT, ewW=lakeR(Math.PI)+0.5, ewE=lakeR(0)+0.5;
+  for(const side of[-1,1]){ const L=(side<0?ewW:ewE)-ewIn, N=24;
+    for(let i=0;i<N;i++){const t0=i/N,t1=(i+1)/N,x0=side*(ewIn+t0*L),x1=side*(ewIn+t1*L);
+      const y0=bridgeY(t0),y1=bridgeY(t1),len=Math.hypot(x1-x0,y1-y0);
+      const seg=box(len+0.02,0.1,0.9,deckM);seg.position.set((x0+x1)/2,(y0+y1)/2-0.05,0);seg.rotation.z=Math.atan2(y1-y0,x1-x0);scene.add(seg);tag(seg);
+      for(const sz of[-0.47,0.47]){const r=box(len+0.02,0.05,0.06,railM);r.position.set((x0+x1)/2,(y0+y1)/2+0.34,sz);r.rotation.z=seg.rotation.z;scene.add(r);
+        if(i%2===0){const p=box(0.07,0.34,0.07,railM);p.position.set(x0,y0+0.17,sz);scene.add(p)}}}
+    const mid=side*(ewIn+L/2);for(const sz of[-0.3,0.3]){const pl=box(0.12,0.6,0.12,deckD);pl.position.set(mid,0.1,sz);scene.add(pl)} }
+  { const g=new THREE.Group();                         // 가운데 정자(쉼터)
+    const fl=box(PLAT*2,0.12,PLAT*2,deckM); fl.position.y=BOARD_Y-0.06; g.add(fl);
+    for(const a of[-1,1])for(const b of[-1,1]){const p=box(0.1,1.1,0.1,railM);p.position.set(a*(PLAT-0.12),BOARD_Y+0.55,b*(PLAT-0.12));g.add(p)}
+    const rf=new THREE.Mesh(new THREE.ConeGeometry(PLAT*1.45,0.6,4),M('#8f6a4e'));rf.rotation.y=Math.PI/4;rf.position.y=BOARD_Y+1.38;rf.castShadow=true;g.add(rf);
+    scene.add(g); tag(g); }
   // 작은 나룻배
   const boat=new THREE.Group();
   const hull=box(0.5,0.16,1.1,mat.wood); hull.position.y=0.12; boat.add(hull);
@@ -345,10 +381,10 @@ function flat(sh,m,y){const g=new THREE.ShapeGeometry(sh,1);g.rotateX(Math.PI/2)
   boat.position.set(-1.6,0,-1.2); boat.rotation.y=0.7; scene.add(boat);
   // 연잎·꽃
   const lg=new THREE.CylinderGeometry(0.28,0.28,0.03,14), fl=new THREE.SphereGeometry(0.08,8,6), pink=M('#f2b8c6');
-  [[-2.6,-0.6],[2.1,-2.2],[-1.1,2.1],[2.6,1.2],[1.0,-0.4],[-0.4,-2.8]].forEach(([x,z],i)=>{const l=new THREE.Mesh(lg,mat.leaf);l.position.set(x,0.1,z);scene.add(l);
+  [[-2.6,-1.0],[2.1,-2.2],[-1.1,2.1],[2.6,1.2],[1.6,-0.9],[-1.0,-2.8]].forEach(([x,z],i)=>{const l=new THREE.Mesh(lg,mat.leaf);l.position.set(x,0.1,z);scene.add(l);
     if(i%2===0){const f=new THREE.Mesh(fl,pink);f.position.set(x+0.06,0.17,z);scene.add(f)}});
 }
-const FISH={x:0,z:lakeR(Math.PI/2)-0.3};   // 데크 끝(낚시 자리)
+const FISH={x:0,z:lakeR(Math.PI/2)+0.6};   // '연못'으로 바로 이동할 때 도착 자리(남쪽 데크 입구)
 const STOP={x:0,z:RING};              // 구름 정류장(손님 도착)
 {
   const g=new THREE.Group();
@@ -397,10 +433,11 @@ for(let gz=0;gz<N;gz++)for(let gx=0;gx<N;gx++){
     if(Math.abs(x-h.px)<1.05&&Math.abs(z-h.pz)<1.05)ok=false;
   }
   const lk=Math.hypot(x,z)<lakeR(Math.atan2(z,x))+0.4;
-  if(lk&&!(Math.abs(x)<0.5&&z>lakeR(Math.PI/2)-1.7))ok=false;          // 데크만 걸을 수 있음
+  if(lk&&!(onNS(x,z)||onEW(x,z)||onPlat(x,z)))ok=false;        // 물 위는 데크·다리·정자만          // 데크만 걸을 수 있음
   for(const t of TREES)if(Math.hypot(x-t.x,z-t.z)<t.r)ok=false;
   walk[gz*N+gx]=ok?1:0;
 }
+for(const a of[-1,1])for(const b of[-1,1]){const px=a*(PLAT-0.12),pz=b*(PLAT-0.12);for(let gz=toCell(pz-0.15);gz<=toCell(pz+0.15);gz++)for(let gx=toCell(px-0.15);gx<=toCell(px+0.15);gx++)walk[gz*N+gx]=0}
 const free=(gx,gz)=>gx>=0&&gz>=0&&gx<N&&gz<N&&walk[gz*N+gx]===1;
 function nearestFree(x,z){
   let gx=toCell(x), gz=toCell(z); if(free(gx,gz))return[gx,gz];
@@ -491,6 +528,7 @@ function card(title,desc,buttons){
   buttons.forEach(([label,fn,pri])=>{const e=document.createElement('button');e.textContent=label;if(pri)e.className='pri';e.onclick=fn;b.appendChild(e)});
   $('card').classList.add('on');
 }
+const fishBtn=$('fishBtn'); fishBtn.onclick=()=>toast('물가 어디서든 낚시할 수 있어요 (시안이라 아직 동작 없음)');
 $('cardX').onclick=closeSheets; $('goX').onclick=closeSheets;
 const houseOf=no=>HOUSES.find(h=>h.no===no);
 function shareLink(no){return location.origin+location.pathname+'?visit='+no}
@@ -510,7 +548,8 @@ function placeInfo(p){
     if(!guest&&p.no===MY_HOUSE)return{at:h.plotFront,show:()=>card('내 텃밭','하루 정해진 만큼 물 주고 거두면 화폐가 생겨요. (시안이라 아직 동작 없음)',[['물 주기',()=>toast('시안이라 아직 동작 없어요'),true],['닫기',closeSheets]])};
     return{at:h.plotFront,show:()=>card(p.no+'호 텃밭','집주인만 가꿀 수 있는 텃밭이에요.',[['닫기',closeSheets]])};
   }
-  if(p.kind==='lake')return{at:FISH,show:()=>card('연못','데크 끝에서 하루 정해진 만큼 낚시해요. 아이는 옆에 앉아요. (시안이라 아직 동작 없음)',[['낚시하기',()=>toast('시안이라 아직 동작 없어요'),true],['닫기',closeSheets]])};
+  if(p.kind==='lake'){let at=FISH;if(p.x!==undefined){const c=nearestFree(p.x,p.z);if(c)at={x:cellC(c[0]),z:cellC(c[1])}}
+    return{at,show:()=>card('연못','물가나 데크·다리 어디서든 하루 정해진 만큼 낚시해요. 아이는 옆에 앉아요. (시안이라 아직 동작 없음)',[['낚시하기',()=>toast('시안이라 아직 동작 없어요'),true],['닫기',closeSheets]])}}
   if(p.kind==='stop')return{at:STOP,show:()=>card('구름 정류장','링크로 놀러 온 손님이 여기 도착해요.',[['닫기',closeSheets]])};
   return null;
 }
@@ -570,7 +609,7 @@ cv.addEventListener('pointerup',e=>{
   ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1); ray.setFromCamera(ndc,cam);
   const hit=ray.intersectObjects(pickables,false)[0]; if(!hit)return;
   const p=hit.object.userData.place;
-  if(p){const info=placeInfo(p);if(info){walkTo(info.at.x,info.at.z,info.show);return}}
+  if(p){const info=placeInfo(p.kind==='lake'?{kind:'lake',x:hit.point.x,z:hit.point.z}:p);if(info){walkTo(info.at.x,info.at.z,info.show);return}}
   if(hit.object.userData.ground){
     const {x,z}=hit.point; const pin=$('pin');pin.style.left=e.clientX+'px';pin.style.top=e.clientY+'px';pin.classList.add('on');setTimeout(()=>pin.classList.remove('on'),500);
     walkTo(x,z,null);
@@ -623,7 +662,7 @@ function tick(now){
   }
   if(moving){const l=trail[trail.length-1];if(!l||Math.hypot(l.x-me.x,l.z-me.z)>0.08)trail.push({x:me.x,z:me.z});if(trail.length>400)trail.shift()}
   bob=moving?bob+dt*12:0;
-  avatar.position.set(me.x,moving?Math.abs(Math.sin(bob))*0.06:0,me.z);
+  avatar.position.set(me.x,heightAt(me.x,me.z)+(moving?Math.abs(Math.sin(bob))*0.06:0),me.z);
   // 아이 따라오기: 발자국을 0.9m 뒤에서 따라감, 멈추면 옆에 앉듯 서기
   let gx,gz;
   {let acc=0,pt=null;for(let i=trail.length-1;i>0;i--){acc+=Math.hypot(trail[i].x-trail[i-1].x,trail[i].z-trail[i-1].z);if(acc>0.9){pt=trail[i-1];break}}
@@ -639,9 +678,10 @@ function tick(now){
     else dog.material.map=dogIdle||dogTex[0];
     dog.material.needsUpdate=true;
   }
-  dog.position.set(pup.x,0.02,pup.z);
+  const dh=heightAt(pup.x,pup.z); dog.position.set(pup.x,dh+0.02,pup.z);
   dog.scale.x=DOG_H*284/250*(pup.face>0?-1:1);           // 그림이 왼쪽을 봄 → 오른쪽 갈 때 뒤집기
-  dogSh.position.set(pup.x,0.025,pup.z);
+  dogSh.position.set(pup.x,dh+0.025,pup.z);
+  fishBtn.classList.toggle('on',!me.path&&nearWater(me.x,me.z));
   // 낮밤
   night+=(nightGoal-night)*Math.min(1,dt*3);
   const n=night;
