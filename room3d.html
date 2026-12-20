@@ -5902,8 +5902,10 @@ function dogSpotForCanvasPoint(g,u,v,target,face,y0){
   const Z=(_camR.x*bu-_camU.x*br)/det;
   return {x:Math.max(X0+DOG_R,Math.min(X1-DOG_R,X)),z:Math.max(Z0+DOG_R,Math.min(Z1-DOG_R,Z))};
 }
-/* 스프라이트 속 2D 그릇 중심(캔버스 비율) — 프레임 평골 */
-const BOWL_UV={eat:{u:0.327,v:0.806}, drink:{u:0.314,v:0.862}};
+/* 스프라이트 속 2D 그릇 중심(캔버스 비율) — 프레임 평골.
+   v를 그림 속 그릇보다 조금 아래로 잡아 아이가 3D 그릇 뒤쪽에 서게 한다 — 입만 그릇에 들어가고 눈은 보이게
+   (2026-12-20 사용자 제보: 물 마실 때 앞 물그릇이 얼굴을 다 가림. 예전 값 eat 0.806 · drink 0.862) */
+const BOWL_UV={eat:{u:0.327,v:0.92}, drink:{u:0.314,v:0.95}};
 function bowlSpot(kind){
   const k=(kind==='water')?'water':'food';
   const g=(k==='water')?'drink':'eat';
