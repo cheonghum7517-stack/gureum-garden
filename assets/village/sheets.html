@@ -7,13 +7,32 @@
   body{margin:0;font:14px/1.5 "Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;color:#5a4432;
     background:#f3e8d3;padding:16px 12px calc(24px + env(safe-area-inset-bottom))}
   h1{font-size:16px;margin:4px 0 2px;text-align:center}
+  h2{font-size:14px;margin:18px auto 6px;max-width:900px}
   p.s{margin:0 0 14px;text-align:center;font-size:12px;color:#8d7455}
-  figure{margin:0 auto 16px;max-width:900px;background:#fff;border:1px solid rgba(160,130,95,.35);border-radius:16px;overflow:hidden}
+  figure{margin:0 auto 10px;max-width:900px;background:#fff;border:1px solid rgba(160,130,95,.35);border-radius:16px;overflow:hidden}
   figure img{display:block;width:100%;height:auto}
-  figcaption{padding:8px 12px;font-weight:700;font-size:13px}
+  figcaption{padding:6px 12px;font-weight:700;font-size:12.5px}
+  .strip{display:flex;align-items:flex-end;gap:2px;padding:10px 8px 4px;overflow-x:auto}
+  .strip img{height:96px;width:auto;flex:0 0 auto}
+  .strip.flip img{transform:scaleX(-1)}
+  .play{display:flex;justify-content:center;gap:18px;padding:10px 0 4px}
+  .play img{height:120px;width:auto}
+  .play .flip{transform:scaleX(-1)}
+  .play div{text-align:center;font-size:11px;color:#8d7455}
 </style></head><body>
 <h1>구름마을 사람 캐릭터 (시안)</h1>
-<p class="s">정면 · 3/4 앞 · 옆 · 뒤 — 승인되면 걷기 그림을 만들어요</p>
-<figure><img src="avatar_sheet_f.webp" alt="여자 캐릭터 시트" width="1365" height="769"><figcaption>여자 — 갈색 단발, 크림 니트 가디건</figcaption></figure>
-<figure><img src="avatar_sheet_m.webp" alt="남자 캐릭터 시트" width="1365" height="769"><figcaption>남자 — 갈색 짧은 머리, 하늘색 니트</figcaption></figure>
+<p class="s">방향마다 걷기 8컷 — 아래(앞모습) · 위(뒷모습) · 왼쪽 · 오른쪽(왼쪽 그림을 뒤집어 씀)</p>
+<div id="out"></div>
+<script>
+const C={f:'여자 — 갈색 단발, 크림 니트 가디건',m:'남자 — 갈색 짧은 머리, 하늘색 니트'};
+const D=[['front','아래로 걷기(앞모습)',''],['back','위로 걷기(뒷모습)',''],['side','왼쪽으로 걷기',''],['side','오른쪽으로 걷기','flip']];
+let h='';
+for(const g of['f','m']){
+  h+=`<h2>${C[g]}</h2><figure><div class="play">`+D.map(([d,n,f],i)=>`<div><img class="${f} pl" data-g="${g}" data-d="${d}" src="avatar_${g}_${d}1.webp" alt=""><br>${n.split('(')[0]}</div>`).join('')+`</div><figcaption>움직이는 미리보기</figcaption></figure>`;
+  for(const [d,n,f] of D) h+=`<figure><div class="strip ${f}">`+[1,2,3,4,5,6,7,8].map(i=>`<img src="avatar_${g}_${d}${i}.webp" alt="">`).join('')+`</div><figcaption>${n}</figcaption></figure>`;
+  h+=`<figure><img src="avatar_sheet_${g}.webp" alt="" width="1365" height="769"><figcaption>처음 시트(정면·3/4·옆·뒤)</figcaption></figure>`;
+}
+document.getElementById('out').innerHTML=h;
+let k=0;setInterval(()=>{k=(k+1)%8;document.querySelectorAll('img.pl').forEach(im=>im.src=`avatar_${im.dataset.g}_${im.dataset.d}${k+1}.webp`)},110);
+</script>
 </body></html>

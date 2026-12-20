@@ -484,14 +484,15 @@ function findPath(fx,fz,tx,tz){
 
 /* ---------- 8. 사람(임시 모양)과 아이 ---------- */
 // 사람: 여자·남자 2종(옆모습 걷기 8컷, 그림은 왼쪽을 봄 → 오른쪽 갈 때 뒤집기)
-const CHARS={f:{name:'여자',w:120,h:256},m:{name:'남자',w:120,h:286}};
-const AV_H=1.2;                                       // 여자 기준 화면 키(m) — 남자는 그림 비율대로 조금 큼(머리 삐침)
+// 방향별 걷기 8컷: side(왼쪽을 봄, 오른쪽은 뒤집기) · front(화면 아래로, 정면) · back(화면 위로, 뒷모습)
+const CHARS={f:{name:'여자',h:1.2},m:{name:'남자',h:1.3}};   // 화면 키(m) — 남자는 머리 삐침만큼 조금 큼
 let charKey=(()=>{try{return localStorage.getItem('gureum_village_char')==='m'?'m':'f'}catch(e){return 'f'}})();
-const avTex={f:[],m:[]};
+const DIRS=['side','front','back'];
+const avTex={f:{side:[],front:[],back:[]},m:{side:[],front:[],back:[]}};
 const avatar=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));
 avatar.center.set(0.5,0.012); scene.add(avatar);
 const avSh=new THREE.Mesh(new THREE.CircleGeometry(0.26,20),mat.shadow); avSh.rotation.x=-Math.PI/2; avSh.scale.set(1.2,0.7,1); scene.add(avSh);
-function avSize(){const c=CHARS[charKey];const h=AV_H*c.h/256;return[h*c.w/c.h,h]}
+function avSize(t){const h=CHARS[charKey].h;const im=t&&t.image;return[im?h*im.width/im.height:h*0.47,h]}
 const dogTex=[]; let dogIdle=null;
 const dog=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));
 dog.center.set(0.5,0.04); const DOG_H=0.58; dog.scale.set(DOG_H*284/250,DOG_H,1); scene.add(dog);
@@ -662,15 +663,16 @@ function tick(now){
   if(me.path&&me.path.length){
     const t=me.path[0], dx=t.x-me.x, dz=t.z-me.z, d=Math.hypot(dx,dz), sp=2.7*dt;
     if(d<=sp){me.x=t.x;me.z=t.z;me.path.shift();if(!me.path.length){me.path=null;const f=me.onArrive;me.onArrive=null;if(f)f()}}
-    else{me.x+=dx/d*sp;me.z+=dz/d*sp;moving=true;if(Math.abs(dx)>0.01)me.face=Math.sign(dx)}
+    else{me.x+=dx/d*sp;me.z+=dz/d*sp;moving=true;if(Math.abs(dx)>0.01)me.face=Math.sign(dx);
+      me.dir=Math.abs(dz)>Math.abs(dx)*1.2?(dz>0?'front':'back'):'side'}
   }
   if(moving){const l=trail[trail.length-1];if(!l||Math.hypot(l.x-me.x,l.z-me.z)>0.08)trail.push({x:me.x,z:me.z});if(trail.length>400)trail.shift()}
   const ah=heightAt(me.x,me.z);
   avatar.position.set(me.x,ah+FOOT,me.z); avSh.position.set(me.x,ah+FOOT-0.005,me.z);
-  {const fr=avTex[charKey];if(fr.length){
-    if(moving){me.ft=(me.ft||0)+dt;if(me.ft>0.1){me.ft=0;me.fi=((me.fi||0)+1)%fr.length}}else me.fi=2;   // 멈추면 두 발 모은 3번 컷
-    const t=fr[me.fi||0]||fr[0];if(avatar.material.map!==t){avatar.material.map=t;avatar.material.needsUpdate=true}}
-   const [w,h]=avSize();avatar.scale.set(w*(me.face>0?-1:1),h,1)}
+  {const dir=me.dir||'front', fr=avTex[charKey][dir];if(fr.length){
+    if(moving){me.ft=(me.ft||0)+dt;if(me.ft>0.1){me.ft=0;me.fi=((me.fi||0)+1)%fr.length}}else me.fi=dir==='side'?2:0;   // 멈추면 두 발 모은 컷
+    const t=fr[me.fi||0]||fr[0];if(avatar.material.map!==t){avatar.material.map=t;avatar.material.needsUpdate=true}
+    const [w,h]=avSize(t);avatar.scale.set(w*(dir==='side'&&me.face>0?-1:1),h,1)}}
   // 아이 따라오기: 발자국을 0.9m 뒤에서 따라감, 멈추면 옆에 앉듯 서기
   let gx,gz;
   {let acc=0,pt=null;for(let i=trail.length-1;i>0;i--){acc+=Math.hypot(trail[i].x-trail[i-1].x,trail[i].z-trail[i-1].z);if(acc>0.9){pt=trail[i-1];break}}
@@ -718,7 +720,7 @@ function tick(now){
   const fr=await Promise.all([1,2,3,4,5,6,7,8].map(i=>loadT('assets/room3d/pome_walk_f'+i+'.webp')));
   fr.forEach(t=>t&&dogTex.push(t));
   dogIdle=await loadT('assets/room3d/mot_idle1.webp');
-  for(const k of['f','m']){const t=await Promise.all([1,2,3,4,5,6,7,8].map(i=>loadT('assets/village/avatar_'+k+'_walk'+i+'.webp')));t.forEach(x=>x&&avTex[k].push(x))}
+  await Promise.all(['f','m'].flatMap(k=>DIRS.map(async d=>{const t=await Promise.all([1,2,3,4,5,6,7,8].map(i=>loadT('assets/village/avatar_'+k+'_'+d+i+'.webp')));t.forEach(x=>x&&avTex[k][d].push(x))})));
   const start=guest?STOP:houseOf(MY_HOUSE).door;
   computeView(); placeAt(start.x,start.z+(guest?0:0.2));
   $('load').classList.add('off');
