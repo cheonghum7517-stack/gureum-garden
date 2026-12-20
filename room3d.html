@@ -5583,7 +5583,9 @@ const MOT_TABLE={
   idle4:[301,248,7],idle5:[301,248,7],idle6:[301,248,7],
   bone1:[297,207,6],bone2:[297,207,6],bone3:[297,207,7],
   ball1:[327,209,6],ball2:[327,209,7],ball3:[327,209,7],
-  carry1:[215,198,6],carry2:[215,198,7],carry3:[215,198,6]
+  carry1:[215,198,6],carry2:[215,198,7],carry3:[215,198,6],
+  /* 서기 ↔ 엎드리기 사이 두 컷(2026-12-20, 앞다리 굽힘 → 거의 엎드림) — 엎드리기와 같은 체구 배율로 맞춘 340×250 캔버스 */
+  down1:[340,250,7],down2:[340,250,7]
 };
 /* 서 있기 대기 루프 14프레임(idle1을 부위별로 움직여 만든 컷, tools/motion/idle_warp.py) — idle1과 같은 캔버스 */
 const STAND_NAMES=[];
@@ -5605,7 +5607,8 @@ const MOTS={
   stand:{names:STAND_NAMES,fps:6},
   chew:{names:MOT_STRIP('chew',16,'bone1'),fps:4.2,sub:4,keys:[[0,1,2,3],[4,5,6,7],[8,9,10,11]]},
   play:{names:MOT_STRIP('play',16,'ball1'),fps:4.2,sub:4,keys:[[0,1,2,3],[4,5,6,7],[8,9,10,11]]},
-  carry:{names:MOT_STRIP('carry',12,'carry1'),fps:3.6,sub:4,keys:[[0,1,2,3],[4,5,6,7],[8,9,10,11]]}
+  carry:{names:MOT_STRIP('carry',12,'carry1'),fps:3.6,sub:4,keys:[[0,1,2,3],[4,5,6,7],[8,9,10,11]]},
+  down:{names:['down1','down2'],fps:5}
 };
 /* 모션별 체구 보정 배율 (2026-12-17 사용자 제보 — 모션마다 강아지 크기가 달라짐)
    기준: 8프레임 걷기(pome_walk_f*) 스프라이트 속 강아지 코(nose) 크기 = 기준 1.00.
@@ -5613,10 +5616,10 @@ const MOTS={
 /* 2026-12-19 재측정: 키 컷마다 체구가 달라 동작 중 작아졌다 커졌다 했다. 키 컷별 배율은
    tools/motion/normalize_scale.py가 프레임에 구워 넣고, 여기엔 그 동작의 최대 배율만 남긴다(서 있기 체구 기준). */
 const MOT_SCALE={walk:0.96, eat:1.098, drink:1.054, pet:0.97, belly:1.071,
-  sleep:1.06, lie:1.113, idleq:1.176, stand:1.05, chew:1.113, play:1.04, carry:1.241};
+  sleep:1.06, lie:1.113, idleq:1.176, stand:1.05, chew:1.113, play:1.04, carry:1.241, down:1.113};
 /* 모션별 몸통 가로 중심 보정(캔버스 폭 대비 비율) — 포즈가 바뀔 때 옆으로 튀지 않게 */
 const MOT_OFFX={walk:0, eat:0.02, drink:0.01, pet:-0.01, belly:0, sleep:0, lie:0,
-  idleq:0, stand:0, chew:0, play:0, carry:0};
+  idleq:0, stand:0, chew:0, play:0, carry:0, down:0};
 const CARRY_WALK=[...MOTS.carry.keys[0],...MOTS.carry.keys[1]];
 const SPR={};                       // 키 → THREE.Texture
 const INTERACT_IDS=['ball','bone','bowls','pad','bed'];
@@ -5849,15 +5852,24 @@ function lookAround(){
     startDogAct('idleq',{list:[1],dur:0.9,fps:1,onEnd:()=>{ stopDogAct(); }});
   }});
 }
+/* 엎드리기 전·일어난 뒤 중간 두 컷 — 서 있다가 바로 누운 그림으로 바뀌던 것(2026-12-19 점검) */
+function lieDownThen(cb){
+  if(!motionReady('down')){ cb(); return; }
+  startDogAct('down',{list:[0,1],dur:0.42,hold:true,onEnd:cb});
+}
+function standUpThen(cb){
+  if(!motionReady('down')){ cb(); return; }
+  startDogAct('down',{list:[1,0],dur:0.42,hold:true,onEnd:cb});
+}
 function lieDown(sec){
   if(!motionReady('lie')) return;
   // 엎드리기(0→1→2) 한 번 → 엎드린 채 숨쉬기(3) → 일어나기(2→1→0). 예전엔 앉았다 누웠다를 계속 반복했다
   const rest=Math.max(1.5,(sec||8)-1.7);
-  startDogAct('lie',{list:[0,1,2],dur:0.85,hold:true,onEnd:()=>{
+  lieDownThen(()=>startDogAct('lie',{list:[0,1,2],dur:0.85,hold:true,onEnd:()=>{
     startDogAct('lie',{list:[3],dur:rest,fps:1.2,onEnd:()=>{
-      startDogAct('lie',{list:[2,1,0],dur:0.85,hold:true,onEnd:()=>{ stopDogAct(); }});
+      startDogAct('lie',{list:[2,1,0],dur:0.85,hold:true,onEnd:()=>{ standUpThen(()=>stopDogAct()); }});
     }});
-  }});
+  }}));
 }
 function bellyRoll(){
   if(!motionReady('belly')){ stopDogAct(); return; }
@@ -6422,7 +6434,7 @@ function beginSleep(){
   if(!motionReady('sleep')){ dog.asleep=false; return; }
   dog.asleep=true;
   dog.path=[];
-  startDogAct('sleep',{dur:Infinity,loop:true});
+  lieDownThen(()=>{ if(dog.asleep===true) startDogAct('sleep',{dur:Infinity,loop:true}); });
   setTimeout(()=>{ if(dog.asleep===true) say('쿨쿨…'); },700);
 }
 /* 쿠션을 톡 누르면 그 자리로 가서 쿠션 위에 포옥 앉아 쉰다 */
@@ -6442,14 +6454,18 @@ function restOnCushion(){
   if(!motionReady('lie')){ stopDogAct(); return; }
   addNeed('happy',3);
   hearts(2); say('쿠션 폭신해~');
-  startDogAct('lie',{list:[1],dur:5.0,onEnd:()=>{ stopDogAct(); if(onBed()) hopOffBed(CENTER.x,CENTER.z); }});   // 쉬고 나면 방 쪽으로 뛰어내린다
+  lieDownThen(()=>startDogAct('lie',{list:[1],dur:5.0,onEnd:()=>{
+    standUpThen(()=>{ stopDogAct(); if(onBed()) hopOffBed(CENTER.x,CENTER.z); });   // 쉬고 나면 일어나 방 쪽으로 뛰어내린다
+  }}));
 }
 function wakeUp(){
   if(!dog.asleep) return;
   dog.asleep=false; dog.pendingSleep=null;
   const down=()=>{ if(onBed() && !dog.asleep) hopOffBed(CENTER.x,CENTER.z); };   // 깨면 쿠션에서 내려온다
-  if(motionReady('idleq')) startDogAct('idleq',{list:[5],dur:1.1,onEnd:()=>{ stopDogAct(); down(); }});
-  else { stopDogAct(); down(); }
+  standUpThen(()=>{
+    if(motionReady('idleq')) startDogAct('idleq',{list:[5],dur:1.1,onEnd:()=>{ stopDogAct(); down(); }});
+    else { stopDogAct(); down(); }
+  });
 }
 function updateNightSleep(now){
   if(nightTarget===1 && !dog.asleep && dog.ready && !dog.fetch){
