@@ -257,13 +257,12 @@
   #editDog svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   body.night #editDog{background:rgba(38,46,76,.86);color:#e8e2d6;border-color:rgba(160,175,215,.3)}
   body.editing #editDog{display:none}
-  /* 꾸키(활동 화폐) — 상단 왼쪽 작은 버튼, 누르면 꾸키 상점 */
+  /* 발도장(활동 화폐) — 상단 왼쪽 작은 버튼, 누르면 발도장 상점 */
   #kkBtn{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:21;
     display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;
     background:var(--glass);color:var(--ink);padding:7px 11px 7px 9px;font:800 12px/1 inherit;font-family:inherit;
     box-shadow:0 2px 6px -3px rgba(120,90,55,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-  #kkBtn svg{width:15px;height:15px;fill:#e9c28a;stroke:#a8743f;stroke-width:1.4}
-  #kkBtn svg circle+circle{fill:#9a6235;stroke:none}
+  #kkBtn svg{width:15px;height:15px;fill:#a8743f;stroke:none}
   #kkBtn .pop{position:absolute;left:100%;top:50%;margin-left:4px;transform:translateY(-50%);font:800 12px/1 inherit;
     color:#b5793d;opacity:0;transition:opacity .25s,transform .6s;pointer-events:none;white-space:nowrap}
   #kkBtn .pop.on{opacity:1;transform:translateY(-140%)}
@@ -376,6 +375,8 @@
   .slotGrid button .lb{font-size:10.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .slotGrid button.on{background:var(--glassOn);border-color:var(--accent);box-shadow:0 0 0 2px #ecd9b6 inset}
   body.night .slotGrid button.on{background:rgba(76,90,138,.95);border-color:#8fa4d8}
+  .slotGrid button .pr{font-size:9.5px;font-weight:600;color:var(--ink2);opacity:.85;white-space:nowrap}
+  body.night .slotGrid button .pr{color:#b9c5e0}
   .slotGrid button.clear{color:#a87464;border-color:rgba(190,140,120,.55)}
   #slotSheet .grab{width:40px;height:4px;border-radius:2px;background:rgba(160,130,95,.45);margin:0 auto 9px}
   #slotClose{border:1px solid var(--line);background:rgba(255,255,255,.6);border-radius:999px;
@@ -563,7 +564,7 @@
     <p>마루를 톡 누르면 아이가 걸어가요</p>
   </header>
   <a id="doorExit" href="/" aria-label="정원으로 나가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/></svg>나가기</a>
-  <button id="kkBtn" type="button" aria-label="꾸키 상점 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="10" r="1.1"/><circle cx="14.5" cy="9.5" r="1"/><circle cx="13" cy="14.6" r="1.1"/><circle cx="8.8" cy="14.2" r=".8"/></svg><span id="kkNum">0</span><span class="pop" id="kkPop"></span></button>
+  <button id="kkBtn" type="button" aria-label="발도장 상점 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.2c-2.9 0-5.6 2.6-5.6 5.1 0 1.6 1.3 2.4 2.8 2.4 1.1 0 1.8-.5 2.8-.5s1.7.5 2.8.5c1.5 0 2.8-.8 2.8-2.4 0-2.5-2.7-5.1-5.6-5.1z"/><ellipse cx="6.2" cy="10.4" rx="1.9" ry="2.3"/><ellipse cx="9.9" cy="6.9" rx="1.9" ry="2.4"/><ellipse cx="14.1" cy="6.9" rx="1.9" ry="2.4"/><ellipse cx="17.8" cy="10.4" rx="1.9" ry="2.3"/></svg><span id="kkNum">0</span><span class="pop" id="kkPop"></span></button>
   <button id="editDog" type="button" aria-label="우리 아이 강아지 고치기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>강아지 고치기</button>
   <div id="hint">바닥을 누르면 강아지가 걸어가요 · 문을 누르면 정원으로 나가요</div>
 
@@ -722,7 +723,7 @@
         <span class="sub" id="slotSub"></span>
         <button id="slotClose">닫기</button>
       </div>
-      <p class="slotHelp">바꿀 자리(1~8)를 고르고, 아래 내 소품을 누르면 그 자리에 놓여요</p>
+      <p class="slotHelp">바꿀 자리(1~8)를 고르고, 아래 소품을 누르면 그 자리에 놓여요 · 단마다 첫 소품은 공짜, 그다음은 발도장으로 사요(뺀 소품은 가진 것으로 돌아와요)</p>
       <div class="slotMap" id="slotMap" aria-label="소품 자리 1~8"></div>
       <div class="slotSec"><b>내 소품</b><span id="slotCur"></span></div>
       <div class="slotGrid" id="slotGrid"></div>
@@ -732,14 +733,14 @@
 
   <div id="shop" aria-hidden="true">
     <div id="shopDim"></div>
-    <div id="shopSheet" role="dialog" aria-modal="true" aria-label="꾸키 상점">
+    <div id="shopSheet" role="dialog" aria-modal="true" aria-label="발도장 상점">
       <div class="grab"></div>
       <div class="memTop">
-        <h2>꾸키 상점</h2>
+        <h2>발도장 상점</h2>
         <span class="sub" id="shopSub"></span>
         <button id="shopClose">닫기</button>
       </div>
-      <p class="slotHelp" id="shopHelp">아이를 돌보면 꾸키가 모여요 · 하루 첫 방문 10개, 밥·물·쓰다듬기·공놀이·개껌 한 번에 2개(하루 10개까지)</p>
+      <p class="slotHelp" id="shopHelp">아이를 돌보면 발도장이 모여요 · 하루 첫 방문 10개, 밥·물·쓰다듬기·공놀이·개껌 한 번에 2개(하루 10개까지) · 추모함을 완성하면 50개</p>
       <div class="shopTabs"><button type="button" id="shopTabSnack" class="on">간식</button><button type="button" id="shopTabDeco">방 장식</button></div>
       <div class="shopGrid" id="shopGrid"></div>
       <div id="shopTip"></div>
@@ -1754,7 +1755,9 @@ function loadShelfState(){
   return defaultShelf();
 }
 function saveShelf(){
-  try{ localStorage.setItem(SHELF_KEY,JSON.stringify(shelfState)); cloudDirty(); return true; }catch(e){ return false; }
+  try{ localStorage.setItem(SHELF_KEY,JSON.stringify(shelfState)); cloudDirty(); }catch(e){ return false; }
+  if(window.__memorialReward) window.__memorialReward();   // 추모함 완성 보상(발도장 지갑이 준비된 뒤에만)
+  return true;
 }
 /* 첫 방문(방 기록이 하나도 없음)이면 사진 1장 온보딩을 띄운다 — 읽기만, 저장 전 판단 */
 let FIRST_VISIT=false;
@@ -5030,15 +5033,22 @@ function renderSlotSheet(){
   const cur=slots[slotTarget];
   slotCurEl.textContent=(slotTarget+1)+'번 자리 · '+(cur?ITEM_LABEL[cur]:'빈칸');
   slotGridEl.innerHTML='';
+  const free=memItemFree(uiTier);
   for(const it of ITEMS){
     const b=document.createElement('button');
     b.type='button'; b.className='it'+(cur===it.id?' on':'');
-    b.innerHTML='<span class="ic">'+itemIcon(it.id)+'</span><span class="lb">'+it.label+'</span>';
+    const own=memItemOwned(it.id);
+    const pr=(cur===it.id)?'놓여 있음':free?'첫 소품 공짜':own>0?('가진 것 '+own):('발도장 '+MEM_ITEM_PRICE);
+    b.innerHTML='<span class="ic">'+itemIcon(it.id)+'</span><span class="lb">'+it.label+'</span><span class="pr">'+pr+'</span>';
     b.onclick=()=>{
       const k=slotTarget;
+      if(cur===it.id) return;
+      const how=memItemTake(uiTier,it.id);
+      if(!how){ slotTip('발도장이 모자라요 · '+it.label+'은(는) 발도장 '+MEM_ITEM_PRICE+'개예요'); return; }
+      if(cur) memItemGive(cur);                 // 바꾼 소품은 가진 것으로 돌아온다
       setSlot(uiTier,k,it.id);
       renderSlotSheet();
-      slotTip((k+1)+'번 자리에 '+it.label+'을(를) 놓았어요');
+      slotTip((k+1)+'번 자리에 '+it.label+' · '+(how==='free'?'첫 소품이라 공짜예요':how==='bag'?'가진 것에서 꺼냈어요':'발도장 '+MEM_ITEM_PRICE+'개로 샀어요'));
     };
     slotGridEl.appendChild(b);
   }
@@ -5048,9 +5058,10 @@ function renderSlotSheet(){
     b.innerHTML='<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span><span class="lb">비우기</span>';
     b.onclick=()=>{
       const k=slotTarget;
+      memItemGive(cur);
       setSlot(uiTier,k,null);
       renderSlotSheet();
-      slotTip((k+1)+'번 자리를 비웠어요');
+      slotTip((k+1)+'번 자리를 비웠어요 · '+ITEM_LABEL[cur]+'은(는) 가진 것으로 돌아왔어요');
     };
     slotGridEl.appendChild(b);
   }
@@ -5656,6 +5667,7 @@ for(let i=1;i<=14;i++){ const n='idle_l'+String(i).padStart(2,'0'); STAND_NAMES.
    fps는 '키 컷이 바뀌는 속도'(예전과 같음), sub는 키 한 칸당 프레임 수. 실제 재생은 fps×sub.
    names는 이미 왕복 순서로 펼쳐 둔 루프라 그대로 앞으로만 돈다.
    keys[i]는 i번째 원본 키 컷에 해당하는 프레임들 — startDogAct의 list:[i]가 이걸로 바뀐다. */
+const SNACK_NAMES=[]; for(let i=1;i<=5;i++){ const n='snk'+i; SNACK_NAMES.push(n); MOT_TABLE[n]=[301,248,7]; }
 const MOT_STRIP=(g,n,base)=>{ const a=[]; for(let i=1;i<=n;i++){ const k=g+'_s'+String(i).padStart(2,'0'); a.push(k); MOT_TABLE[k]=MOT_TABLE[base]; } return a; };
 const MOTS={
   eat:{names:MOT_STRIP('eat',16,'eat1n'),fps:4.2,sub:4,keys:[[0,1,2,3],[4,5,6,7],[8,9,10,11]]},
@@ -5672,7 +5684,8 @@ const MOTS={
   carry:{names:MOT_STRIP('carry',12,'carry1'),fps:3.6,sub:4,keys:[[0,1,2,3],[4,5,6,7],[8,9,10,11]]},
   down:{names:['down1','down2'],fps:5},
   /* 간식 먹기 — 밥 먹기 컷에서 그릇 자국(하얀 테두리)을 지운 사본(2026-12-20) */
-  snack:{names:MOT_STRIP('snack',16,'eat1n'),fps:4.2,sub:4,keys:[[0,1,2,3],[4,5,6,7],[8,9,10,11]]}
+  /* 간식 전용 5컷(냄새 맡기 → 고개 숙여 입 벌려 집기 → 오물오물 ×2 → 입맛 다시기). 사료 그림은 입이 그릇 속이라 쓰지 않는다 */
+  snack:{names:SNACK_NAMES,fps:2.5}
 };
 /* 모션별 체구 보정 배율 (2026-12-17 사용자 제보 — 모션마다 강아지 크기가 달라짐)
    기준: 8프레임 걷기(pome_walk_f*) 스프라이트 속 강아지 코(nose) 크기 = 기준 1.00.
@@ -5680,10 +5693,10 @@ const MOTS={
 /* 2026-12-19 재측정: 키 컷마다 체구가 달라 동작 중 작아졌다 커졌다 했다. 키 컷별 배율은
    tools/motion/normalize_scale.py가 프레임에 구워 넣고, 여기엔 그 동작의 최대 배율만 남긴다(서 있기 체구 기준). */
 const MOT_SCALE={walk:0.96, eat:1.098, drink:1.054, pet:0.97, belly:1.071,
-  sleep:1.06, lie:1.113, idleq:1.176, stand:1.05, chew:1.113, play:1.04, carry:1.241, down:1.113, snack:1.098};
+  sleep:1.06, lie:1.113, idleq:1.176, stand:1.05, chew:1.113, play:1.04, carry:1.241, down:1.113, snack:1.05};
 /* 모션별 몸통 가로 중심 보정(캔버스 폭 대비 비율) — 포즈가 바뀔 때 옆으로 튀지 않게 */
 const MOT_OFFX={walk:0, eat:0.02, drink:0.01, pet:-0.01, belly:0, sleep:0, lie:0,
-  idleq:0, stand:0, chew:0, play:0, carry:0, down:0, snack:0.02};
+  idleq:0, stand:0, chew:0, play:0, carry:0, down:0, snack:0};
 const CARRY_WALK=[...MOTS.carry.keys[0],...MOTS.carry.keys[1]];
 const SPR={};                       // 키 → THREE.Texture
 const INTERACT_IDS=['ball','bone','bowls','pad','bed'];
@@ -5945,8 +5958,8 @@ function bellyRoll(){
     }});
   }});
 }
-/* ---------- 11-5b. 꾸키(활동 화폐) · 꾸키 상점 · 간식 (2026-12-20 첫 묶음) ----------
-   꾸키는 아이를 돌보면 모인다: 하루 첫 방문 10 + 밥·물·쓰다듬기·공놀이·개껌 한 번에 2(하루 10까지) = 하루 최대 20.
+/* ---------- 11-5b. 발도장(활동 화폐) · 발도장 상점 · 간식 (2026-12-20 첫 묶음) ----------
+   발도장은 아이를 돌보면 모인다: 하루 첫 방문 10 + 밥·물·쓰다듬기·공놀이·개껌 한 번에 2(하루 10까지) = 하루 최대 20.
    간식(4~8)은 매일 하나, 생일 케이크(30)는 이틀쯤 모으면 산다. 아직은 이 기기에만 저장된다. */
 const WALLET_KEY='gureum_room3d_wallet_v1';
 const KK_DAILY=10, KK_CARE=2, KK_CARE_MAX=10;
@@ -5981,8 +5994,43 @@ function careKk(){
   if(wallet.care>=KK_CARE_MAX) return;
   wallet.care+=KK_CARE; wallet.kk+=KK_CARE; saveWallet(); kkPop('+'+KK_CARE);
 }
+/* 한 번만 주는 보상 (2026-12-20 사용자 지시)
+   · 추모함 완성(어느 단이든 사진과 이름을 모두 놓음) → 발도장 50, 처음 한 번
+   · 다른 집 추모하기 → 발도장 5, 집마다 처음 한 번(집 수 제한 없음).
+     다른 집 방문은 마을에서 열리므로 그쪽 추모하기에서 awardTribute(집 번호)를 부른다.
+     기기 초기화로 다시 받지 않게, 실유저 DB를 이을 때 서버에서도 (사용자, 집) 한 번만 막을 것. */
+const KK_MEMORIAL=50, KK_TRIBUTE=5;   // 다른 집 추모하기는 5 (12-20 사용자: 첫날 몰려 받는 양 줄이기)
+if(!wallet.once||typeof wallet.once!=='object') wallet.once={};
+function awardOnce(key,n,msg){
+  if(wallet.once[key]) return false;
+  wallet.once[key]=1; wallet.kk+=n; saveWallet(); kkPop('+'+n);
+  if(msg) showChip(msg,2600);
+  return true;
+}
+function memorialDone(){ return shelfState.tiers.some(t=>t&&t.photo&&String(t.name||'').trim()); }
+window.__memorialReward=()=>{ if(memorialDone()) awardOnce('memorial',KK_MEMORIAL,'추모함을 완성했어요 · 발도장 '+KK_MEMORIAL+'개를 받았어요'); };
+/* 추모함 소품 (2026-12-20 사용자 지시: "처음 한 칸 공짜로 두고 사게")
+   · 단마다 소품이 하나도 없을 때 처음 놓는 하나는 공짜(단마다 한 번)
+   · 그다음은 발도장으로 산다. 하나에 15(12-20 사용자 확정: 하루 20 · 간식 5 안팎 · 소품 15 · 장식 50 안팎)
+   · 뺀 소품·바꾼 소품은 가진 것(bag)으로 돌아와 다시 놓을 수 있다 */
+const MEM_ITEM_PRICE=15;
+function memItemOwned(id){ return wallet.bag['mem:'+id]|0; }
+function memItemGive(id){ if(!id) return; wallet.bag['mem:'+id]=memItemOwned(id)+1; saveWallet(); }
+function memItemFree(t){
+  const p=shelfState.tiers[t];
+  return !!p && !wallet.once['memfree:'+t] && !p.slots.some(Boolean);
+}
+function memItemTake(t,id){
+  if(memItemFree(t)){ wallet.once['memfree:'+t]=1; saveWallet(); return 'free'; }
+  if(memItemOwned(id)>0){ wallet.bag['mem:'+id]=memItemOwned(id)-1; saveWallet(); return 'bag'; }
+  if(wallet.kk<MEM_ITEM_PRICE) return null;
+  wallet.kk-=MEM_ITEM_PRICE; saveWallet(); kkPop('-'+MEM_ITEM_PRICE); return 'buy';
+}
+function awardTribute(houseNo){
+  return awardOnce('tribute:'+houseNo,KK_TRIBUTE,houseNo+'호 아이를 추모했어요 · 발도장 '+KK_TRIBUTE+'개를 받았어요');
+}
 paintKk();
-setTimeout(()=>{ if(dailyKk()) showChip('오늘 첫 방문 · 꾸키 '+KK_DAILY+'개를 받았어요',2400); },2600);
+setTimeout(()=>{ if(dailyKk()) showChip('오늘 첫 방문 · 발도장 '+KK_DAILY+'개를 받았어요',2400); setTimeout(window.__memorialReward,2600); },2600);
 
 /* 간식 3D 모형 — 방 그림체(점토 질감)로 작게 */
 function snackModel(id){
@@ -6037,20 +6085,20 @@ function snackIcon(id){
   return S+(m[id]||'')+'</svg>';
 }
 
-/* 꾸키 상점 시트 */
+/* 발도장 상점 시트 */
 const shopEl=document.getElementById('shop'), shopGridEl=document.getElementById('shopGrid'),
       shopSubEl=document.getElementById('shopSub'), shopTipEl=document.getElementById('shopTip');
 let shopOpen=false, shopTab='snack';
 function shopTip(t){ shopTipEl.textContent=t||''; }
 function renderShop(){
-  shopSubEl.textContent='꾸키 '+wallet.kk+'개';
+  shopSubEl.textContent='발도장 '+wallet.kk+'개';
   document.getElementById('shopTabSnack').classList.toggle('on',shopTab==='snack');
   document.getElementById('shopTabDeco').classList.toggle('on',shopTab==='deco');
   if(shopTab==='deco'){ shopGridEl.innerHTML=''; shopTip('방 장식은 곧 들어와요'); return; }
   shopGridEl.innerHTML=SNACKS.map(x=>{
     const own=wallet.bag[x.id]||0;
     return '<div class="shopCard">'+snackIcon(x.id)+'<span class="nm">'+x.label+'</span>'+
-      '<span class="pr">꾸키 '+x.price+' · 가진 것 '+own+'</span><span class="row">'+
+      '<span class="pr">발도장 '+x.price+' · 가진 것 '+own+'</span><span class="row">'+
       '<button type="button" data-buy="'+x.id+'"'+(wallet.kk<x.price?' disabled':'')+'>사기</button>'+
       '<button type="button" class="give" data-give="'+x.id+'"'+(own<1?' disabled':'')+'>주기</button></span></div>';
   }).join('');
@@ -6081,9 +6129,35 @@ shopGridEl.addEventListener('click',ev=>{
 let activeSnack=null;   // {id, mesh, t, eat}
 /* 간식(px,pz)을 먹을 때 아이가 설 자리. 입은 간식보다 살짝 뒤(카메라 반대쪽)에 맞춰,
    간식이 아이 머리보다 앞에 그려지게 한다 — 같은 깊이면 숙인 머리에 가려 안 보였다 */
+/* 간식 2컷(고개 숙여 입 벌려 집기)에서 입 자리(캔버스 비율) — 간식이 바로 이 입 앞에 놓인다 */
+const SNACK_MOUTH={pome:{u:0.34,v:0.85}, maltese:{u:0.27,v:0.90}};   // 몸(포메·말티즈)마다 그림 속 입 자리가 다르다
 function snackSpot(px,pz){
   const y0=groundAt(px,pz), fx=camFwdX(), fz=camFwdZ();
-  return dogSpotForCanvasPoint('snack',0.28,0.80,new THREE.Vector3(px-fx*0.10,y0+0.035,pz-fz*0.10),'left',y0);
+  return dogSpotForCanvasPoint('snack',(SNACK_MOUTH[dogBody]||SNACK_MOUTH.pome).u,(SNACK_MOUTH[dogBody]||SNACK_MOUTH.pome).v,new THREE.Vector3(px-fx*0.10,y0+0.035,pz-fz*0.10),'left',y0);
+}
+/* 간식 먹는 아이(스프라이트 전체)와 떨어진 간식이 화면에서 밥·물그릇과 겹치는지.
+   (2026-12-20 사용자 제보: 그릇 옆에서 간식 먹으면 그릇이 입을 가림 — "사료랑 물이랑 겹치면 안되게") */
+const _sv=new THREE.Vector3(), _so=new THREE.Vector3();
+function screenRect(pts){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const q of pts){ _sv.copy(q).project(cam); x0=Math.min(x0,_sv.x); x1=Math.max(x1,_sv.x); y0=Math.min(y0,_sv.y); y1=Math.max(y1,_sv.y); }
+  return [x0,y0,x1,y1];
+}
+function snackOverBowls(sp,px,pz){
+  const b=propById('bowls'); if(!b) return false;
+  cam.updateMatrixWorld(true);
+  const bb=solidBox(b); if(bb.isEmpty()) return false;
+  const bc=[]; for(let i=0;i<8;i++) bc.push(new THREE.Vector3(i&1?bb.max.x:bb.min.x, i&2?bb.max.y:bb.min.y, i&4?bb.max.z:bb.min.z));
+  const R=screenRect(bc);
+  const y0=groundAt(sp.x,sp.z), dp=[];
+  for(const [u,v] of [[0.05,0.05],[0.6,0.05],[0.05,1],[0.6,1]]){   // 머리·입이 있는 앞쪽 절반만(꼬리 쪽이 그릇 근처인 건 괜찮다)
+    poseCanvasOffset('snack',u,v,'left',_so);
+    dp.push(new THREE.Vector3(sp.x+_so.x, y0+_so.y, sp.z+_so.z));
+  }
+  const gy=groundAt(px,pz);
+  dp.push(new THREE.Vector3(px-0.08,gy,pz-0.08), new THREE.Vector3(px+0.08,gy+0.08,pz+0.08));
+  const D=screenRect(dp), m=0;   // 화면에서 실제로 겹칠 때만(맞닿는 건 괜찮다)
+  return !(D[2]+m<R[0] || R[2]+m<D[0] || D[3]+m<R[1] || R[3]+m<D[1]);
 }
 function feedSnack(id){
   const x=SNACK_BY[id]; if(!x) return '없는 간식이에요';
@@ -6101,6 +6175,7 @@ function feedSnack(id){
     for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++) if(!navFree(ci+a,cj+b)) return null;   // 둘레가 빈 바닥이어야 가구·그릇에 안 가린다
     const sp=snackSpot(px,pz); if(!sp) return null;
     if(!navFree(Math.floor((sp.x-X0)/CELL),Math.floor((sp.z-Z0)/CELL))) return null;
+    if(snackOverBowls(sp,px,pz)) return null;   // 화면에서 밥·물그릇과 겹치면 입이 가린다
     return {px,pz,sp};
   };
   let pick=null;
@@ -6147,7 +6222,11 @@ function eatSnackNow(){
     stopDogAct();
   };
   if(!motionReady('snack')){ up(); return; }
-  startDogAct('snack',{list:[0,1],dur:2.0,fps:2.8,onEnd:()=>{ startDogAct('snack',{list:[2],dur:0.8,onEnd:up}); }});
+  /* 냄새 맡고(0.6) → 고개 숙여 입 벌려 집고(0.6, 이때 간식이 입으로) → 오물오물(2.4) → 입맛 다시기(0.9) */
+  startDogAct('snack',{list:[0],dur:0.6,onEnd:()=>{
+    startDogAct('snack',{list:[1],dur:0.6,onEnd:()=>{
+      startDogAct('snack',{list:[2,3],dur:2.4,fps:2.5,onEnd:()=>{
+        startDogAct('snack',{list:[4],dur:0.9,onEnd:up}); }}); }}); }});
 }
 function updateSnackFx(dt){
   const a=activeSnack; if(!a) return;
@@ -6157,14 +6236,18 @@ function updateSnackFx(dt){
     const p=Math.min(1,a.t/0.32);
     m.scale.setScalar(0.4+0.6*Math.min(1,p*1.4));
     m.position.y=a.y0+0.18*(1-p)*(1-p)+(p>=1?0:0);
-  }else{                // 먹는 동안 조금씩 작아진다
+  }else{                // 냄새 맡는 동안 그대로, 집는 순간 입으로 쏙 들어간다
     a.eat+=dt;
-    m.scale.setScalar(Math.max(0.15,1-a.eat/2.2));
+    const k=Math.min(1,Math.max(0,(a.eat-0.85)/0.25));
+    m.scale.setScalar(Math.max(0.001,1-k));
+    m.visible=k<1;
   }
 }
 window.__wallet=()=>JSON.parse(JSON.stringify(wallet));
 window.__snack=()=>activeSnack?{id:activeSnack.id,pos:[+activeSnack.mesh.position.x.toFixed(3),+activeSnack.mesh.position.z.toFixed(3)],scale:+activeSnack.mesh.scale.x.toFixed(2),eat:activeSnack.eat}:null;
 window.__snackSpot=(x,z)=>snackSpot(x,z);
+window.__tribute=(n)=>awardTribute(n);
+window.__snackOver=(x,z)=>{ const sp=snackSpot(x,z); return sp?{sp:[+sp.x.toFixed(2),+sp.z.toFixed(2)],over:snackOverBowls(sp,x,z)}:null; };
 window.__kk=n=>{ wallet.kk=n; saveWallet(); return wallet.kk; };
 
 function petDog(){
