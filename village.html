@@ -451,7 +451,7 @@ const visitNo=Math.max(0,Math.min(16,parseInt(params.get('visit')||'0',10)||0));
 const guest=visitNo>0;
 HOUSES.forEach(h=>{
   const mine=h.no===MY_HOUSE&&!guest, host=guest&&h.no===visitNo;
-  h.tag=tag(mine?'우리 집':host?h.no+'호 · 놀러 온 집':h.no+'호',h.x,2.2,h.z,(mine||host)?'mine':'small');
+  h.tag=tag(mine?'우리 집':host?'놀러 온 '+h.no+'호':h.no+'호',h.x,2.2,h.z,(mine||host)?'mine':'small');
 });
 tag('낚시터',0,0.8,0,'place');
 tag('구름 정류장',STOP.x,1.25,STOP.z,'place');
@@ -510,7 +510,7 @@ $('bGo').onclick=()=>{
   $('card').classList.remove('on');$('goSheet').classList.add('on');
 };
 $('bHome').onclick=()=>goPlace(guest?{kind:'house',no:visitNo}:{kind:'house',no:MY_HOUSE},false);
-if(guest)$('bHome').textContent='놀러 온 집';
+if(guest)$('bHome').textContent=visitNo+'호로';
 function goPlace(p,jump){
   const info=placeInfo(p);if(!info)return;
   if(jump){
@@ -636,7 +636,8 @@ function tick(now){
   clouds.rotation.y+=dt*0.004;
   renderer.render(scene,cam);
   // 이름표
-  for(const t of TAGS){_v.copy(t.p).project(cam);t.el.style.left=((_v.x+1)/2*innerWidth)+'px';t.el.style.top=((1-_v.y)/2*innerHeight)+'px'}
+  for(const t of TAGS){_v.copy(t.p).project(cam);const hw=(t.el.offsetWidth||40)/2+4;   // 화면 가장자리에서 잘리지 않게
+    t.el.style.left=Math.min(innerWidth-hw,Math.max(hw,(_v.x+1)/2*innerWidth))+'px';t.el.style.top=((1-_v.y)/2*innerHeight)+'px'}
   requestAnimationFrame(tick);
 }
 
