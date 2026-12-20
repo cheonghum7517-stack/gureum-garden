@@ -317,6 +317,7 @@ HOUSES.forEach(h=>{makeHouse(h);makePlot(h)});
 
 /* ---------- 6. 연못(저수지 느낌 큰 물, 낚시터)·구름 정류장·나무 ---------- */
 const LAKE={rx:4.3,rz:4.3};
+const FOOT=0.06;                                       // 발을 길(두께 0.04)·물가 위로 살짝 올려 그림 발이 묻히지 않게
 const BOARD_Y=0.24, PLAT=0.95, ARCH=0.5;              // 데크 높이 · 가운데 정자 반폭 · 다리 아치 높이
 const bridgeY=t=>BOARD_Y+ARCH*Math.sin(Math.PI*t);     // 동서 다리: 정자(t=0)→물가(t=1)
 const inLake=(x,z)=>Math.hypot(x,z)<lakeR(Math.atan2(z,x))+0.4;
@@ -665,7 +666,7 @@ function tick(now){
   }
   if(moving){const l=trail[trail.length-1];if(!l||Math.hypot(l.x-me.x,l.z-me.z)>0.08)trail.push({x:me.x,z:me.z});if(trail.length>400)trail.shift()}
   const ah=heightAt(me.x,me.z);
-  avatar.position.set(me.x,ah,me.z); avSh.position.set(me.x,ah+0.02,me.z);
+  avatar.position.set(me.x,ah+FOOT,me.z); avSh.position.set(me.x,ah+FOOT-0.005,me.z);
   {const fr=avTex[charKey];if(fr.length){
     if(moving){me.ft=(me.ft||0)+dt;if(me.ft>0.1){me.ft=0;me.fi=((me.fi||0)+1)%fr.length}}else me.fi=2;   // 멈추면 두 발 모은 3번 컷
     const t=fr[me.fi||0]||fr[0];if(avatar.material.map!==t){avatar.material.map=t;avatar.material.needsUpdate=true}}
@@ -685,9 +686,9 @@ function tick(now){
     else dog.material.map=dogIdle||dogTex[0];
     dog.material.needsUpdate=true;
   }
-  const dh=heightAt(pup.x,pup.z); dog.position.set(pup.x,dh+0.02,pup.z);
+  const dh=heightAt(pup.x,pup.z); dog.position.set(pup.x,dh+FOOT,pup.z);
   dog.scale.x=DOG_H*284/250*(pup.face>0?-1:1);           // 그림이 왼쪽을 봄 → 오른쪽 갈 때 뒤집기
-  dogSh.position.set(pup.x,dh+0.025,pup.z);
+  dogSh.position.set(pup.x,dh+FOOT-0.005,pup.z);
   fishBtn.classList.toggle('on',!me.path&&nearWater(me.x,me.z));
   // 낮밤
   night+=(nightGoal-night)*Math.min(1,dt*3);
