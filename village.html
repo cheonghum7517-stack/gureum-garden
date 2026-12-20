@@ -27,6 +27,8 @@
   #top p{margin:2px 0 6px;font-size:11.5px;color:var(--ink2)}
   body.night #top p{color:#a9b4d4}
   .chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+  #cChar{pointer-events:auto;cursor:pointer;font:inherit;font-size:11.5px;font-weight:700;color:var(--ink)}
+  body.night #cChar{color:#e8e2d6}
   .chip{background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:3px 10px;
     font-size:11.5px;font-weight:700;white-space:nowrap}
   body.night .chip{background:rgba(34,42,70,.9);border-color:rgba(160,175,215,.35)}
@@ -106,7 +108,7 @@
 <div id="top">
   <h1>구름마을 <span style="font-weight:600;font-size:11px;color:var(--ink2)">(시안)</span></h1>
   <p id="sub">땅을 톡 누르면 걸어가요 · 아이가 따라와요</p>
-  <div class="chips"><span class="chip" id="cDate">날짜</span><span class="chip" id="cCoin">화폐 0</span></div>
+  <div class="chips"><span class="chip" id="cDate">날짜</span><span class="chip" id="cCoin">화폐 0</span><button class="chip" id="cChar">여자</button></div>
   <div id="guestBar"></div>
 </div>
 
@@ -199,8 +201,8 @@ const mat={
   road:M('#e9d6b2'), wall:M('#f6ead2'), wood:M('#b07a4f'), woodD:M('#8a5a38'), soil:M('#9a6a44'),
   soilD:M('#7d5434'), sprout:M('#7fae5a'), water:M('#8fc5d3',{roughness:.25,metalness:.05}),
   waterEdge:M('#d9c9a4'), leaf:M('#8fb06a'), leaf2:M('#a5bf74'), trunk:M('#9b6a45'),
-  stone:M('#d8ccb6'), heart:M('#e48a7c'), skin:M('#f3d2b4'), hair:M('#6b4a35'), shirt:M('#f0c98a'),
-  pants:M('#8fa3b8'), shadow:new THREE.MeshBasicMaterial({color:'#3a2a1a',transparent:true,opacity:.18,depthWrite:false})
+  stone:M('#d8ccb6'), heart:M('#e48a7c'),
+  shadow:new THREE.MeshBasicMaterial({color:'#3a2a1a',transparent:true,opacity:.18,depthWrite:false})
 };
 const roofCols=['#c98b6b','#b9a06e','#9fb07e','#c7a0a0','#a9b9c9','#d1a56d'];
 const box=(w,h,d,m)=>{const g=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);g.castShadow=true;g.receiveShadow=true;return g};
@@ -480,16 +482,15 @@ function findPath(fx,fz,tx,tz){
 }
 
 /* ---------- 8. 사람(임시 모양)과 아이 ---------- */
-const avatar=new THREE.Group();
-{
-  const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.2,0.36,4,10),mat.shirt); body.position.y=0.56; body.castShadow=true; avatar.add(body);
-  const legs=new THREE.Mesh(new THREE.CapsuleGeometry(0.15,0.2,4,8),mat.pants); legs.position.y=0.22; legs.castShadow=true; avatar.add(legs);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(0.22,16,12),mat.skin); head.position.y=1.02; head.castShadow=true; avatar.add(head);
-  const hair=new THREE.Mesh(new THREE.SphereGeometry(0.235,16,12,0,Math.PI*2,0,Math.PI*0.55),mat.hair); hair.position.y=1.04; hair.rotation.x=-0.25; avatar.add(hair);
-  const sh=new THREE.Mesh(new THREE.CircleGeometry(0.28,20),mat.shadow); sh.rotation.x=-Math.PI/2; sh.position.y=0.02; avatar.add(sh);
-  avatar.userData.body=[body,head,hair];
-}
-scene.add(avatar);
+// 사람: 여자·남자 2종(옆모습 걷기 8컷, 그림은 왼쪽을 봄 → 오른쪽 갈 때 뒤집기)
+const CHARS={f:{name:'여자',w:120,h:256},m:{name:'남자',w:120,h:286}};
+const AV_H=1.2;                                       // 여자 기준 화면 키(m) — 남자는 그림 비율대로 조금 큼(머리 삐침)
+let charKey=(()=>{try{return localStorage.getItem('gureum_village_char')==='m'?'m':'f'}catch(e){return 'f'}})();
+const avTex={f:[],m:[]};
+const avatar=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));
+avatar.center.set(0.5,0.012); scene.add(avatar);
+const avSh=new THREE.Mesh(new THREE.CircleGeometry(0.26,20),mat.shadow); avSh.rotation.x=-Math.PI/2; avSh.scale.set(1.2,0.7,1); scene.add(avSh);
+function avSize(){const c=CHARS[charKey];const h=AV_H*c.h/256;return[h*c.w/c.h,h]}
 const dogTex=[]; let dogIdle=null;
 const dog=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));
 dog.center.set(0.5,0.04); const DOG_H=0.58; dog.scale.set(DOG_H*284/250,DOG_H,1); scene.add(dog);
@@ -528,6 +529,8 @@ function card(title,desc,buttons){
   buttons.forEach(([label,fn,pri])=>{const e=document.createElement('button');e.textContent=label;if(pri)e.className='pri';e.onclick=fn;b.appendChild(e)});
   $('card').classList.add('on');
 }
+const setChar=k=>{charKey=k;$('cChar').textContent='캐릭터: '+CHARS[k].name;try{localStorage.setItem('gureum_village_char',k)}catch(e){}};
+setChar(charKey); $('cChar').onclick=()=>{setChar(charKey==='f'?'m':'f');toast(CHARS[charKey].name+' 캐릭터로 바꿨어요')};
 const fishBtn=$('fishBtn'); fishBtn.onclick=()=>toast('물가 어디서든 낚시할 수 있어요 (시안이라 아직 동작 없음)');
 $('cardX').onclick=closeSheets; $('goX').onclick=closeSheets;
 const houseOf=no=>HOUSES.find(h=>h.no===no);
@@ -650,7 +653,7 @@ addEventListener('resize',()=>{computeView()});
 /* ---------- 14. 매 프레임 ---------- */
 const _v=new THREE.Vector3();
 const lerpC=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),t);
-let last=performance.now(), bob=0;
+let last=performance.now();
 function tick(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   // 사람 걷기
@@ -658,11 +661,15 @@ function tick(now){
   if(me.path&&me.path.length){
     const t=me.path[0], dx=t.x-me.x, dz=t.z-me.z, d=Math.hypot(dx,dz), sp=2.7*dt;
     if(d<=sp){me.x=t.x;me.z=t.z;me.path.shift();if(!me.path.length){me.path=null;const f=me.onArrive;me.onArrive=null;if(f)f()}}
-    else{me.x+=dx/d*sp;me.z+=dz/d*sp;moving=true;if(Math.abs(dx)>0.01)me.face=Math.sign(dx);avatar.rotation.y=Math.atan2(dx,dz)}
+    else{me.x+=dx/d*sp;me.z+=dz/d*sp;moving=true;if(Math.abs(dx)>0.01)me.face=Math.sign(dx)}
   }
   if(moving){const l=trail[trail.length-1];if(!l||Math.hypot(l.x-me.x,l.z-me.z)>0.08)trail.push({x:me.x,z:me.z});if(trail.length>400)trail.shift()}
-  bob=moving?bob+dt*12:0;
-  avatar.position.set(me.x,heightAt(me.x,me.z)+(moving?Math.abs(Math.sin(bob))*0.06:0),me.z);
+  const ah=heightAt(me.x,me.z);
+  avatar.position.set(me.x,ah,me.z); avSh.position.set(me.x,ah+0.02,me.z);
+  {const fr=avTex[charKey];if(fr.length){
+    if(moving){me.ft=(me.ft||0)+dt;if(me.ft>0.1){me.ft=0;me.fi=((me.fi||0)+1)%fr.length}}else me.fi=2;   // 멈추면 두 발 모은 3번 컷
+    const t=fr[me.fi||0]||fr[0];if(avatar.material.map!==t){avatar.material.map=t;avatar.material.needsUpdate=true}}
+   const [w,h]=avSize();avatar.scale.set(w*(me.face>0?-1:1),h,1)}
   // 아이 따라오기: 발자국을 0.9m 뒤에서 따라감, 멈추면 옆에 앉듯 서기
   let gx,gz;
   {let acc=0,pt=null;for(let i=trail.length-1;i>0;i--){acc+=Math.hypot(trail[i].x-trail[i-1].x,trail[i].z-trail[i-1].z);if(acc>0.9){pt=trail[i-1];break}}
@@ -709,6 +716,7 @@ function tick(now){
   const fr=await Promise.all([1,2,3,4,5,6,7,8].map(i=>loadT('assets/room3d/pome_walk_f'+i+'.webp')));
   fr.forEach(t=>t&&dogTex.push(t));
   dogIdle=await loadT('assets/room3d/mot_idle1.webp');
+  for(const k of['f','m']){const t=await Promise.all([1,2,3,4,5,6,7,8].map(i=>loadT('assets/village/avatar_'+k+'_walk'+i+'.webp')));t.forEach(x=>x&&avTex[k].push(x))}
   const start=guest?STOP:houseOf(MY_HOUSE).door;
   computeView(); placeAt(start.x,start.z+(guest?0:0.2));
   $('load').classList.add('off');
