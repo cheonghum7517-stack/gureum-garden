@@ -3578,7 +3578,7 @@ function setZoom(mode,{pin=false}={}){
   }
 }
 /* 그릇·쿠션으로 가던 예약을 지운다 — 사용자가 다른 데로 보내면 도착해서 엉뚱하게 그릇·쿠션으로 튀지 않게 */
-function clearPendingGoals(){ dog.pendingBowl=null; dog.pendingSettle=null; dog.pendingCushion=null; }
+function clearPendingGoals(){ dog.pendingBowl=null; dog.pendingSettle=null; dog.pendingCushion=null; dog.pendingGreet=false; }
 function walkTo(x,z,opts){
   x=Math.max(X0+DOG_R,Math.min(X1-DOG_R,x));
   z=Math.max(Z0+DOG_R,Math.min(Z1-DOG_R,z));
@@ -4004,6 +4004,7 @@ cv.addEventListener('pointerdown',ev=>{
   /* 밤 모드 — 강아지 관련 상호작용(이동·공·개껌·밥그릇·패드·쿠션·쓰다듬기)은 잠근다.
      추모함(선반)·우편함·가구 편집은 밤에도 그대로. */
   if(nightTarget===1 && !editMode && !(hit && (hit.kind==='shelf' || hit.kind==='guest' || hit.kind==='door'))){
+    if(hit && hit.kind==='dog' && nightGreet()) return;   // 자는 아이를 누르면 깨서 반긴다
     nightBlock();
     return;
   }
@@ -4197,7 +4198,7 @@ function nightBlock(){
   const t=performance.now();
   if(t-(nightBlock._at||0)>1500){
     nightBlock._at=t;
-    showChip('밤에는 쿨쿨 자고 있어요 · 낮으로 바꾸면 깨어나요',2200);
+    showChip('밤에는 쿨쿨 자고 있어요 · 아이를 누르면 깨서 반겨요',2200);
   }
   return true;
 }
@@ -5841,6 +5842,7 @@ function onDogArrive(){
   if(dog.pendingSettle){ const s=dog.pendingSettle; dog.pendingSettle=null;
     settleTo(s.x,s.z,()=>{ eatNow(s.kind); }); return; }
   if(dog.pendingBowl){ const k=dog.pendingBowl; dog.pendingBowl=null; eatNow(k); return; }
+  if(dog.pendingGreet){ dog.pendingGreet=false; greetHop(); return; }
   if(dog.pendingCushion){ dog.pendingCushion=null; hopToBed(restOnCushion); return; }
   if(dog.pendingSleep){ dog.pendingSleep=null; hopToBed(beginSleep); return; }
   if(dog.fetch && dog.fetch.phase==='go'){ fetchArrive(); return; }
@@ -6467,8 +6469,33 @@ function wakeUp(){
     else { stopDogAct(); down(); }
   });
 }
+/* 밤 — 자는 아이를 누르거나 방에 다시 들어오면 깨서 앞으로 달려와 폴짝 반긴다(2026-12-20).
+   잠깐 반기고 나면 다시 쿠션으로 가서 잔다. */
+let greetUntil=0;
+const GREET_LINES=['왔구나! 보고 싶었어','깼어~ 반가워!','엄마다! 꼬리가 멈추질 않아'];
+function nightGreet(){
+  if(!dog.ready || dog.asleep!==true) return false;
+  greetUntil=performance.now()+9000;
+  dog.asleep=false; dog.pendingSleep=null; sleepWatch=-1;
+  sayEl.classList.remove('on'); dog.bubbleT=0;          // 「쿨쿨…」 말풍선은 깨면 바로 지운다
+  standUpThen(()=>{
+    stopDogAct();
+    hearts(2);
+    dog.pendingGreet=true;
+    if(!walkTo(dog.x+0.02, 0.98)){ dog.pendingGreet=false; greetHop(); }
+  });
+  return true;
+}
+function greetHop(){
+  dog.hop=0;
+  hearts(4);
+  say(GREET_LINES[Math.floor(Math.random()*GREET_LINES.length)]);
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible' && nightTarget===1) nightGreet();
+});
 function updateNightSleep(now){
-  if(nightTarget===1 && !dog.asleep && dog.ready && !dog.fetch){
+  if(nightTarget===1 && !dog.asleep && dog.ready && !dog.fetch && performance.now()>greetUntil && !dog.path.length && !dog.tween){
     if(sleepWatch<0) sleepWatch=now+1400;
     else if(now>sleepWatch){ sleepWatch=-1; goSleep(); }
   }else if(nightTarget===0){
