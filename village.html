@@ -568,7 +568,7 @@ function computeView(){
   const shiftPx=(topPad-botPad)/2;                    // 가운데 띠로 내리기
   const shiftWorld=shiftPx/h*2*hh;                     // 화면 위로 shift → 타깃을 화면상 위로
   fitAll={cx:0,cz:-shiftWorld/Math.sin(PITCH)*0+0,h:hh,shift:shiftWorld};
-  halfHGoal=viewMode==='all'?hh:Math.max(3.2,4.2/Math.max(asp,0.5)*0.75);
+  halfHGoal=viewMode==="all"?hh:Math.max(4.2,4.4/Math.max(asp,0.5)*0.75);
   resizeCam();
 }
 function resizeCam(){
@@ -604,7 +604,10 @@ function tick(now){
   // 아이 따라오기: 발자국을 0.9m 뒤에서 따라감, 멈추면 옆에 앉듯 서기
   let gx,gz;
   {let acc=0,pt=null;for(let i=trail.length-1;i>0;i--){acc+=Math.hypot(trail[i].x-trail[i-1].x,trail[i].z-trail[i-1].z);if(acc>0.9){pt=trail[i-1];break}}
-   if(moving&&pt){gx=pt.x;gz=pt.z}else{gx=me.x-0.6*me.face;gz=me.z+0.12}}
+   if(moving&&pt){gx=pt.x;gz=pt.z}
+   else{ // 멈추면 사람 옆 빈자리(데크 위처럼 좁으면 앞·뒤)에 선다
+     const c=[[-0.6*me.face,0.12],[0.6*me.face,0.12],[0,0.55],[0,-0.55]].find(([ox,oz])=>free(toCell(me.x+ox),toCell(me.z+oz)))||[0,0.3];
+     gx=me.x+c[0];gz=me.z+c[1]}}
   {const dx=gx-pup.x,dz=gz-pup.z,d=Math.hypot(dx,dz);
    pup.moving=d>0.06;
    if(pup.moving){const sp=Math.min(d,(d>1.4?4.2:2.9)*dt);pup.x+=dx/d*sp;pup.z+=dz/d*sp;if(Math.abs(dx)>0.02)pup.face=dx>0?1:-1}}
@@ -623,7 +626,7 @@ function tick(now){
   hemi.color.copy(lerpC(DAY.hS,NIGHT.hS,n));hemi.groundColor.copy(lerpC(DAY.hG,NIGHT.hG,n));hemi.intensity=DAY.hI+(NIGHT.hI-DAY.hI)*n;
   sun.intensity=DAY.sun*(1-n);moon.intensity=NIGHT.moon*n;amb.intensity=DAY.amb+(NIGHT.amb-DAY.amb)*n;
   renderer.toneMappingExposure=DAY.exp+(NIGHT.exp-DAY.exp)*n;
-  glowMats.forEach(m=>m.emissiveIntensity=0.15+n*1.6);
+  glowMats.forEach(m=>m.emissiveIntensity=0.15+n*2.6);
   // 카메라
   camGoalNow();
   camTarget.lerp(camGoal,Math.min(1,dt*5));
