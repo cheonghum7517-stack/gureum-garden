@@ -177,7 +177,9 @@
 
 <script>
 /* 점검용: village.html?qa=1 일 때만 화면 구석에 오류 수를 띄움 */
-window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message||e)));
+window.__errs=[];addEventListener('error',e=>{__errs.push(String(e.message||e));
+  /* 3D(WebGL)를 못 여는 기기·브라우저: '불러오는 중'에 멈춰 있지 않게 안내로 바꿈 */
+  if(/WebGL/i.test(String(e.message||''))){const l=document.getElementById('load');if(l)l.innerHTML='<div style="text-align:center;padding:0 24px;line-height:1.6">이 기기·브라우저에서는 3D 구름마을을 열 수 없어요.<br>크롬·사파리 최신 버전에서 다시 열어 주세요.<br><a href="legal" style="color:inherit;font-size:12px">이용약관 · 개인정보처리방침 · 문의</a></div>'}});
 addEventListener('unhandledrejection',e=>__errs.push(String(e.reason)));
 if(/[?&]qa=1/.test(location.search))setInterval(()=>{let d=document.getElementById('qa');if(!d){d=document.createElement('div');d.id='qa';
   d.style.cssText='position:fixed;right:4px;top:4px;z-index:99;font:11px monospace;background:#fff;padding:2px 4px';document.body.appendChild(d)}
