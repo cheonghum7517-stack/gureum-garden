@@ -3567,11 +3567,12 @@ function syncCamRight(){ camRight.setFromMatrixColumn(viewCam.matrixWorld,0); }
 const DOG_KEY='gureum_room3d_dog_v1';
 const BODIES={
   pome:{dir:'assets/room3d/',tint:'warm'},                       // 크림 포메 인형(원본)
-  maltese:{dir:'assets/room3d/breeds/maltese/',tint:'light'}      // 흰 말티즈 인형(귀 처진 몸)
+  maltese:{dir:'assets/room3d/breeds/maltese/',tint:'light'},     // 흰 말티즈 인형(귀 처진 몸)
+  poodle:{dir:'assets/room3d/breeds/poodle/',tint:'warm',baseL:0.57}  // 살구색 토이푸들 인형(곱슬 털, baseL = 털 밝기 중앙값 실측)
 };
 const BREEDS=[
   {id:'pome',label:'포메라니안',body:'pome'},{id:'maltese',label:'말티즈',body:'maltese'},
-  {id:'bichon',label:'비숑',body:'maltese'},{id:'poodle',label:'푸들',body:'maltese'},
+  {id:'bichon',label:'비숑',body:'maltese'},{id:'poodle',label:'푸들',body:'poodle'},
   {id:'shih',label:'시츄',body:'maltese'},{id:'corgi',label:'웰시코기',body:'pome'},
   {id:'golden',label:'골든리트리버',body:'maltese'},{id:'beagle',label:'비글',body:'maltese'},
   {id:'mix',label:'믹스·기타',body:'pome'}
@@ -3636,7 +3637,7 @@ function recolorCanvas(img,coat,body){
     let w1=(sat-0.06)/0.12; w1=w1<0?0:(w1>1?1:w1);
     let w2=(L-0.18)/0.15;   w2=w2<0?0:(w2>1?1:w2);
     const wt=w1*w2; if(wt<=0) continue;
-    const k=L/COAT_BASE_L;
+    const k=L/((BODIES[body||dogBody]||BODIES.pome).baseL||COAT_BASE_L);
     const nr=Math.min(255,tr*k), ng=Math.min(255,tg*k), nb=Math.min(255,tb*k);
     p[i]=r+(nr-r)*wt; p[i+1]=gg+(ng-gg)*wt; p[i+2]=b+(nb-b)*wt;
   }
@@ -6494,7 +6495,7 @@ let activeSnack=null;   // {id, mesh, t, eat}
 /* 간식(px,pz)을 먹을 때 아이가 설 자리. 입은 간식보다 살짝 뒤(카메라 반대쪽)에 맞춰,
    간식이 아이 머리보다 앞에 그려지게 한다 — 같은 깊이면 숙인 머리에 가려 안 보였다 */
 /* 간식 2컷(고개 숙여 입 벌려 집기)에서 입 자리(캔버스 비율) — 간식이 바로 이 입 앞에 놓인다 */
-const SNACK_MOUTH={pome:{u:0.34,v:0.85}, maltese:{u:0.27,v:0.90}};   // 몸(포메·말티즈)마다 그림 속 입 자리가 다르다
+const SNACK_MOUTH={pome:{u:0.34,v:0.85}, maltese:{u:0.27,v:0.90}, poodle:{u:0.34,v:0.85}};   // 몸(포메·말티즈·푸들)마다 그림 속 입 자리가 다르다
 function snackSpot(px,pz){
   const y0=groundAt(px,pz), fx=camFwdX(), fz=camFwdZ();
   return dogSpotForCanvasPoint('snack',(SNACK_MOUTH[dogBody]||SNACK_MOUTH.pome).u,(SNACK_MOUTH[dogBody]||SNACK_MOUTH.pome).v,new THREE.Vector3(px-fx*0.10,y0+0.035,pz-fz*0.10),'left',y0);
