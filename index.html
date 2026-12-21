@@ -730,8 +730,12 @@ async function adopt(no){
     }
     if(r.error&&houseTable)return toast('분양 기록을 저장하지 못했어요 · 잠시 후 다시 해 주세요',4000);
   }
-  keepHouse(no,no+'호를 분양받았어요 · 여기가 이제 우리 집이에요');
+  /* 첫 분양 보상 발도장 40(12-21 경제표·사용자 OK) — 첫날 침대(30)·공(10)을 바로 살 수 있게. 이 기기 지갑에 한 번만 */
+  const w=loadWallet(); if(!w.once||typeof w.once!=='object')w.once={};
+  const gift=!w.once.adopt; if(gift){w.once.adopt=1;w.kk+=ADOPT_REWARD;saveWallet(w)}
+  keepHouse(no,no+'호를 분양받았어요 · 여기가 이제 우리 집이에요'+(gift?' · 첫 분양 선물 발도장 '+ADOPT_REWARD+'개':''));
 }
+const ADOPT_REWARD=40;
 async function startAdopt(no){
   closeSheets();
   if(owner){toast('이미 '+MY_HOUSE+'호가 우리 집이에요 · 집은 한 사람에 한 채예요',3200);return}   // 한 사람 한 집(서버 쪽 막기는 다음 단계)
