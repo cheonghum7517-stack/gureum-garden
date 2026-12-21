@@ -577,7 +577,7 @@ const avatar=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWr
 avatar.center.set(0.5,0.012); scene.add(avatar);
 const avSh=new THREE.Mesh(new THREE.CircleGeometry(0.26,20),mat.shadow); avSh.rotation.x=-Math.PI/2; avSh.scale.set(1.2,0.7,1); scene.add(avSh);
 function avSize(t){const h=CHARS[charKey].h;const im=t&&t.image;return[im?h*im.width/im.height:h*0.47,h]}
-const dogTex=[]; let dogIdle=null;
+const dogTex=[], dogTexR=[]; let dogIdle=null, dogIdleR=null;   // R: 오른쪽으로 갈 때 쓰는 그림(왼쪽 그림을 좌우로 뒤집어 저장한 파일, assets/village/dog_pome_*_r)
 const dog=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));
 dog.center.set(0.5,0.04); const DOG_H=0.58; dog.scale.set(DOG_H*284/250,DOG_H,1); scene.add(dog);
 const dogSh=new THREE.Mesh(new THREE.CircleGeometry(0.25,20),mat.shadow); dogSh.rotation.x=-Math.PI/2; dogSh.scale.set(1.2,0.7,1); scene.add(dogSh);
@@ -858,12 +858,12 @@ function tick(now){
    pup.moving=d>0.06;
    if(pup.moving){const sp=Math.min(d,(d>1.4?4.2:2.9)*dt);pup.x+=dx/d*sp;pup.z+=dz/d*sp;if(Math.abs(dx)>0.02)pup.face=dx>0?1:-1}}
   if(dogTex.length){
-    if(pup.moving){pup.ft+=dt;if(pup.ft>1/12){pup.ft=0;pup.frame=(pup.frame+1)%dogTex.length}dog.material.map=dogTex[pup.frame]}
-    else dog.material.map=dogIdle||dogTex[0];
+    const R=pup.face>0&&dogTexR.length===dogTex.length, W=R?dogTexR:dogTex;
+    if(pup.moving){pup.ft+=dt;if(pup.ft>1/12){pup.ft=0;pup.frame=(pup.frame+1)%W.length}dog.material.map=W[pup.frame]}
+    else dog.material.map=(R?dogIdleR:dogIdle)||W[0];
     dog.material.needsUpdate=true;
   }
   const dh=heightAt(pup.x,pup.z); dog.position.set(pup.x,dh+FOOT,pup.z);
-  dog.scale.x=DOG_H*284/250*(pup.face>0?-1:1);           // 그림이 왼쪽을 봄 → 오른쪽 갈 때 뒤집기
   dogSh.position.set(pup.x,dh+FOOT-0.005,pup.z);
   fishBtn.classList.toggle('on',!me.path&&nearWater(me.x,me.z));
   // 낮밤
@@ -894,6 +894,9 @@ function tick(now){
   const fr=await Promise.all([1,2,3,4,5,6,7,8].map(i=>loadT('assets/room3d/pome_walk_f'+i+'.webp')));
   fr.forEach(t=>t&&dogTex.push(t));
   dogIdle=await loadT('assets/room3d/mot_idle1.webp');
+  const frR=await Promise.all([1,2,3,4,5,6,7,8].map(i=>loadT('assets/village/dog_pome_walk_r'+i+'.webp')));
+  frR.forEach(t=>t&&dogTexR.push(t));
+  dogIdleR=await loadT('assets/village/dog_pome_idle_r.webp');
   await Promise.all(['f','m'].flatMap(k=>DIRS.map(async d=>{const t=await Promise.all([1,2,3,4,5,6,7,8].map(i=>loadT('assets/village/avatar_'+k+'_'+d+i+'.webp')));t.forEach(x=>x&&avTex[k][d].push(x))})));
   const start=guest?STOP:houseOf(MY_HOUSE).door;
   computeView(); placeAt(start.x,start.z+(guest?0:0.2)); paintCoin(); if(!guest)paintFarm();
