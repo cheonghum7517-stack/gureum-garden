@@ -569,10 +569,9 @@ function findPath(fx,fz,tx,tz){
 /* ---------- 8. 사람(임시 모양)과 아이 ---------- */
 // 사람: 여자·남자 2종(옆모습 걷기 8컷, 그림은 왼쪽을 봄 → 오른쪽 갈 때 뒤집기)
 // 방향별 걷기 8컷: side(왼쪽을 봄, 오른쪽은 뒤집기) · front(화면 아래로, 정면) · back(화면 위로, 뒷모습)
-const CHARS={f:{name:'여자',h:1.2,cyc:0.55},m:{name:'남자',h:1.3,cyc:0.53}};   // cyc: 걷기 8컷 한 바퀴(두 걸음)에 실제로 나아가는 거리(m) — 그림 발 간격에서 잰 값   // 화면 키(m) — 남자는 머리 삐침만큼 조금 큼
+const CHARS={f:{name:'여자',h:1.2},m:{name:'남자',h:1.3}};   // 화면 키(m) — 남자는 머리 삐침만큼 조금 큼
 let charKey=(()=>{try{return localStorage.getItem('gureum_village_char')==='m'?'m':'f'}catch(e){return 'f'}})();
 const DIRS=['side','front','back'];
-const WALK_SPEED=1.8;                 // 사람 걷는 속도(m/초). 그림 걸음 폭에 맞춘 값 — 더 빠르면 발이 미끄러져 보임
 const avTex={f:{side:[],front:[],back:[]},m:{side:[],front:[],back:[]}};
 const avatar=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));
 avatar.center.set(0.5,0.012); scene.add(avatar);
@@ -836,17 +835,16 @@ function tick(now){
   // 사람 걷기
   let moving=false;
   if(me.path&&me.path.length){
-    const t=me.path[0], dx=t.x-me.x, dz=t.z-me.z, d=Math.hypot(dx,dz), sp=WALK_SPEED*dt;
-    if(d<=sp){me.x=t.x;me.z=t.z;me.walked=(me.walked||0)+d;me.path.shift();if(!me.path.length){me.path=null;const f=me.onArrive;me.onArrive=null;if(f)f()}else moving=true}
-    else{me.x+=dx/d*sp;me.z+=dz/d*sp;moving=true;me.walked=(me.walked||0)+sp;if(Math.abs(dx)>0.05*d)me.face=Math.sign(dx);
+    const t=me.path[0], dx=t.x-me.x, dz=t.z-me.z, d=Math.hypot(dx,dz), sp=2.7*dt;
+    if(d<=sp){me.x=t.x;me.z=t.z;me.path.shift();if(!me.path.length){me.path=null;const f=me.onArrive;me.onArrive=null;if(f)f()}}
+    else{me.x+=dx/d*sp;me.z+=dz/d*sp;moving=true;if(Math.abs(dx)>0.01)me.face=Math.sign(dx);
       me.dir=Math.abs(dz)>Math.abs(dx)*1.2?(dz>0?'front':'back'):'side'}
   }
   if(moving){const l=trail[trail.length-1];if(!l||Math.hypot(l.x-me.x,l.z-me.z)>0.08)trail.push({x:me.x,z:me.z});if(trail.length>400)trail.shift()}
   const ah=heightAt(me.x,me.z);
   avatar.position.set(me.x,ah+FOOT,me.z); avSh.position.set(me.x,ah+FOOT-0.005,me.z);
   {const dir=me.dir||'front', fr=avTex[charKey][dir];if(fr.length){
-    // 걸은 거리만큼 컷을 넘김 → 땅에 디딘 발이 미끄러지지 않음(시간으로 넘기면 몸만 빨리 가서 문워크처럼 보였음)
-    if(moving)me.fi=Math.floor((me.walked||0)/(CHARS[charKey].cyc/fr.length))%fr.length;else{me.fi=dir==='side'?2:0;me.walked=(dir==='side'?2:0)*CHARS[charKey].cyc/8}   // 멈추면 두 발 모은 컷
+    if(moving){me.ft=(me.ft||0)+dt;if(me.ft>0.1){me.ft=0;me.fi=((me.fi||0)+1)%fr.length}}else me.fi=dir==='side'?2:0;   // 멈추면 두 발 모은 컷
     const t=fr[me.fi||0]||fr[0];if(avatar.material.map!==t){avatar.material.map=t;avatar.material.needsUpdate=true}
     const [w,h]=avSize(t);avatar.scale.set(w*(dir==='side'&&me.face>0?-1:1),h,1)}}
   // 아이 따라오기: 발자국을 0.9m 뒤에서 따라감, 멈추면 옆에 앉듯 서기
