@@ -105,6 +105,9 @@
   #noHouse[hidden]{display:none}
   #noHouse a{flex:0 0 auto;padding:7px 10px;border-radius:10px;background:var(--glassOn);border:1px solid var(--accent);color:var(--ink);font-weight:700;text-decoration:none}
   body.editing #noHouse{display:none}
+  /* 집 없음 안내가 떠 있으면 도감·재롱 버튼을 그 아래로(폰에서 겹침) */
+  #noHouse:not([hidden]) ~ #dexBtn{top:calc(164px + env(safe-area-inset-top))}
+  #noHouse:not([hidden]) ~ #trickBtn{top:calc(228px + env(safe-area-inset-top))}
   #askBox{position:fixed;inset:0;z-index:80;display:none}
   #askBox.on{display:block}
   #askBox .askDim{position:absolute;inset:0;background:rgba(60,45,30,.28)}
