@@ -612,6 +612,39 @@
   #dexBig h3{margin:10px 0 3px;font-size:15px;font-weight:800;color:#5a4128}
   #dexBig p{margin:0;font-size:12px;font-weight:700;color:#8a6d4f;line-height:1.4}
   #dexBig .dt{margin-top:6px;font-size:11px;color:#a58a6c;font-weight:700}
+  /* 방 놀러 가기 (2026-12-21) — 손님 화면: 집주인 버튼을 숨기고 위에 하트·토닥·추모 방명록 줄 */
+  body.visiting #kkBtn,body.visiting #dexBtn,body.visiting #editDog,body.visiting #bEdit,
+  body.visiting #stat,body.visiting #hint,body.visiting #cleanBtn{display:none!important}
+  #visitBar{position:absolute;left:50%;transform:translate(-50%,0);top:calc(54px + env(safe-area-inset-top));z-index:21;
+    display:none;align-items:center;gap:6px;padding:5px;border:1px solid var(--line);border-radius:999px;
+    background:var(--glass);box-shadow:0 2px 8px -4px rgba(120,90,55,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  body.visiting #visitBar{display:flex}
+  body.zoomed #visitBar{display:none}
+  #visitBar button{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;
+    background:rgba(255,255,255,.7);color:var(--ink);padding:7px 11px;font:800 12px/1 inherit;font-family:inherit;white-space:nowrap}
+  #visitBar button svg{width:14px;height:14px}
+  #visitBar button em{font-style:normal;color:var(--ink2);font-weight:800}
+  #visitBar button.on{background:var(--glassOn);border-color:var(--accent)}
+  #vHeart svg{fill:#e2725b} #vPat svg{fill:#a8743f}
+  #vBook svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  body.night #visitBar{background:rgba(38,46,76,.86);border-color:rgba(160,175,215,.3)}
+  body.night #visitBar button{background:rgba(52,62,98,.85);color:#e8e2d6;border-color:rgba(160,175,215,.3)}
+  #vbookLogin{display:none;flex-direction:column;gap:7px;margin:4px 0 9px;padding:10px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+  #vbookLogin p{margin:0;font-size:12px;font-weight:700;color:var(--ink2)}
+  #vbookLogin .row{display:flex;gap:6px}
+  #vbookLogin button{flex:1;border:1px solid var(--line);border-radius:11px;padding:9px 0;font:800 12px/1 inherit;color:#3a2a1a}
+  #vbKakao{background:#fee500} #vbGoogle{background:#fff}
+  #vbookWrite{display:none}
+  #vbook.canWrite #vbookWrite{display:flex}
+  #vbook.needLogin #vbookLogin{display:flex}
+  #vbName{flex:1 1 auto;min-width:0;border:1px solid var(--line);border-radius:10px;
+    background:rgba(255,255,255,.82);padding:8px 9px;font:700 12.5px/1.2 inherit;color:inherit;font-family:inherit}
+  #vbSave{border:1px solid var(--accent);background:var(--glassOn);border-radius:11px;padding:8px 13px;font:700 12px/1 inherit;color:var(--ink);flex:0 0 auto}
+  #vbSave:disabled{opacity:.45}
+  #vbTip{min-height:14px;font-size:11px;font-weight:700;color:#a87464}
+  #guestNb{display:none;width:100%;margin:2px 0 8px;border:1px solid var(--accent);background:var(--glassOn);border-radius:11px;
+    padding:9px 0;font:800 12px/1 inherit;color:var(--ink)}
+  #guestNb.on{display:block}
 </style>
 </head>
 <body>
@@ -649,6 +682,11 @@
       <span class="hd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6s-7.2-4.4-8.8-8.6C2.1 8.3 4 5.2 7 5.2c1.8 0 3.2 1 4.1 2.4.9-1.4 2.3-2.4 4.1-2.4 3 0 4.9 3.1 3.8 6.8-1.6 4.2-8.8 8.6-8.8 8.6z"/></svg><em>행복도</em><b>66</b></span>
       <span class="tr"><i></i></span>
     </div>
+  </div>
+  <div id="visitBar" role="toolbar" aria-label="이웃 방에 남기기">
+    <button id="vHeart" type="button" aria-label="하트 남기기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6s-7.2-4.4-8.8-8.6C2.1 8.3 4 5.2 7 5.2c1.8 0 3.2 1 4.1 2.4.9-1.4 2.3-2.4 4.1-2.4 3 0 4.9 3.1 3.8 6.8-1.6 4.2-8.8 8.6-8.8 8.6z"/></svg>하트 <em id="vHeartN">0</em></button>
+    <button id="vPat" type="button" aria-label="토닥 남기기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.2c-2.9 0-5.6 2.6-5.6 5.1 0 1.6 1.3 2.4 2.8 2.4 1.1 0 1.8-.5 2.8-.5s1.7.5 2.8.5c1.5 0 2.8-.8 2.8-2.4 0-2.5-2.7-5.1-5.6-5.1z"/><ellipse cx="6.2" cy="10.4" rx="1.9" ry="2.3"/><ellipse cx="9.9" cy="6.9" rx="1.9" ry="2.4"/><ellipse cx="14.1" cy="6.9" rx="1.9" ry="2.4"/><ellipse cx="17.8" cy="10.4" rx="1.9" ry="2.3"/></svg>토닥 <em id="vPatN">0</em></button>
+    <button id="vBook" type="button" aria-label="추모 방명록 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.4" y="6.2" width="17.2" height="11.6" rx="1.8"/><path d="M3.8 7.4l8.2 5.6 8.2-5.6"/></svg>방명록</button>
   </div>
   <button id="cleanBtn" type="button">치우기</button>
 
@@ -861,6 +899,7 @@
         <span class="sub">우편함에 남긴 한마디</span>
         <button id="guestClose">닫기</button>
       </div>
+      <button id="guestNb" type="button">이웃이 남긴 추모 방명록 보기</button>
       <div class="dWrite">
         <div class="dRow">
           <input id="guestName" maxlength="10" placeholder="닉네임">
@@ -870,6 +909,26 @@
         <div id="guestTip"></div>
       </div>
       <div class="dList" id="guestList"></div>
+    </div>
+  </div>
+
+  <div id="vbook" class="modal" aria-hidden="true">
+    <div class="modalDim" id="vbookDim"></div>
+    <div class="modalSheet" role="dialog" aria-modal="true" aria-label="추모 방명록">
+      <div class="grab"></div>
+      <div class="memTop">
+        <h2>추모 방명록</h2>
+        <span class="sub" id="vbookSub"></span>
+        <button id="vbookClose">닫기</button>
+      </div>
+      <div id="vbookLogin"><p>로그인하면 추모 한마디와 하트·토닥을 남길 수 있어요</p>
+        <div class="row"><button id="vbKakao" type="button">카카오로 로그인</button><button id="vbGoogle" type="button">Google로 로그인</button></div></div>
+      <div class="dWrite" id="vbookWrite">
+        <div class="dRow"><input id="vbName" maxlength="12" placeholder="이름(12자까지)"><button id="vbSave" type="button">남기기</button></div>
+        <textarea id="vbText" maxlength="200" placeholder="떠난 아이에게, 보호자에게 따뜻한 한마디 (하루 한 번)"></textarea>
+      </div>
+      <div id="vbTip"></div>
+      <div class="dList" id="vbList"></div>
     </div>
   </div>
 
@@ -918,6 +977,47 @@
 </div>
 <script type="module">
 import * as THREE from './assets/room3d/three.module.js';
+
+/* ---------- 0-0. 방 놀러 가기 (?visit=N, 2026-12-21 사용자 결정 #5) ----------
+   마을에서 이웃 집의 「방 구경하기」를 누르면 room3d?visit=집번호 로 온다.
+   그 집 주인의 방(추모함·헌화·강아지 모습)을 서버 함수 house_room()으로 '읽기만' 해서 보여 준다(supabase-visit.sql).
+   손님 화면에서 일어나는 일(쓰다듬기·공놀이 등)은 이 아래 localStorage를 '메모리 저장소'로 바꿔 끼워서
+   어디에도 저장되지 않는다 — 집주인의 방도, 손님 자신의 방도 바뀌지 않는다.
+   손님이 남길 수 있는 건 하트·토닥(서버 house_cheer)과 추모 방명록(서버 house_guestbook)뿐. */
+const SB_URL='https://ivvundckgwbxvavypbuv.supabase.co';
+const SB_ANON='sb_publishable_-CYcw2l_dgzMEZFBBRnilg_uV7V38nn';   // 공개용 키(메인과 같음)
+const VISIT=(()=>{ const m=/[?&]visit=(\d{1,2})(?:&|#|$)/.exec(location.search); const n=m?+m[1]:0; return (n>=1&&n<=16)?n:0; })();
+const REAL_LS=window.localStorage;
+function sbToken(){
+  try{ const s=JSON.parse(REAL_LS.getItem('sb-ivvundckgwbxvavypbuv-auth-token')||'null');
+    return (s&&s.access_token&&s.expires_at*1000>Date.now()+30000)?s.access_token:null; }catch(e){ return null; }
+}
+async function sbRpc(fn,args){
+  const h={apikey:SB_ANON,'Content-Type':'application/json'}; const tok=sbToken(); if(tok) h.Authorization='Bearer '+tok;
+  const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(args||{})});
+  if(!r.ok) throw new Error(fn+' '+r.status);
+  return r.json();
+}
+let visitRoom=null, visitErr='';
+if(VISIT){
+  try{ visitRoom=await Promise.race([sbRpc('house_room',{p_house:VISIT}),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),9000))]); }
+  catch(e){ visitErr=String(e&&e.message||e); }
+  if(visitRoom&&visitRoom.mine) location.replace(location.pathname);   // 우리 집이면 내 방으로
+}
+function memStore(seed){
+  const m=new Map(Object.entries(seed||{}));
+  return {getItem:k=>m.has(k)?m.get(k):null, setItem:(k,v)=>{ m.set(k,String(v)); }, removeItem:k=>{ m.delete(k); },
+    clear:()=>m.clear(), key:i=>[...m.keys()][i]??null, get length(){ return m.size; }};
+}
+function visitSeed(){
+  const s={}, r=visitRoom||{};
+  if(r.shelf) s.gureum_room3d_shelf_v1=JSON.stringify(r.shelf);
+  if(r.flowers) s.gureum_room3d_flowers_v1=JSON.stringify(r.flowers);
+  s.gureum_room3d_dog_v1=JSON.stringify(r.dog||{breed:'pome'});   // 강아지를 아직 안 만든 집은 기본 포메
+  return s;
+}
+// 손님이면 이 모듈 안의 localStorage는 전부 메모리(새로고침하면 사라짐) — 실제 저장소는 REAL_LS로만 따로 쓴다
+const localStorage=VISIT?memStore(visitSeed()):REAL_LS;
 
 /* =====================================================================
    0. 렌더러 · 카메라 — 폰 세로/가로 모두에서 방이 화면에 맞게
@@ -4357,6 +4457,7 @@ function updateDayBtn(){
 }
 /* ---- 「가구 편집」 모드 ---- */
 function setEditMode(on){
+  if(on&&visitNope('가구 배치는 집주인만 바꿀 수 있어요')) return;
   editMode=!!on;
   bEdit.classList.toggle('on',editMode);
   bEdit.setAttribute('aria-pressed',editMode?'true':'false');
@@ -4969,6 +5070,7 @@ function renderMem(){
   memOnbBtnEl.textContent=hasDogMade()?'우리 아이 강아지 고치기 (사진·털색·견종)':'사진으로 우리 아이 강아지 만들기';
 }
 function openMem(t){
+  if(visitNope('추모함은 집주인만 꾸밀 수 있어요')) return;
   if(typeof t==='number') uiTier=Math.max(0,Math.min(2,t|0));
   memOpen=true; clearArm=false; markUiOpen();
   memEl.classList.add('on'); memEl.setAttribute('aria-hidden','false');
@@ -4987,6 +5089,7 @@ document.getElementById('memDim').onclick=closeMem;
 
 /* 가운데 사진 액자 탭 → 바로 사진 고르기/바꾸기(파일 선택) */
 function pickPhoto(t){
+  if(visitNope('추모함은 집주인만 꾸밀 수 있어요')) return;
   photoTier=Math.max(0,Math.min(2,(typeof t==='number')?t:uiTier));
   markUiOpen();
   photoFileEl.value='';
@@ -5063,6 +5166,7 @@ function itemIcon(id){
    아래 '내 소품'으로 칸마다 바로 바꾼다(소품을 골라도 시트는 닫히지 않는다).
    k: 누른 자리(0~7). 자리 사이 바닥(-1)이나 숫자가 아니면 빈 자리부터 고른다. */
 function openSlotSheet(k,t){
+  if(visitNope('추모함 소품은 집주인만 놓을 수 있어요')) return;
   if(typeof t==='number') uiTier=Math.max(0,Math.min(2,t|0));
   const p=shelfState.tiers[uiTier];
   if(!p.filled){ openMem(uiTier); return; }
@@ -5178,6 +5282,7 @@ const diaryTipEl=document.getElementById('diaryTip');
 let diaryOpen=false, diaryTier=0, diaryPhoto=null, diaryDelAt=0, diaryTipT=0;
 
 function openDiary(t){
+  if(visitNope('일기장은 집주인만 볼 수 있어요')) return;
   diaryTier=Math.max(0,Math.min(2,(typeof t==='number')?t:uiTier));
   diaryOpen=true; diaryPhoto=null; diaryDelAt=0; markUiOpen();
   diaryDateEl.value=todayISO();
@@ -5331,6 +5436,7 @@ function renderGuest(){
   }
 }
 function openGuest(){
+  if(VISIT){ openVbook(); return; }   // 손님은 서버의 추모 방명록으로
   guestOpen=true; guestDelAt=0; markUiOpen();
   renderGuest();
   guestEl.classList.add('on'); guestEl.setAttribute('aria-hidden','false');
@@ -5469,6 +5575,7 @@ function setFlowerTab(tab){
   if(flowerTab==='slot') renderSlotPane();
 }
 function openFlower(t,tab){
+  if(VISIT){ openVbook(); return; }   // 손님의 추모는 추모 방명록 한 줄로
   flowerTier=Math.max(0,Math.min(2,(typeof t==='number')?t:uiTier));
   flowerOpen=true; flowerDelAt=0; markUiOpen();
   const k=firstEmptySlot(flowerTier); flowerSlot=(k>=0)?k:0;
@@ -6112,7 +6219,7 @@ function awardTribute(houseNo){
   return awardOnce('tribute:'+houseNo,KK_TRIBUTE,houseNo+'호 아이를 추모했어요 · 발도장 '+KK_TRIBUTE+'개를 받았어요');
 }
 paintKk();
-setTimeout(()=>{ if(dailyKk()) showChip('오늘 첫 방문 · 발도장 '+KK_DAILY+'개를 받았어요',2400); setTimeout(window.__memorialReward,2600); },2600);
+if(!VISIT) setTimeout(()=>{ if(dailyKk()) showChip('오늘 첫 방문 · 발도장 '+KK_DAILY+'개를 받았어요',2400); setTimeout(window.__memorialReward,2600); },2600);
 
 /* 간식 3D 모형 — 방 그림체(점토 질감)로 작게 */
 function snackModel(id){
@@ -6186,6 +6293,7 @@ function renderShop(){
   }).join('');
 }
 function openShop(){
+  if(visitNope('')) return;
   dailyKk();
   shopOpen=true; shopTip(''); renderShop();
   shopEl.classList.add('on'); shopEl.setAttribute('aria-hidden','false');
@@ -6391,6 +6499,7 @@ function dexHasNew(){ const d=dexData(); return Object.keys(d.got).some(k=>DEX_B
 function dexPaintBtn(){ if(dexBtnEl) dexBtnEl.classList.toggle('new',dexHasNew()); }
 function dexGet(id,quiet){
   const e=DEX_BY[id]; if(!e) return false;
+  if(VISIT) return false;            // 남의 방에서는 모으지 않는다
   const d=dexData(); if(d.got[id]) return false;
   d.got[id]=dexKST(); dexSave(); dexPaintBtn();
   if(!quiet) showChip('추억 도감에 새 카드 · '+e.name,2600);
@@ -6579,6 +6688,7 @@ function dexMarkSeen(){
   if(ch){ dexSave(); dexPaintBtn(); }
 }
 function openDex(){
+  if(visitNope('')) return;
   dexScan();
   const d=dexData();   // 새 카드가 있는 칸부터 연다
   const nc=DEX_CATS.find(c=>c.list.some(e=>d.got[e.id]&&!d.seen[e.id])); if(nc) dexTab=nc.id;
@@ -7058,6 +7168,7 @@ function cleanPad(){
   return true;
 }
 function padTap(){
+  if(visitNope('배변패드는 집주인만 치울 수 있어요')) return;
   if(nightBlock()) return;
   if(!padState.mess){ showChip('아직 깨끗해요',1500); return; }
   showCleanBtn();
@@ -7296,6 +7407,7 @@ function finishToyDrag(d){
   giveBone(p);
 }
 function bowlTap(d){
+  if(visitNope('밥과 물은 집주인만 챙겨 줄 수 있어요')) return;
   const p=d.prop; if(!p||!d.point) return;
   p.updateMatrixWorld(true);
   const lp=p.worldToLocal(d.point.clone());
@@ -7531,6 +7643,7 @@ function onbSetMode(edit){
   onbBackEl.textContent=onbEdit?'사진 바꾸기':'사진 다시 고르기';
 }
 function openOnb(opts){
+  if(visitNope('')) return;
   onbOpen=true; markUiOpen();
   onbEl.classList.add('on'); onbEl.setAttribute('aria-hidden','false');
   onbFile=null; onbBreed=dogLook.breed||'pome';
@@ -7676,8 +7789,8 @@ window.__dogLook=()=>({breed:dogLook.breed,coat:dogLook.coat,body:dogBody,firstV
    - 로그인했고 계정에 방이 있으면: 계정의 방을 이 기기로 가져온다(이 기기 방은 백업 키에 남김)
    - 로그인했고 계정에 방이 없으면: 이 기기 방을 올린다. 방이 비었으면 메인 비석(내 아이) 이름·견종·사진으로 1단을 채운다
    메인 비석(memorials)은 읽기만 한다. 쓰는 곳은 rooms(본인 행만, RLS) 하나뿐. */
-const CLOUD_URL='https://ivvundckgwbxvavypbuv.supabase.co';
-const CLOUD_ANON='sb_publishable_-CYcw2l_dgzMEZFBBRnilg_uV7V38nn';   // 공개용 키(메인과 같음)
+const CLOUD_URL=SB_URL;
+const CLOUD_ANON=SB_ANON;   // 공개용 키(메인과 같음, 맨 위 0-0에서 정함)
 const CLOUD_SDK='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 const CLOUD_META_KEY='gureum_room3d_cloud_v1';                       // {uid, at:서버 updated_at}
 const CLOUD_LOCAL_BACKUP='gureum_room3d_local_backup_v1';            // 계정 방으로 바꾸기 전 이 기기 방
@@ -7794,8 +7907,173 @@ async function cloudInit(){
     return {};
   }catch(e){ console.warn('[room3d] 계정 연결 실패',e&&e.message||e); return {}; }
 }
-const cloudReady=Promise.race([cloudInit(),new Promise(r=>setTimeout(()=>r({}),9000))]);
+const cloudReady=VISIT?Promise.resolve({}):Promise.race([cloudInit(),new Promise(r=>setTimeout(()=>r({}),9000))]);   // 손님은 계정 방을 읽거나 올리지 않는다
 window.__roomCloud=()=>({uid:cloud.uid,at:cloud.at,memorialId:cloud.memorialId,meta:cloudMeta()});
+
+/* ---------- 13. 방 놀러 가기 — 손님 화면 · 하트·토닥 · 추모 방명록 (supabase-visit.sql) ----------
+   손님(?visit=N): 위 0-0에서 읽은 그 집 방을 보여 주고, 집주인만 하는 일(가구·추모함 꾸미기·밥·패드·상점·도감)은 막는다.
+   집주인(내 방): 로그인돼 있고 분양받은 집이 있으면, 이웃이 남긴 하트·토닥 수를 알려 주고 방명록에서 이웃 추모 방명록을 열 수 있다. */
+function visitNope(msg){ if(!VISIT) return false; if(msg) showChip(msg,2400); return true; }
+var vb={client:null,uid:null,ready:null,house:VISIT,cheers:null,list:[],delAt:0,busy:false};
+function vbClient(){
+  if(vb.ready) return vb.ready;
+  vb.ready=(async()=>{
+    if(!VISIT&&cloud.client){ vb.client=cloud.client; vb.uid=cloud.uid; return vb.client; }   // 내 방은 계정 저장과 같은 연결
+    if(!(await loadCloudSdk())) return null;
+    vb.client=window.supabase.createClient(SB_URL,SB_ANON,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
+    const s=await vb.client.auth.getSession();
+    vb.uid=(s&&s.data&&s.data.session)?s.data.session.user.id:null;
+    if(/[?&]code=/.test(location.search)) history.replaceState(null,'',location.pathname+'?visit='+VISIT);   // 로그인하고 돌아온 주소 정리
+    return vb.client;
+  })().catch(e=>{ console.warn('[room3d] 방명록 연결 실패',e&&e.message||e); return null; });
+  return vb.ready;
+}
+const vHeartEl=document.getElementById('vHeart'), vPatEl=document.getElementById('vPat');
+function vbPaintCheers(){
+  const c=vb.cheers||{};
+  document.getElementById('vHeartN').textContent=String(c.heart|0);
+  document.getElementById('vPatN').textContent=String(c.pat|0);
+  vHeartEl.classList.toggle('on',!!c.me_heart); vPatEl.classList.toggle('on',!!c.me_pat);
+}
+async function vbCheer(kind){
+  if(!VISIT||vb.busy) return;
+  if(!dog.ready){ showChip('아이가 아직 오고 있어요'); return; }
+  const c=await vbClient();
+  if(!c||!vb.uid){ openVbook(); return; }
+  if(vb.cheers&&vb.cheers['me_'+kind]){ showChip(kind==='heart'?'오늘 하트는 이미 남겼어요 · 내일 또 와 주세요':'오늘 토닥은 이미 했어요 · 내일 또 와 주세요',2600); return; }
+  vb.busy=true;
+  const r=await c.rpc('house_cheer',{p_house:VISIT,p_kind:kind});
+  vb.busy=false;
+  if(r.error){ showChip(/own house/.test(r.error.message)?'우리 집에는 남길 수 없어요':'지금은 남기지 못했어요 · 잠시 뒤에 다시 해 주세요',2600); return; }
+  vb.cheers=r.data; vbPaintCheers();
+  if(kind==='heart'){ hearts(6); say('하트 고마워요!'); }
+  else { if(dog.asleep) nightGreet(); else petDog(); }
+}
+vHeartEl.addEventListener('click',ev=>{ ev.stopPropagation(); vbCheer('heart'); });
+vPatEl.addEventListener('click',ev=>{ ev.stopPropagation(); vbCheer('pat'); });
+document.getElementById('vBook').addEventListener('click',ev=>{ ev.stopPropagation(); openVbook(); });
+
+/* 추모 방명록 시트 — 손님은 쓰고(하루 한 줄) 자기 글을 지우고, 집주인은 읽고 지운다 */
+const vbookEl=document.getElementById('vbook'), vbListEl=document.getElementById('vbList'), vbTipEl=document.getElementById('vbTip'),
+      vbNameEl=document.getElementById('vbName'), vbTextEl=document.getElementById('vbText'), vbSaveEl=document.getElementById('vbSave');
+function vbTip(t){ vbTipEl.textContent=t||''; }
+function vbRender(){
+  vbListEl.innerHTML='';
+  if(!vb.list.length){
+    const e=document.createElement('div'); e.className='dEmpty';
+    e.textContent=VISIT?'아직 남긴 한마디가 없어요 — 첫 추모 한마디를 남겨 주세요.':'아직 이웃이 남긴 한마디가 없어요.';
+    vbListEl.appendChild(e); return;
+  }
+  for(const g of vb.list){
+    const d=document.createElement('div'); d.className='dIt';
+    const head=document.createElement('div'); head.className='dHead';
+    const nm=document.createElement('b'); nm.textContent=(g.name||'이웃')+' · '+isoDot(String(g.created_at||'').slice(0,10)); head.appendChild(nm);
+    if(g.can_delete){
+      const del=document.createElement('button'); del.type='button'; del.className='dDel';
+      del.textContent=(vb.delAt===g.id)?'정말 삭제?':'삭제';
+      del.onclick=async()=>{
+        if(vb.delAt!==g.id){ vb.delAt=g.id; vbRender(); return; }
+        vb.delAt=0;
+        const r=await vb.client.from('house_guestbook').delete().eq('id',g.id);
+        if(r.error){ vbTip('지우지 못했어요 · 잠시 뒤에 다시 해 주세요'); return; }
+        vbTip('한마디를 지웠어요'); vbLoad();
+      };
+      head.appendChild(del);
+    }
+    d.appendChild(head);
+    const p=document.createElement('p'); p.className='dText'; p.textContent=g.body||''; d.appendChild(p);
+    vbListEl.appendChild(d);
+  }
+}
+async function vbLoad(){
+  const c=await vbClient();
+  if(!c){ vbTip('방명록을 불러오지 못했어요'); return; }
+  const r=await c.rpc('house_guestbook_list',{p_house:vb.house});
+  if(r.error){ vbTip('방명록을 불러오지 못했어요'); console.warn('[room3d] 방명록',r.error.message); return; }
+  vb.list=Array.isArray(r.data)?r.data:[]; vbRender();
+}
+async function openVbook(){
+  if(!vb.house) return;
+  markUiOpen();
+  const nm=(shelfState.tiers.find(t=>t&&t.filled&&t.name)||{}).name;
+  document.getElementById('vbookSub').textContent=vb.house+'호'+(nm?' · '+nm+'에게':'');
+  vbookEl.classList.remove('canWrite','needLogin'); vbTip(''); vb.delAt=0; vb.list=[]; vbRender();
+  vbListEl.firstChild.textContent='불러오는 중…';
+  vbookEl.classList.add('on'); vbookEl.setAttribute('aria-hidden','false');
+  hideHint(); chipEl.classList.remove('on'); chipT=0;
+  await vbClient();
+  if(VISIT) vbookEl.classList.add(vb.uid?'canWrite':'needLogin');
+  if(!vbNameEl.value){ try{ vbNameEl.value=REAL_LS.getItem('gureum_vb_name')||''; }catch(e){} }
+  vbLoad();
+}
+function closeVbook(){ vbookEl.classList.remove('on'); vbookEl.setAttribute('aria-hidden','true'); }
+document.getElementById('vbookClose').onclick=closeVbook;
+document.getElementById('vbookDim').onclick=closeVbook;
+async function vbLogin(provider){
+  const c=await vbClient(); if(!c){ vbTip('로그인 창을 열지 못했어요'); return; }
+  vbTip(provider==='kakao'?'카카오로 이동 중…':'Google로 이동 중…');
+  const r=await c.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+location.pathname+'?visit='+VISIT}});
+  if(r&&r.error) vbTip('로그인 창을 열지 못했어요');
+}
+document.getElementById('vbKakao').onclick=()=>vbLogin('kakao');
+document.getElementById('vbGoogle').onclick=()=>vbLogin('google');
+/* 다른 집 추모하기 → 발도장 5, 집마다 처음 한 번(12-20 사용자). 손님 화면의 지갑은 메모리라 실제 저장소(REAL_LS) 지갑에 넣는다.
+   발도장 서버 저장이 들어오면 그쪽 '한 번만 받기'로 옮길 것 */
+function vbTribute(){
+  try{
+    const w=JSON.parse(REAL_LS.getItem(WALLET_KEY)||'null')||{kk:0,bag:{},day:'',care:0};
+    if(!w.once||typeof w.once!=='object') w.once={};
+    const k='tribute:'+VISIT; if(w.once[k]) return false;
+    w.once[k]=1; w.kk=(w.kk|0)+KK_TRIBUTE; REAL_LS.setItem(WALLET_KEY,JSON.stringify(w)); return true;
+  }catch(e){ return false; }
+}
+vbSaveEl.onclick=async()=>{
+  const body=(vbTextEl.value||'').trim(), name=(vbNameEl.value||'').trim().slice(0,12);
+  if(!name){ vbTip('이름을 먼저 적어 주세요'); return; }
+  if(!body){ vbTip('한마디를 먼저 적어 주세요'); return; }
+  if(!vb.uid){ vbookEl.classList.remove('canWrite'); vbookEl.classList.add('needLogin'); return; }
+  vbSaveEl.disabled=true;
+  const r=await vb.client.from('house_guestbook').insert({house_no:VISIT,user_id:vb.uid,name,body:body.slice(0,200)});
+  vbSaveEl.disabled=false;
+  if(r.error){ vbTip(r.error.code==='23505'?'이 집에는 오늘 이미 남겼어요 · 내일 또 남길 수 있어요':'남기지 못했어요 · 잠시 뒤에 다시 해 주세요'); return; }
+  try{ REAL_LS.setItem('gureum_vb_name',name); }catch(e){}
+  vbTextEl.value=''; vbTip('추모 한마디를 남겼어요');
+  if(vbTribute()) showChip(VISIT+'호 아이를 추모했어요 · 발도장 '+KK_TRIBUTE+'개를 받았어요',2800);
+  vbLoad();
+};
+/* 손님 화면 꾸미기 — 제목·나가기·숨길 버튼 */
+function visitSetup(){
+  document.body.classList.add('visiting');
+  const t=(shelfState.tiers.find(x=>x&&x.filled&&x.name)||{}).name;
+  document.querySelector('#top h1').textContent=t?(t+'네 방'):(VISIT+'호 이웃 방');
+  document.querySelector('#top p').textContent=VISIT+'호에 놀러 왔어요 · 아이를 쓰다듬고 하트를 남겨 보세요';
+  document.title=(t?(t+'네 방'):(VISIT+'호 이웃 방'))+' · 구름별 정원';
+  doorExitEl.setAttribute('href','/?visit='+VISIT);
+  if(!visitRoom) showChip(visitErr?'이웃 방을 불러오지 못했어요 · 잠시 뒤에 다시 와 주세요':'아직 주인이 없는 집이에요',3600);
+  else if(!visitRoom.has_room) showChip('아직 방을 꾸미는 중인 집이에요 · 하트와 방명록은 남길 수 있어요',3600);
+  sbRpc('house_cheers',{p_house:VISIT}).then(c=>{ vb.cheers=c; vbPaintCheers(); }).catch(()=>{});
+  if(/[?&]code=/.test(location.search)) vbClient();   // 로그인하고 돌아왔으면 바로 세션을 받아 둔다
+}
+if(VISIT) visitSetup();
+/* 집주인 — 이웃이 남긴 하트·토닥 알림, 방명록에서 이웃 추모 방명록 열기 */
+const guestNbEl=document.getElementById('guestNb');
+guestNbEl.onclick=()=>{ closeGuest(); openVbook(); };
+async function ownerCheers(){
+  if(VISIT||!cloud.client||!cloud.uid) return;
+  const h=await cloud.client.from('village_houses').select('house_no').eq('user_id',cloud.uid).maybeSingle();
+  if(h.error||!h.data) return;
+  vb.house=h.data.house_no; guestNbEl.classList.add('on');
+  let c=null; try{ c=await sbRpc('house_cheers',{p_house:vb.house}); }catch(e){ return; }
+  const seen=(()=>{ try{ return JSON.parse(REAL_LS.getItem('gureum_room3d_cheer_seen')||'null')||{}; }catch(e){ return {}; } })();
+  const dh=(c.heart|0)-(seen.heart|0), dp=(c.pat|0)-(seen.pat|0);
+  if(dh>0||dp>0){
+    const parts=[]; if(dh>0) parts.push('하트 '+dh+'개'); if(dp>0) parts.push('토닥 '+dp+'번');
+    setTimeout(()=>showChip('이웃이 '+parts.join(', ')+'을 남겼어요',3200),5200);
+    try{ REAL_LS.setItem('gureum_room3d_cheer_seen',JSON.stringify({heart:c.heart|0,pat:c.pat|0})); }catch(e){}
+  }
+}
+cloudReady.then(()=>ownerCheers()).catch(()=>{});
+window.__visit=()=>({visit:VISIT,room:!!visitRoom,hasRoom:!!(visitRoom&&visitRoom.has_room),err:visitErr,uid:vb.uid,house:vb.house,cheers:vb.cheers,store:VISIT?'memory':'device'});
 
 loadDog().then(()=>{ window.__READY__=true; return cloudReady; }).then(r=>{ if(FIRST_VISIT&&!(r&&r.reloading)) openOnb(); }).catch(e=>{
   console.error('dog load fail',e);
