@@ -48,8 +48,8 @@
   #top p{margin:2px 0 6px;font-size:11.5px;color:var(--ink2)}
   body.night #top p{color:#a9b4d4}
   .chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
-  #cChar{pointer-events:auto;cursor:pointer;font:inherit;font-size:11.5px;font-weight:700;color:var(--ink)}
-  body.night #cChar{color:#e8e2d6}
+  #cChar,#cBag{pointer-events:auto;cursor:pointer;font:inherit;font-size:11.5px;font-weight:700;color:var(--ink)}
+  body.night #cChar,body.night #cBag{color:#e8e2d6}
   .chip{background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:3px 10px;
     font-size:11.5px;font-weight:700;white-space:nowrap}
   body.night .chip{background:rgba(34,42,70,.9);border-color:rgba(160,175,215,.35)}
@@ -166,6 +166,13 @@
   <div id="seedList"></div>
 </div>
 
+<div class="sheet" id="loginSheet">
+  <button class="x" id="loginX" aria-label="닫기">×</button>
+  <h2 id="loginT">로그인하고 분양받기</h2>
+  <p id="loginD">집을 분양받으려면 로그인이 필요해요. 내 아이 방과 텃밭이 계정에 저장돼요.</p>
+  <div class="row"><button id="loginKakao" style="background:#fee500;border-color:#e5cf00;color:#191600">카카오로 계속하기</button><button id="loginGoogle" style="background:#fff;color:#1f1f1f">Google로 계속하기</button></div>
+</div>
+
 <div class="sheet" id="bagSheet">
   <button class="x" id="bagX" aria-label="닫기">×</button>
   <h2>가방</h2>
@@ -218,7 +225,11 @@ import * as THREE from './assets/room3d/three.module.js';
 /* 배치(12-21 확정): 집 16채 모두 정면(문이 화면 아래쪽), 집마다 앞에 가로 길, 밭은 집 오른쪽 옆.
    세로줄에서 밭이 앞집 지붕에 가려지지 않게 세로로 쌓지 않고 집마다 골목을 냄 */
 const HALF=14.2;                     // 섬 반폭
-const MY_HOUSE=1;
+/* 내 집(12-21): 처음 온 사람은 게스트라 집이 없음(0). 빈 집 '분양받기' → 로그인 → 그 집이 내 집.
+   지금은 미리보기라 분양 기록을 이 기기에만 둠(서버 저장은 다음 단계). 점검용: ?me=1 이면 1호를 내 집으로 */
+const MY_HOUSE_KEY='gureum_village_myhouse';
+const MY_HOUSE=(()=>{const q=/[?&]me=(\d+)/.exec(location.search);if(q)return Math.max(0,Math.min(16,+q[1]));
+  try{const n=parseInt(localStorage.getItem(MY_HOUSE_KEY)||'0',10);return n>=1&&n<=16?n:0}catch(e){return 0}})();
 
 /* ---------- 1. 렌더러·카메라 ---------- */
 const cv=document.getElementById('cv');
@@ -607,21 +618,22 @@ function tag(text,x,y,z,cls){const el=document.createElement('div');el.className
 const params=new URLSearchParams(location.search);
 const visitNo=Math.max(0,Math.min(16,parseInt(params.get('visit')||'0',10)||0));
 const guest=visitNo>0;
+const owner=!guest&&MY_HOUSE>0;            // 내 집이 있는 사람(분양받음). 손님도 새로 온 사람도 아니면
 HOUSES.forEach(h=>{
-  const mine=h.no===MY_HOUSE&&!guest, host=guest&&h.no===visitNo;
+  const mine=owner&&h.no===MY_HOUSE, host=guest&&h.no===visitNo;
   h.tag=tag(mine?'우리 집':host?'놀러 온 '+h.no+'호':h.no+'호',h.x,2.2,h.z,(mine||host)?'mine':'small');
 });
 tag('연못',0,2.35,0,'place');
 tag('구름 정류장',STOP.x,1.25,STOP.z,'place');
 tag('상점',SHOP.x,1.75,SHOP.z,'place');
-if(!guest)tag('내 텃밭',HOUSES[0].px,0.75,HOUSES[0].pz,'place');
+if(owner){const h=HOUSES.find(h=>h.no===MY_HOUSE);tag('내 텃밭',h.px,0.75,h.pz,'place')}
 
 /* ---------- 10. 장소 카드·바로 이동 ---------- */
 const $=id=>document.getElementById(id);
 function toast(t,ms=2200){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms)}
-function closeSheets(){['card','goSheet','seedSheet','bagSheet'].forEach(id=>$(id).classList.remove('on'))}
+function closeSheets(){['card','goSheet','seedSheet','bagSheet','loginSheet'].forEach(id=>$(id).classList.remove('on'))}
 function card(title,desc,buttons){
-  ['goSheet','seedSheet','bagSheet'].forEach(id=>$(id).classList.remove('on'));
+  ['goSheet','seedSheet','bagSheet','loginSheet'].forEach(id=>$(id).classList.remove('on'));
   $('cardT').textContent=title;$('cardD').textContent=desc;
   const b=$('cardB');b.innerHTML='';
   buttons.forEach(([label,fn,pri])=>{const e=document.createElement('button');e.textContent=label;if(pri)e.className='pri';e.onclick=fn;b.appendChild(e)});
@@ -652,6 +664,51 @@ function openBag(tab){
   ['card','goSheet','seedSheet'].forEach(id=>$(id).classList.remove('on'));$('bagSheet').classList.add('on');
 }
 $('cBag').onclick=()=>openBag(); $('bagX').onclick=closeSheets;
+/* 로그인(12-21): 옛 메인과 같은 Supabase 계정 로그인(카카오·Google). 방(room3d)도 이 세션을 같이 씀.
+   여기서는 로그인만 하고 계정 표(DB)에는 아무것도 쓰지 않음 */
+const AUTH_URL='https://ivvundckgwbxvavypbuv.supabase.co', AUTH_ANON='sb_publishable_-CYcw2l_dgzMEZFBBRnilg_uV7V38nn';   // 공개용 키(방·옛 메인과 같음)
+const ADOPT_KEY='gureum_village_adopt';    // 로그인하러 간 사이 기억해 둘 '분양받으려던 집 번호'(sessionStorage)
+let auth={client:null,user:null,ready:null};
+function authClient(){
+  if(auth.ready)return auth.ready;
+  auth.ready=new Promise(res=>{
+    const go=()=>{try{auth.client=window.supabase.createClient(AUTH_URL,AUTH_ANON,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});res(auth.client)}catch(e){res(null)}};
+    if(window.supabase&&window.supabase.createClient)return go();
+    const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';sc.async=true;
+    sc.onload=go;sc.onerror=()=>res(null);document.head.appendChild(sc);
+  });
+  return auth.ready;
+}
+async function authUser(){const c=await authClient();if(!c)return null;try{const r=await c.auth.getSession();auth.user=r&&r.data&&r.data.session?r.data.session.user:null}catch(e){auth.user=null}return auth.user}
+function adopt(no){                                                   // 미리보기: 이 기기에 내 집 기록 후 새로 그림
+  try{localStorage.setItem(MY_HOUSE_KEY,String(no));sessionStorage.removeItem(ADOPT_KEY);sessionStorage.setItem('gureum_village_msg',no+'호를 분양받았어요 · 여기가 이제 우리 집이에요')}catch(e){}
+  location.replace(location.pathname);
+}
+async function startAdopt(no){
+  closeSheets();
+  if(await authUser())return adopt(no);
+  try{sessionStorage.setItem(ADOPT_KEY,String(no))}catch(e){}
+  $('loginD').textContent=no+'호를 분양받으려면 로그인이 필요해요. 내 아이 방과 텃밭이 계정에 저장돼요.';
+  $('loginSheet').classList.add('on');
+}
+async function signIn(provider){
+  if(provider==='google'&&/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp/i.test(navigator.userAgent)){
+    toast('인앱 브라우저에서는 Google 로그인이 막혀요 · 다른 브라우저로 열어 주세요',5000);return}
+  const c=await authClient(); if(!c){toast('로그인 창을 열지 못했어요 · 잠시 후 다시 해 주세요',4000);return}
+  const options={redirectTo:location.origin+location.pathname};
+  if(provider==='google')options.queryParams={prompt:'select_account'};
+  if(provider==='kakao')options.scopes='profile_nickname';
+  try{const r=await c.auth.signInWithOAuth({provider,options});if(r&&r.error)throw r.error}
+  catch(e){toast('로그인 창을 열지 못했어요 · 잠시 후 다시 해 주세요',4000)}
+}
+$('loginKakao').onclick=()=>signIn('kakao'); $('loginGoogle').onclick=()=>signIn('google'); $('loginX').onclick=closeSheets;
+async function authBoot(){                                            // 로그인하고 돌아왔으면 분양받으려던 집을 이어서
+  let pend=0;try{pend=parseInt(sessionStorage.getItem(ADOPT_KEY)||'0',10)}catch(e){}
+  if(!pend&&!/[?&]code=/.test(location.search))return;               // 로그인 중이 아니면 SDK도 안 불러옴
+  const u=await authUser();
+  if(u&&pend>=1&&pend<=16&&!owner)adopt(pend);
+}
+const FISHING=false;   // 낚시 켜기 스위치(12-21 사용자: 아직 동작 안 하니 꺼 둠). true면 물가 버튼·연못 카드의 낚시 버튼이 다시 보임
 const fishBtn=$('fishBtn'); fishBtn.onclick=()=>toast('물가 어디서든 낚시할 수 있어요 (시안이라 아직 동작 없음)');
 $('cardX').onclick=closeSheets; $('goX').onclick=closeSheets;
 const houseOf=no=>HOUSES.find(h=>h.no===no);
@@ -747,21 +804,23 @@ function shareLink(no){return location.origin+location.pathname+'?visit='+no}
 function placeInfo(p){
   if(p.kind==='house'){
     const h=houseOf(p.no);
-    if(!guest&&p.no===MY_HOUSE)return{at:h.door,show:()=>card('우리 집 (1호)','내 아이 방으로 들어가요. 링크를 보내면 다른 사람이 놀러 올 수 있어요.',[
+    if(owner&&p.no===MY_HOUSE)return{at:h.door,show:()=>card('우리 집 ('+MY_HOUSE+'호)','내 아이 방으로 들어가요. 링크를 보내면 다른 사람이 놀러 올 수 있어요.',[
       ['방에 들어가기',()=>{location.href='room3d'},true],
       ['놀러 오기 링크',()=>{const u=shareLink(MY_HOUSE);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('링크를 복사했어요'),()=>toast(u,4000))}]])};
     if(guest&&p.no===visitNo)return{at:h.door,show:()=>card(h.no+'호 집','손님은 방 구경과 추모 방명록만 할 수 있어요. 꾸미기·밥 주기·텃밭은 집주인만 해요.',[
       ['방 구경하기',()=>toast('방 구경은 다음 단계에서 열려요 (시안)'),true],
       ['추모 방명록 쓰기',()=>toast('방명록은 다음 단계에서 열려요 (시안)')]])};
-    return{at:h.door,show:()=>card(h.no+'호 집','아직 빈 집이에요. 분양·이웃 방 구경은 다음 단계예요.',[['닫기',closeSheets]])};
+    if(!guest&&!owner)return{at:h.door,show:()=>card(h.no+'호 · 빈 집','아직 아무도 살지 않는 집이에요. 분양받으면 내 아이 방과 옆 텃밭이 생겨요.',[['분양받기',()=>startAdopt(h.no),true],['닫기',closeSheets]])};
+    return{at:h.door,show:()=>card(h.no+'호 집','아직 빈 집이에요. 이웃 방 구경은 다음 단계예요.',[['닫기',closeSheets]])};
   }
   if(p.kind==='plot'){
     const h=houseOf(p.no);
-    if(!guest&&p.no===MY_HOUSE)return{at:h.plotFront,show:farmCard};
+    if(owner&&p.no===MY_HOUSE)return{at:h.plotFront,show:farmCard};
     return{at:h.plotFront,show:()=>card(p.no+'호 텃밭','집주인만 가꿀 수 있는 텃밭이에요.',[['닫기',closeSheets]])};
   }
   if(p.kind==='lake'){let at=FISH;if(p.x!==undefined){const c=nearestFree(p.x,p.z);if(c)at={x:cellC(c[0]),z:cellC(c[1])}}
-    return{at,show:()=>card('연못','물가나 데크·다리 어디서든 하루 정해진 만큼 낚시해요. 아이는 옆에 앉아요. (시안이라 아직 동작 없음)',[['낚시하기',()=>toast('시안이라 아직 동작 없어요'),true],['닫기',closeSheets]])}}
+    return{at,show:()=>FISHING?card('연못','물가나 데크·다리 어디서든 하루 정해진 만큼 낚시해요. 아이는 옆에 앉아요. (시안이라 아직 동작 없음)',[['낚시하기',()=>toast('시안이라 아직 동작 없어요'),true],['닫기',closeSheets]])
+      :card('연못','데크를 따라 걷거나 정자에서 쉬어 가요.',[['닫기',closeSheets,true]])}}
   if(p.kind==='shop')return{at:SHOP.door,show:()=>card('마을 상점','씨앗·간식·추모함 소품을 발도장으로 사고, 남은 수확물을 팔아요. (시안이라 아직 동작 없음)',[['구경하기',()=>toast('상점은 다음 단계에서 열려요 (시안)'),true],['닫기',closeSheets]])};
   if(p.kind==='stop')return{at:STOP,show:()=>card('구름 정류장','링크로 놀러 온 손님이 여기 도착해요.',[['닫기',closeSheets]])};
   return null;
@@ -769,7 +828,7 @@ function placeInfo(p){
 const GO=()=>{
   const L=[];
   if(guest)L.push(['놀러 온 집 ('+visitNo+'호)',{kind:'house',no:visitNo}]);
-  else L.push(['우리 집',{kind:'house',no:MY_HOUSE}],['내 텃밭',{kind:'plot',no:MY_HOUSE}]);
+  else if(owner)L.push(['우리 집',{kind:'house',no:MY_HOUSE}],['내 텃밭',{kind:'plot',no:MY_HOUSE}]);
   L.push(['연못',{kind:'lake'}],['상점',{kind:'shop'}],['구름 정류장',{kind:'stop'}]);
   return L;
 };
@@ -787,6 +846,7 @@ $('bGo').onclick=()=>{
 };
 $('bHome').onclick=()=>goPlace(guest?{kind:'house',no:visitNo}:{kind:'house',no:MY_HOUSE},false);
 if(guest)$('bHome').textContent=visitNo+'호로';
+if(!guest&&!owner)$('bHome').style.display='none';          // 집 없는 게스트: 우리 집 버튼 숨김
 function goPlace(p,jump){
   const info=placeInfo(p);if(!info)return;
   if(jump){
@@ -900,7 +960,7 @@ function tick(now){
   }
   const dh=heightAt(pup.x,pup.z); dog.position.set(pup.x,dh+FOOT,pup.z);
   dogSh.position.set(pup.x,dh+FOOT-0.005,pup.z);
-  fishBtn.classList.toggle('on',!me.path&&nearWater(me.x,me.z));
+  fishBtn.classList.toggle('on',FISHING&&!me.path&&nearWater(me.x,me.z));
   // 낮밤
   night+=(nightGoal-night)*Math.min(1,dt*3);
   const n=night;
@@ -934,14 +994,18 @@ function tick(now){
   frR.forEach(t=>t&&dogTexR.push(t));
   dogIdleR=await loadT('assets/village/dog_pome_idle_r.webp');
   await Promise.all(['f','m'].flatMap(k=>DIRS.map(async d=>{const t=await Promise.all([1,2,3,4,5,6,7,8].map(i=>loadT('assets/village/avatar_'+k+'_'+d+i+'.webp')));t.forEach(x=>x&&avTex[k][d].push(x))})));
-  const start=guest?STOP:houseOf(MY_HOUSE).door;
-  computeView(); placeAt(start.x,start.z+(guest?0:0.2)); paintCoin(); if(!guest)paintFarm();
+  const start=owner?houseOf(MY_HOUSE).door:STOP;                    // 처음 온 게스트·손님은 구름 정류장(마을)에서 시작
+  computeView(); placeAt(start.x,start.z+(owner?0.2:0)); paintCoin(); if(owner)paintFarm();
   $('load').classList.add('off');
   if(guest){
     const h=houseOf(visitNo);
     setTimeout(()=>toast(visitNo+'호 집까지 걸어갈게요'),500);
     setTimeout(()=>walkTo(h.door.x,h.door.z,placeInfo({kind:'house',no:visitNo}).show),1200);
-  }else setTimeout(()=>toast('집이나 연못을 누르면 그 앞까지 걸어가요',3000),600);
+  }else{
+    const msg=(()=>{try{const m=sessionStorage.getItem('gureum_village_msg');sessionStorage.removeItem('gureum_village_msg');return m}catch(e){return null}})();
+    setTimeout(()=>toast(msg||(owner?'집이나 연못을 누르면 그 앞까지 걸어가요':'구름마을에 왔어요 · 빈 집을 눌러 분양받아 보세요'),3200),600);
+  }
+  authBoot();
   requestAnimationFrame(t=>{last=t;tick(t)});
 })();
 window.__village={HOUSES,me,pup,findPath,walkTo,goPlace,cam,get view(){return viewMode}};
