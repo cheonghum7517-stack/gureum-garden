@@ -418,8 +418,12 @@ function flat(sh,m,y){const g=new THREE.ShapeGeometry(sh,1);g.rotateX(Math.PI/2)
 {
   const bank=flat(lakeShape(1,0.5),mat.waterEdge,0.03);                       // 흙·모래 둑
   bank.material=bank.material.clone(); bank.material.side=THREE.DoubleSide;
-  const w=flat(lakeShape(1,0),new THREE.MeshStandardMaterial({color:'#86bccb',roughness:.25,side:THREE.DoubleSide}),0.07);
-  const deep=flat(lakeShape(0.62,0),new THREE.MeshStandardMaterial({color:'#6aa3b6',roughness:.25,side:THREE.DoubleSide}),0.075);
+  // 물: 펠트 물결 그림(12-22, Gemini 한 장에서 이음매 없게 자른 한 칸)을 2.6m마다 반복. 모양 좌표가 곧 uv(m)라 repeat=1/2.6
+  const waterTex=new THREE.TextureLoader().load('assets/village/water_felt.webp');
+  waterTex.colorSpace=THREE.SRGBColorSpace; waterTex.wrapS=waterTex.wrapT=THREE.RepeatWrapping; waterTex.repeat.set(1/2.6,1/2.6);
+  waterTex.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  const w=flat(lakeShape(1,0),new THREE.MeshStandardMaterial({map:waterTex,roughness:1,side:THREE.DoubleSide}),0.07);
+  const deep=flat(lakeShape(0.62,0),new THREE.MeshStandardMaterial({map:waterTex,color:'#b9d3dc',roughness:1,side:THREE.DoubleSide}),0.075);   // 가운데 깊은 물은 같은 그림을 조금 짙게
   [w,deep].forEach(o=>{o.userData.place={kind:'lake'};pickables.push(o)});
   // 물가 돌(저수지 둑 느낌)
   const sg=new THREE.SphereGeometry(1,9,7); const rnd=mulberry(11);
