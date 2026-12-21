@@ -1,5 +1,10 @@
 # 구름별 정원 (gureum-garden)
 
+> **2026-12-21 메인 교체**: 메인(`/`)은 이제 **구름마을**(`index.html`, 예전 `village.html`)이고, 내 아이 방은 `/room3d`입니다.
+> 기존 4단 도트 정원(무지개다리·구름나라 맵)의 `index.html`·`map-assets/`·`sprites/`·`bgm.mp3`와 그 맵을 만들던 `tools/` 스크립트는 지웠습니다(git 기록에는 남아 있음).
+> 이용약관·개인정보처리방침·문의는 `legal.html`(`/legal`)로 옮겼고, `/village`는 `/`로 301 이동합니다(`_redirects`).
+> Supabase 실유저 데이터(memorials·posts·comments 등)는 DB에 그대로 있고, 아래 설명 중 4단 정원 화면에 대한 부분은 옛 기록입니다.
+
 떠난 반려동물과 곁에 있는 아이를 위한 **온라인 추모 정원**의 정적 웹 출시본입니다.
 미니앱(`work/gureum-cheondo/`)과는 별도의 폴더이며, 이 폴더만 배포하면 됩니다.
 
