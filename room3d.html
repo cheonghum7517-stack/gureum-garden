@@ -8559,7 +8559,7 @@ async function vbLoad(){
 async function openVbook(){
   if(!vb.house) return;
   markUiOpen();
-  const nm=(shelfState.tiers.find(t=>t&&t.filled&&t.name)||{}).name;
+  const nm=(VISIT&&!(visitRoom&&visitRoom.has_room))?'':(shelfState.tiers.find(t=>t&&t.filled&&t.name)||{}).name;
   document.getElementById('vbookSub').textContent=vb.house+'호'+(nm?' · '+nm+'에게':'');
   vbookEl.classList.remove('canWrite','needLogin'); vbTip(''); vb.delAt=0; vb.list=[]; vbRender();
   vbListEl.firstChild.textContent='불러오는 중…';
@@ -8608,7 +8608,8 @@ vbSaveEl.onclick=async()=>{
 /* 손님 화면 꾸미기 — 제목·나가기·숨길 버튼 */
 function visitSetup(){
   document.body.classList.add('visiting');
-  const t=(shelfState.tiers.find(x=>x&&x.filled&&x.name)||{}).name;
+  // 방이 없는 집(주인 없음·아직 안 꾸밈)은 기본 방의 '포메' 이름이 보이지 않게 집 번호로
+  const t=(visitRoom&&visitRoom.has_room)?(shelfState.tiers.find(x=>x&&x.filled&&x.name)||{}).name:'';
   document.querySelector('#top h1').textContent=t?(t+'네 방'):(VISIT+'호 이웃 방');
   document.querySelector('#top p').textContent=VISIT+'호에 놀러 왔어요 · 아이를 쓰다듬고 하트를 남겨 보세요';
   document.title=(t?(t+'네 방'):(VISIT+'호 이웃 방'))+' · 구름별 정원';
