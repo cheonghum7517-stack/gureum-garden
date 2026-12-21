@@ -1,18 +1,26 @@
 {
-  "name": "구름별 정원 — 온라인 반려동물 추모 정원",
+  "name": "구름별 정원 — 반려동물 추모 구름마을",
   "short_name": "구름별 정원",
-  "description": "떠난 반려동물과 곁에 있는 아이를 위한 온라인 추모 정원. 사연을 남기고, 촛불을 밝히고, 구름택배 공중전화로 마음을 전해 보세요.",
+  "description": "떠난 반려동물과 곁에 있는 아이를 위한 온라인 추모 마을. 내 아이 방을 꾸미고, 텃밭을 가꾸고, 이웃 집에 놀러 가 보세요.",
   "lang": "ko-KR",
   "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "id": "./",
   "display": "standalone",
-  "display_override": ["standalone", "fullscreen", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "fullscreen",
+    "minimal-ui"
+  ],
   "orientation": "portrait",
-  "background_color": "#0c131d",
-  "theme_color": "#0c131d",
-  "categories": ["lifestyle", "social", "health"],
+  "background_color": "#efe2c9",
+  "theme_color": "#efe2c9",
+  "categories": [
+    "lifestyle",
+    "social",
+    "health"
+  ],
   "icons": [
     {
       "src": "icons/icon-192.png",
@@ -31,14 +39,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "꼬순내 게시판",
-      "short_name": "게시판",
-      "url": "./?open=board",
-      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
     }
   ]
 }
