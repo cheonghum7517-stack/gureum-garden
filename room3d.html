@@ -8054,7 +8054,7 @@ function visitSetup(){
   sbRpc('house_cheers',{p_house:VISIT}).then(c=>{ vb.cheers=c; vbPaintCheers(); }).catch(()=>{});
   if(/[?&]code=/.test(location.search)) vbClient();   // 로그인하고 돌아왔으면 바로 세션을 받아 둔다
 }
-if(VISIT) visitSetup();
+if(VISIT){ visitSetup(); if(/[?&]book=1/.test(location.search)) setTimeout(openVbook,1500); }   // 마을의 「추모 방명록 쓰기」로 오면 바로 연다
 /* 집주인 — 이웃이 남긴 하트·토닥 알림, 방명록에서 이웃 추모 방명록 열기 */
 const guestNbEl=document.getElementById('guestNb');
 guestNbEl.onclick=()=>{ closeGuest(); openVbook(); };

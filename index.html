@@ -880,9 +880,11 @@ function placeInfo(p){
       ['방에 들어가기',()=>{location.href='room3d'},true],
       ['놀러 오기 링크',()=>{const u=shareLink(MY_HOUSE);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('링크를 복사했어요'),()=>toast(u,4000))}]])};
     if(guest&&p.no===visitNo)return{at:h.door,show:()=>card(h.no+'호 집','손님은 방 구경과 추모 방명록만 할 수 있어요. 꾸미기·밥 주기·텃밭은 집주인만 해요.',[
-      ['방 구경하기',()=>toast('방 구경은 다음 단계에서 열려요 (시안)'),true],
-      ['추모 방명록 쓰기',()=>toast('방명록은 다음 단계에서 열려요 (시안)')]])};
-    if(!guest&&!owner&&TAKEN.has(h.no))return{at:h.door,show:()=>card(h.no+'호 · 이웃 집','주인이 있는 집이에요. 이웃 방 구경은 다음 단계예요.',[['닫기',closeSheets]])};
+      ['방 구경하기',()=>{location.href='room3d?visit='+h.no},true],
+      ['추모 방명록 쓰기',()=>{location.href='room3d?visit='+h.no+'&book=1'}]])};
+    /* 이웃 집(주인이 있는 남의 집) — 누구나 방 구경·추모 방명록(room3d?visit=집번호, 12-21 방 놀러 가기) */
+    if(TAKEN.has(h.no)&&!(owner&&h.no===MY_HOUSE))return{at:h.door,show:()=>card(h.no+'호 · 이웃 집','이웃 아이의 방이에요. 구경하고 하트·토닥이나 추모 한마디를 남길 수 있어요. 꾸미기는 집주인만 해요.',[
+      ['방 구경하기',()=>{location.href='room3d?visit='+h.no},true],['닫기',closeSheets]])};
     if(!guest&&!owner)return{at:h.door,show:()=>card(h.no+'호 · 빈 집','아직 아무도 살지 않는 집이에요. 분양받으면 내 아이 방과 옆 텃밭이 생겨요.',[['분양받기',()=>startAdopt(h.no),true],['닫기',closeSheets]])};
     return{at:h.door,show:()=>card(h.no+'호 · 빈 집','이미 '+MY_HOUSE+'호가 우리 집이에요. 집은 한 사람에 한 채만 분양받을 수 있어요.',[['우리 집으로',()=>{closeSheets();goPlace({kind:'house',no:MY_HOUSE},false)},true],['닫기',closeSheets]])};
   }
