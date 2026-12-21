@@ -612,6 +612,51 @@
   #dexBig h3{margin:10px 0 3px;font-size:15px;font-weight:800;color:#5a4128}
   #dexBig p{margin:0;font-size:12px;font-weight:700;color:#8a6d4f;line-height:1.4}
   #dexBig .dt{margin-top:6px;font-size:11px;color:#a58a6c;font-weight:700}
+  /* 재롱 스킬창 (2026-12-21) — 도감 아래 동그란 버튼 */
+  #trickBtn{position:absolute;top:calc(116px + env(safe-area-inset-top));left:10px;z-index:21;width:40px;height:40px;
+    display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;
+    background:var(--glass);color:#a8743f;padding:0;
+    box-shadow:0 2px 6px -3px rgba(120,90,55,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  #trickBtn svg{width:20px;height:20px;fill:currentColor}
+  #trickBtn .lb{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;font:800 10px/1 inherit;
+    color:var(--ink2);white-space:nowrap;text-shadow:0 1px 0 rgba(255,250,240,.9)}
+  #trickBtn .dot{position:absolute;top:1px;right:1px;width:9px;height:9px;border-radius:50%;background:#e2725b;border:1.5px solid #fffaf0;display:none}
+  #trickBtn.new .dot{display:block}
+  body.night #trickBtn{background:rgba(38,46,76,.86);color:#e8d3a8;border-color:rgba(160,175,215,.3)}
+  body.night #trickBtn .lb{color:#cfd8ef;text-shadow:none}
+  body.editing #trickBtn,body.visiting #trickBtn{display:none}
+  #trick{position:fixed;inset:0;z-index:45;display:none}
+  #trick.on{display:block}
+  #trickDim{position:absolute;inset:0;background:rgba(58,38,18,.18)}
+  #trickSheet{position:absolute;left:50%;bottom:0;transform:translate(-50%,0);width:100%;max-width:480px;
+    background:linear-gradient(180deg,#fffbf2 0%,#f8efdb 100%);border-radius:20px 20px 0 0;
+    border:1px solid var(--line);border-bottom:none;box-shadow:0 -10px 30px -12px rgba(70,46,22,.5);
+    padding:9px 13px calc(14px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto}
+  body.night #trickSheet{background:linear-gradient(180deg,#2c3457,#1e2542);border-color:rgba(150,170,210,.35)}
+  #trickSheet .grab{width:40px;height:4px;border-radius:2px;background:rgba(160,130,95,.45);margin:0 auto 9px}
+  #trickClose{border:1px solid var(--line);background:rgba(255,255,255,.6);border-radius:999px;padding:5px 11px;font:700 11.5px/1 inherit;color:inherit;flex:0 0 auto}
+  .bond{margin:8px 0 10px;padding:10px 11px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.6)}
+  .bond .hd{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800}
+  .bond .hd svg{width:15px;height:15px;fill:#e2725b}
+  .bond .hd span{margin-left:auto;font-size:11px;font-weight:700;color:var(--ink2)}
+  .bond .tr{height:8px;border-radius:999px;background:rgba(214,196,164,.45);margin-top:7px;overflow:hidden}
+  .bond .tr i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#f0a98f,#e2725b)}
+  .bond p{margin:7px 0 0;font-size:11px;font-weight:700;color:var(--ink2);line-height:1.4}
+  body.night .bond{background:rgba(52,62,98,.8);border-color:rgba(160,175,215,.3)}
+  .trickGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .trickCard{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid var(--line);background:#fffdf8;
+    border-radius:14px;padding:8px 6px 9px;text-align:center;color:inherit;font:inherit}
+  .trickCard .ph{width:100%;aspect-ratio:1/1;border-radius:10px;background:#f7e6cf;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .trickCard .ph img{width:92%;height:92%;object-fit:contain}
+  .trickCard .nm{font-size:12.5px;font-weight:800}
+  .trickCard .st{font-size:10.5px;font-weight:700;color:var(--ink2)}
+  .trickCard .go{margin-top:2px;border:1px solid var(--accent);background:var(--glassOn);border-radius:999px;padding:6px 12px;font:800 11.5px/1 inherit;color:var(--ink)}
+  .trickCard.lock .ph img{filter:grayscale(1) opacity(.45)}
+  .trickCard.lock{background:rgba(255,255,255,.4)}
+  .trickCard .pg{width:100%;height:6px;border-radius:999px;background:rgba(214,196,164,.45);overflow:hidden;margin-top:2px}
+  .trickCard .pg i{display:block;height:100%;background:#d9a26b;border-radius:999px}
+  body.night .trickCard{background:rgba(64,74,112,.9);border-color:rgba(160,175,215,.3)}
+  #trickTip{min-height:15px;margin-top:9px;font-size:11.5px;font-weight:700;text-align:center;color:var(--ink2)}
   /* 방 놀러 가기 (2026-12-21) — 손님 화면: 집주인 버튼을 숨기고 위에 하트·토닥·추모 방명록 줄 */
   body.visiting #kkBtn,body.visiting #dexBtn,body.visiting #editDog,body.visiting #bEdit,
   body.visiting #stat,body.visiting #hint,body.visiting #cleanBtn{display:none!important}
@@ -663,6 +708,7 @@
   <a id="doorExit" href="/" aria-label="정원으로 나가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/></svg>나가기</a>
   <button id="kkBtn" type="button" aria-label="발도장 상점 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.2c-2.9 0-5.6 2.6-5.6 5.1 0 1.6 1.3 2.4 2.8 2.4 1.1 0 1.8-.5 2.8-.5s1.7.5 2.8.5c1.5 0 2.8-.8 2.8-2.4 0-2.5-2.7-5.1-5.6-5.1z"/><ellipse cx="6.2" cy="10.4" rx="1.9" ry="2.3"/><ellipse cx="9.9" cy="6.9" rx="1.9" ry="2.4"/><ellipse cx="14.1" cy="6.9" rx="1.9" ry="2.4"/><ellipse cx="17.8" cy="10.4" rx="1.9" ry="2.3"/></svg><span id="kkNum">0</span><span class="pop" id="kkPop"></span></button>
   <button id="dexBtn" type="button" aria-label="추억 도감 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.2c2.6-.9 5.2-.6 7.5 1.1v13.2c-2.3-1.7-4.9-2-7.5-1.1z"/><path d="M19.5 5.2c-2.6-.9-5.2-.6-7.5 1.1v13.2c2.3-1.7 4.9-2 7.5-1.1z"/><path d="M15.6 9.6c.5-.6 1.3-.6 1.7 0 .4.6.1 1.3-1.7 2.4-1.8-1.1-2.1-1.8-1.7-2.4.4-.6 1.2-.6 1.7 0z" fill="currentColor" stroke="none"/></svg><span class="lb">도감</span><i class="dot"></i></button>
+  <button id="trickBtn" type="button" aria-label="재롱 배우기 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13.4c-2.6 0-5 2.3-5 4.5 0 1.4 1.1 2.1 2.5 2.1 1 0 1.6-.4 2.5-.4s1.5.4 2.5.4c1.4 0 2.5-.7 2.5-2.1 0-2.2-2.4-4.5-5-4.5z"/><ellipse cx="6.8" cy="11.8" rx="1.7" ry="2.1"/><ellipse cx="10.1" cy="8.7" rx="1.7" ry="2.2"/><ellipse cx="13.9" cy="8.7" rx="1.7" ry="2.2"/><ellipse cx="17.2" cy="11.8" rx="1.7" ry="2.1"/><path d="M18.6 2.6l.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z"/></svg><span class="lb">재롱</span><i class="dot"></i></button>
   <button id="editDog" type="button" aria-label="우리 아이 강아지 고치기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>강아지 고치기</button>
   <div id="hint">바닥을 누르면 강아지가 걸어가요 · 문을 누르면 정원으로 나가요</div>
 
@@ -863,6 +909,21 @@
       <div id="dexNote"></div>
       <div class="dexGrid" id="dexGrid"></div>
       <div id="dexBig" role="dialog" aria-label="도감 카드 크게 보기"></div>
+    </div>
+  </div>
+
+  <div id="trick" aria-hidden="true">
+    <div id="trickDim"></div>
+    <div id="trickSheet" role="dialog" aria-modal="true" aria-label="재롱 배우기">
+      <div class="grab"></div>
+      <div class="memTop">
+        <h2>재롱</h2>
+        <span class="sub" id="trickSub"></span>
+        <button id="trickClose">닫기</button>
+      </div>
+      <div class="bond" id="bondBox"></div>
+      <div class="trickGrid" id="trickGrid"></div>
+      <div id="trickTip"></div>
     </div>
   </div>
 
@@ -6408,6 +6469,7 @@ function eatSnackNow(){
   const up=()=>{
     if(activeSnack===a){ room.remove(a.mesh); activeSnack=null; }
     addNeed('hunger',x.hunger); addNeed('happy',x.happy); if(x.thirst) addNeed('thirst',x.thirst);
+    bondFromSnack(x.id);              // 재롱: 간식을 먹으면 친밀도
     hearts(x.id==='cake'?6:4); say(x.line);
     stopDogAct();
   };
@@ -6711,6 +6773,119 @@ window.__dex=()=>JSON.parse(JSON.stringify(dexData()));
 window.__dexGet=id=>dexGet(id);
 window.__dexOpen=t=>{ openDex(); if(t){ dexTab=t; renderDex(); } return true; };
 window.__dexReset=()=>{ _dex={got:{},seen:{}}; dexSave(); dexPaintBtn(); return true; };
+
+/* ---------- 11-5d. 재롱 스킬창 (2026-12-21 사용자 결정) ----------
+   간식을 먹이면 친밀도가 찬다 → 정해진 만큼 차면 재롱을 하나씩 배운다(앉아 → 손 → 하이파이브).
+   배운 재롱은 스킬창에서 눌러 시킬 수 있고, 못 배운 건 흐리게 + 친밀도 진행도.
+   친밀도: 간식마다 다름(비쌀수록 큼, 케이크가 가장 큼). 저장은 localStorage gureum_room3d_bond_v1 — 아직 이 기기에만(발도장과 같이 서버로 옮길 것).
+   동작 그림: 앉아 = 기존 앉은 컷(idle6, idleq 6번째 키). 손·하이파이브는 앞발 든 컷을 새로 그려 넣을 자리(TRICK_ART) —
+   그림이 들어오기 전엔 앉은 채로 대답만 한다(카드에 '동작 그림 준비 중'이라고 보인다). */
+const BOND_KEY='gureum_room3d_bond_v1';
+function josaEul(w){ const c=String(w).charCodeAt(String(w).length-1)-0xAC00; return (c>=0&&c<11172&&c%28)?'을':'를'; }   // 받침 있으면 '을'
+const BOND_SNACK={sweetpotato:6, jerky:10, cheese:8, strawberry:5, watermelon:5, cake:25};
+const TRICKS=[
+  {id:'sit',  name:'앉아',     need:15, line:'앉았어! 잘했지?',     cmd:'앉아!'},
+  {id:'paw',  name:'손',       need:40, line:'자, 손!',            cmd:'손!'},
+  {id:'high5',name:'하이파이브', need:80, line:'하이파이브! 짝!',     cmd:'하이파이브!'}
+];
+const TRICK_ART={sit:{g:'idleq',k:5}};   // paw·high5는 그림이 생기면 {g:'paw'...} 식으로 추가
+var _bond=null;
+function bondData(){
+  if(_bond) return _bond;
+  let b=null; try{ b=JSON.parse(localStorage.getItem(BOND_KEY)||'null'); }catch(e){}
+  if(!b||typeof b!=='object') b={};
+  if(typeof b.aff!=='number') b.aff=0;
+  if(!b.learned||typeof b.learned!=='object') b.learned={};
+  if(!b.seen||typeof b.seen!=='object') b.seen={};
+  return (_bond=b);
+}
+function bondSave(){ try{ localStorage.setItem(BOND_KEY,JSON.stringify(bondData())); }catch(e){} }
+const trickBtnEl=document.getElementById('trickBtn');
+function trickPaintBtn(){ const b=bondData(); trickBtnEl.classList.toggle('new',TRICKS.some(t=>b.learned[t.id]&&!b.seen[t.id])); }
+/* 간식을 다 먹었을 때(eatSnackNow) 친밀도를 올리고, 문턱을 넘으면 재롱을 배운다 */
+function bondFromSnack(id){
+  if(VISIT) return;
+  const n=BOND_SNACK[id]|0; if(!n) return;
+  const b=bondData(); b.aff+=n;
+  let got=null;
+  for(const t of TRICKS) if(!b.learned[t.id]&&b.aff>=t.need){ b.learned[t.id]=dexKST(); got=t; }
+  bondSave(); trickPaintBtn();
+  if(got) setTimeout(()=>{ showChip('「'+got.name+'」'+josaEul(got.name)+' 배웠어요! 재롱에서 시켜 보세요',3200); hearts(5); },1400);
+  if(trickOpen) renderTrick();
+}
+/* 카드 그림 — 도감처럼 우리 아이 컷 */
+function trickImg(t){
+  const a=TRICK_ART[t.id]||TRICK_ART.sit, m=MOTS[a.g]; if(!m) return null;
+  const idx=m.keys?m.keys[Math.min(m.keys.length-1,a.k)][0]:a.k;
+  const n=m.names[idx], tex=SPR[n]; if(!tex||!tex.image) return null;
+  const key='trick|'+dogBody+'|'+(dogLook.coat||'')+'|'+n;
+  if(dexImg.has(key)) return dexImg.get(key);
+  const im=tex.image, iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height;
+  const S=240, c=CV(S,S), g=c.getContext('2d'), k=Math.min(S*0.92/iw,S*0.84/ih), w=iw*k, h=ih*k;
+  g.drawImage(im,(S-w)/2,S*0.95-h,w,h);
+  const url=c.toDataURL('image/png'); dexImg.set(key,url); return url;
+}
+const trickEl=document.getElementById('trick'), trickGridEl=document.getElementById('trickGrid'), bondBoxEl=document.getElementById('bondBox'),
+      trickTipEl=document.getElementById('trickTip');
+let trickOpen=false, trickWait=0;
+function renderTrick(){
+  const b=bondData(), next=TRICKS.find(t=>!b.learned[t.id]), top=TRICKS[TRICKS.length-1].need;
+  const name=(shelfState.tiers.find(x=>x&&x.filled&&x.name)||{}).name||'아이';
+  document.getElementById('trickSub').textContent='배운 재롱 '+TRICKS.filter(t=>b.learned[t.id]).length+' / '+TRICKS.length;
+  bondBoxEl.innerHTML='<div class="hd"><svg viewBox="0 0 24 24"><path d="M12 20.6s-7.2-4.4-8.8-8.6C2.1 8.3 4 5.2 7 5.2c1.8 0 3.2 1 4.1 2.4.9-1.4 2.3-2.4 4.1-2.4 3 0 4.9 3.1 3.8 6.8-1.6 4.2-8.8 8.6-8.8 8.6z"/></svg>'+
+    dexEsc(name)+'와 친밀도<span>'+b.aff+(next?' / '+next.need:'')+'</span></div>'+
+    '<div class="tr"><i style="width:'+Math.min(100,Math.round(b.aff/top*100))+'%"></i></div>'+
+    '<p>'+(next?('간식을 주면 친밀도가 차요 · '+(next.need-b.aff)+' 더 차면 「'+next.name+'」'+josaEul(next.name)+' 배워요'):'재롱을 다 배웠어요! 간식을 줄수록 더 가까워져요')+'</p>';
+  let missing=false;
+  trickGridEl.innerHTML=TRICKS.map(t=>{
+    const on=!!b.learned[t.id], url=trickImg(t); if(!url) missing=true;
+    const pct=Math.min(100,Math.round(b.aff/t.need*100));
+    return '<div class="trickCard'+(on?'':' lock')+'"><span class="ph">'+(url?'<img alt="" src="'+url+'">':'')+'</span>'+
+      '<span class="nm">'+t.name+'</span>'+
+      (on?('<span class="st">'+(TRICK_ART[t.id]?dexDate(b.learned[t.id])+' 배움':'동작 그림 준비 중')+'</span><button type="button" class="go" data-trick="'+t.id+'">시키기</button>')
+         :('<span class="st">친밀도 '+Math.min(b.aff,t.need)+' / '+t.need+'</span><span class="pg"><i style="width:'+pct+'%"></i></span>'))+'</div>';
+  }).join('');
+  clearTimeout(trickWait); if(missing&&trickOpen) trickWait=setTimeout(()=>{ if(trickOpen) renderTrick(); },900);
+}
+function openTrick(){
+  if(visitNope('')) return;
+  trickOpen=true; trickTipEl.textContent=''; renderTrick();
+  trickEl.classList.add('on'); trickEl.setAttribute('aria-hidden','false');
+  const b=bondData(); let ch=false; for(const t of TRICKS) if(b.learned[t.id]&&!b.seen[t.id]){ b.seen[t.id]=1; ch=true; }
+  if(ch){ bondSave(); trickPaintBtn(); }
+}
+function closeTrick(){ trickOpen=false; clearTimeout(trickWait); trickEl.classList.remove('on'); trickEl.setAttribute('aria-hidden','true'); }
+/* 시키기 — 아이가 깨어 있고 다른 걸 하고 있지 않을 때 그 자리에서 한다 */
+function doTrick(id){
+  const t=TRICKS.find(x=>x.id===id), b=bondData();
+  if(!t||!b.learned[id]) return '아직 못 배운 재롱이에요';
+  if(!dog.ready) return '아이가 아직 오고 있어요';
+  if(nightTarget===1||dog.asleep) return '밤에는 쿨쿨 자고 있어요 · 낮에 시켜 주세요';
+  if(activeSnack) return '간식을 먹는 중이에요';
+  if(dog.fetch||dog.carrying) return '공놀이 중이에요';
+  yieldBall(); clearPendingGoals(); dog.path=[];
+  const a=TRICK_ART[id]||TRICK_ART.sit;
+  say(t.cmd);
+  setTimeout(()=>{
+    if(!motionReady(a.g)){ dogReact(); return; }
+    faceLeft();
+    startDogAct(a.g,{list:[a.k],dur:1.8,onEnd:()=>{ hearts(4); say(t.line); addNeed('happy',3); stopDogAct(); }});
+  },450);
+  return '';
+}
+trickBtnEl.addEventListener('click',ev=>{ ev.stopPropagation(); openTrick(); });
+document.getElementById('trickClose').addEventListener('click',closeTrick);
+document.getElementById('trickDim').addEventListener('click',closeTrick);
+trickGridEl.addEventListener('click',ev=>{
+  const btn=ev.target.closest('button[data-trick]'); if(!btn) return;
+  const why=doTrick(btn.getAttribute('data-trick'));
+  if(why) trickTipEl.textContent=why; else closeTrick();
+});
+trickPaintBtn();
+window.__bond=()=>JSON.parse(JSON.stringify(bondData()));
+window.__bondAdd=id=>{ bondFromSnack(id); return window.__bond(); };
+window.__trick=id=>doTrick(id);
+window.__trickOpen=()=>{ openTrick(); return true; };
 
 function petDog(){
   if(!dog.ready) return;
