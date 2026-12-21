@@ -117,7 +117,7 @@ $$;
 
 revoke all on function public.house_room(smallint), public.house_cheers(smallint), public.house_guestbook_list(smallint) from public;
 grant execute on function public.house_room(smallint), public.house_cheers(smallint), public.house_guestbook_list(smallint) to anon, authenticated;
-revoke all on function public.house_cheer(smallint,text) from public;
+revoke all on function public.house_cheer(smallint,text) from public, anon;   -- Supabase는 새 함수에 anon 실행 권한을 기본으로 주므로 손님(로그인 안 함)에게서 따로 뺀다
 grant execute on function public.house_cheer(smallint,text) to authenticated;
 
 -- 실행 후 확인(표 2개 행 0, 정책 4개)
