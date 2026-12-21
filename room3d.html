@@ -98,6 +98,22 @@
   body.editing #rowTools{display:flex}
   #rowTools button .lb{white-space:nowrap;font-size:11.5px;letter-spacing:-.02em}
   #rowWin,#rowStore{display:none}
+  #noHouse{position:absolute;left:50%;transform:translateX(-50%);top:calc(98px + env(safe-area-inset-top));z-index:19;
+    width:min(360px,calc(100% - 24px));display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-radius:14px;
+    background:rgba(255,250,240,.94);border:1px solid var(--line);font-size:12px;line-height:1.4;color:var(--ink);word-break:keep-all;
+    box-shadow:0 4px 12px -6px rgba(120,90,55,.4)}
+  #noHouse[hidden]{display:none}
+  #noHouse a{flex:0 0 auto;padding:7px 10px;border-radius:10px;background:var(--glassOn);border:1px solid var(--accent);color:var(--ink);font-weight:700;text-decoration:none}
+  body.editing #noHouse{display:none}
+  #askBox{position:fixed;inset:0;z-index:80;display:none}
+  #askBox.on{display:block}
+  #askBox .askDim{position:absolute;inset:0;background:rgba(60,45,30,.28)}
+  #askBox .askCard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,86vw);
+    background:#fffaf1;border:1px solid var(--line);border-radius:18px;padding:18px 16px 14px;box-shadow:0 12px 30px -12px rgba(90,60,30,.45)}
+  #askBox p{margin:0 0 14px;font-size:14px;line-height:1.5;color:var(--ink);word-break:keep-all}
+  #askBox .askRow{display:flex;gap:8px}
+  #askBox button{flex:1;min-height:42px;border-radius:12px;border:1px solid var(--line);background:#fff;font:700 13px inherit;font-family:inherit;color:var(--ink)}
+  #askBox button.ok{background:var(--glassOn);border-color:var(--accent)}
   #rowStore.on{display:flex}
   #rowStore button{font-size:12px}
   #rowWin.on{display:flex}
@@ -260,6 +276,8 @@
   #editDog svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   body.night #editDog{background:rgba(38,46,76,.86);color:#e8e2d6;border-color:rgba(160,175,215,.3)}
   body.editing #editDog{display:none}
+  /* 폰(좁은 화면)에서는 글씨를 빼고 동그란 아이콘만 — 제목 '내 아이의 방'을 가리지 않게 (12-21 QA) */
+  @media (max-width:520px){ #editDog{padding:0;width:36px;height:36px;justify-content:center} #editDog .t{display:none} #editDog svg{width:16px;height:16px} }
   /* 발도장(활동 화폐) — 상단 왼쪽 작은 버튼, 누르면 발도장 상점 */
   #kkBtn{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:21;
     display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;
@@ -292,6 +310,7 @@
     background:rgba(255,255,255,.6);border-radius:14px;padding:9px 4px 8px;text-align:center}
   body.night .shopCard{background:rgba(52,62,98,.8);border-color:rgba(160,175,215,.3)}
   .shopCard .ic{width:38px;height:38px}
+  .shopCard .ph{width:64px;height:64px;object-fit:contain;margin:-6px 0 -4px}
   .shopCard .nm{font-size:11.5px;font-weight:800;line-height:1.15}
   .shopCard .pr{font-size:10.5px;font-weight:700;color:var(--ink2)}
   .shopCard .row{display:flex;gap:4px;width:100%;justify-content:center}
@@ -566,9 +585,10 @@
     <h1>내 아이의 방</h1>
     <p>마루를 톡 누르면 아이가 걸어가요</p>
   </header>
+  <div id="noHouse" hidden><span>아직 내 집이 없어요 · 마을에서 집을 분양받으면 발도장이 모여요</span><a href="./">마을로 가기</a></div>
   <a id="doorExit" href="/" aria-label="정원으로 나가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/></svg>나가기</a>
   <button id="kkBtn" type="button" aria-label="발도장 상점 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.2c-2.9 0-5.6 2.6-5.6 5.1 0 1.6 1.3 2.4 2.8 2.4 1.1 0 1.8-.5 2.8-.5s1.7.5 2.8.5c1.5 0 2.8-.8 2.8-2.4 0-2.5-2.7-5.1-5.6-5.1z"/><ellipse cx="6.2" cy="10.4" rx="1.9" ry="2.3"/><ellipse cx="9.9" cy="6.9" rx="1.9" ry="2.4"/><ellipse cx="14.1" cy="6.9" rx="1.9" ry="2.4"/><ellipse cx="17.8" cy="10.4" rx="1.9" ry="2.3"/></svg><span id="kkNum">0</span><span class="pop" id="kkPop"></span></button>
-  <button id="editDog" type="button" aria-label="우리 아이 강아지 고치기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>강아지 고치기</button>
+  <button id="editDog" type="button" aria-label="우리 아이 강아지 고치기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span class="t">강아지 고치기</span></button>
   <div id="hint">바닥을 누르면 강아지가 걸어가요 · 문을 누르면 정원으로 나가요</div>
 
   <div id="say"></div>
@@ -1847,24 +1867,31 @@ function photoPlaceholder(){
   // 금빛 천사링
   g.strokeStyle='rgba(226,187,96,.85)'; g.lineWidth=6;
   g.beginPath(); g.ellipse(128,48,24,8,0,0,7); g.stroke();
+  /* 앉은 강아지 정면(2026-12-21 QA: 뾰족 귀·긴 꼬리라 고양이처럼 보임 → 늘어진 귀·짧은 꼬리·주둥이) */
   g.fillStyle='#c9a274';
-  // 꼬리
-  g.strokeStyle='#c9a274'; g.lineWidth=17; g.lineCap='round';
-  g.beginPath(); g.moveTo(184,200); g.bezierCurveTo(212,190,218,158,202,146); g.stroke();
-  // 몸통
-  g.beginPath(); g.moveTo(128,92);
-  g.bezierCurveTo(174,96,192,142,186,190);
-  g.bezierCurveTo(182,220,158,232,128,232);
-  g.bezierCurveTo(98,232,74,220,70,190);
-  g.bezierCurveTo(64,142,82,96,128,92); g.fill();
+  // 짧게 말린 꼬리
+  g.beginPath(); g.ellipse(184,200,16,12,-0.5,0,7); g.fill();
+  // 몸통(앉은 자세)
+  g.beginPath(); g.moveTo(128,104);
+  g.bezierCurveTo(172,108,190,150,184,196);
+  g.bezierCurveTo(180,224,158,234,128,234);
+  g.bezierCurveTo(98,234,76,224,72,196);
+  g.bezierCurveTo(66,150,84,108,128,104); g.fill();
   // 머리
-  g.beginPath(); g.arc(128,102,44,0,7); g.fill();
-  // 귀
-  g.beginPath(); g.ellipse(88,78,15,30,-0.42,0,7); g.fill();
-  g.beginPath(); g.ellipse(168,78,15,30,0.42,0,7); g.fill();
+  g.beginPath(); g.ellipse(128,102,46,42,0,0,7); g.fill();
+  // 늘어진 귀
+  g.fillStyle='#b88f62';
+  g.beginPath(); g.ellipse(84,112,16,31,0.32,0,7); g.fill();
+  g.beginPath(); g.ellipse(172,112,16,31,-0.32,0,7); g.fill();
+  // 주둥이 · 코
+  g.fillStyle='#e2c8a2';
+  g.beginPath(); g.ellipse(128,122,24,17,0,0,7); g.fill();
+  g.fillStyle='#8a6a48';
+  g.beginPath(); g.ellipse(128,112,8,6,0,0,7); g.fill();
   // 앞발
-  g.beginPath(); g.ellipse(112,226,15,26,0,0,7); g.fill();
-  g.beginPath(); g.ellipse(144,226,15,26,0,0,7); g.fill();
+  g.fillStyle='#c9a274';
+  g.beginPath(); g.ellipse(110,226,16,24,0,0,7); g.fill();
+  g.beginPath(); g.ellipse(146,226,16,24,0,0,7); g.fill();
   return c.toDataURL('image/png');
 }
 const PH_PHOTO=photoPlaceholder();
@@ -4335,13 +4362,32 @@ bSnap.onclick=()=>{
   rebuildNav(); saveFurni(); report();
   showChip(s?`${p.userData.label} · 벽에 붙였어`:'벽에 붙일 만큼 가까이 있지 않아');
 };
+/* 되돌리기 전에 한 번 묻는다 (12-21 QA: 편집을 켜면 '처음으로'가 누른 자리 근처로 와서 두 번 누르면 바로 초기화) */
+function askConfirm(text,okLabel,onOk){
+  let el=document.getElementById('askBox');
+  if(!el){
+    el=document.createElement('div'); el.id='askBox';
+    el.innerHTML='<div class="askDim"></div><div class="askCard" role="dialog" aria-modal="true"><p></p><div class="askRow"><button type="button" class="no">그대로 두기</button><button type="button" class="ok"></button></div></div>';
+    document.body.appendChild(el);
+  }
+  el.querySelector('p').textContent=text;
+  const ok=el.querySelector('.ok'), no=el.querySelector('.no'), dim=el.querySelector('.askDim');
+  ok.textContent=okLabel;
+  const close=()=>{ el.classList.remove('on'); };
+  ok.onclick=()=>{ close(); onOk(); }; no.onclick=close; dim.onclick=close;
+  el.classList.add('on');
+}
 bReset.onclick=()=>{
   if(!editMode){ showChip('「가구 편집」을 먼저 켜줘'); return; }
+  askConfirm('가구를 모두 처음 자리로 되돌릴까요? 옮겨 둔 자리는 사라져요.','처음으로 되돌리기',resetLayout);
+};
+function resetLayout(){
   for(const p of PROPS){
     const h=p.userData.home;
     p.position.x=h.x; p.position.z=h.z; p.position.y=p.userData.baseY||0;
     p.userData.rot=h.rot; p.rotation.y=h.rot*Math.PI/180;
     p.userData.wallSnap=null;
+    if(p.userData.hang && typeof hangAt==='function' && p.userData.id!=='lamp') hangAt(p,h.x,h.z);
   }
   const wp=propById('window');
   if(wp){ wp.visible=true; wp.userData.wall='left'; wp.userData.zone='left'; }
@@ -4350,7 +4396,7 @@ bReset.onclick=()=>{
   setZoom('room');
   syncPropHeights();
   rebuildNav(); saveFurni(); report(); showChip('처음 자리로 되돌렸어');
-};
+}
 /* ---- 창문 보관 / 꺼내기 (벽 아치 구멍도 같이 닫힌다) ---- */
 const bWin=document.getElementById('bWin');
 let winBtnState=null;
@@ -4379,7 +4425,7 @@ if(bWin) bWin.onclick=()=>{
     p.position.set(X0,0,WIN.z); p.rotation.y=0;
     p.userData.wall='left'; p.userData.zone='left'; p.userData.rot=0;
   }
-  syncWindowWall(true); rebuildWindowLight(); updateWinBtn(); rebuildNav(); report();
+  syncWindowWall(true); rebuildWindowLight(); updateWinBtn(); rebuildNav(); saveFurni(); report();
   selId=null; window.__SEL__=null; updateSelRing();
   showChip(restore?'창문을 다시 달았어':'창문을 보관했어 · 「창문 꺼내기」로 다시 달 수 있어요',2600);
 };
@@ -6003,13 +6049,19 @@ function kkPop(t){
   clearTimeout(kkPop._t); kkPop._t=setTimeout(()=>kkPopEl.classList.remove('on'),1100);
 }
 function todayKey(){ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+/* 집이 있어야 방이 '내 방' — 마을에서 분양받은 집 번호(마을과 같은 키). 집이 없으면 구경만 되고 발도장은 안 모인다
+   (12-21 QA: 집 없이 /room3d로 바로 들어와 첫 방문 발도장 10을 받음) */
+const MY_HOUSE_KEY='gureum_village_myhouse';
+function myHouse(){ try{ const n=parseInt(localStorage.getItem(MY_HOUSE_KEY)||'0',10); return n>=1&&n<=16?n:0; }catch(e){ return 0; } }
 function dailyKk(){
+  if(!myHouse()) return false;
   const t=todayKey();
   if(wallet.day===t) return false;
   wallet.day=t; wallet.care=0; wallet.kk+=KK_DAILY; saveWallet(); kkPop('+'+KK_DAILY);
   return true;
 }
 function careKk(){
+  if(!myHouse()) return;
   dailyKk();
   if(wallet.care>=KK_CARE_MAX) return;
   wallet.care+=KK_CARE; wallet.kk+=KK_CARE; saveWallet(); kkPop('+'+KK_CARE);
@@ -6022,6 +6074,7 @@ function careKk(){
 const KK_MEMORIAL=50, KK_TRIBUTE=5;   // 다른 집 추모하기는 5 (12-20 사용자: 첫날 몰려 받는 양 줄이기)
 if(!wallet.once||typeof wallet.once!=='object') wallet.once={};
 function awardOnce(key,n,msg){
+  if(!myHouse()) return false;
   if(wallet.once[key]) return false;
   wallet.once[key]=1; wallet.kk+=n; saveWallet(); kkPop('+'+n);
   if(msg) showChip(msg,2600);
@@ -6050,6 +6103,7 @@ function awardTribute(houseNo){
   return awardOnce('tribute:'+houseNo,KK_TRIBUTE,houseNo+'호 아이를 추모했어요 · 발도장 '+KK_TRIBUTE+'개를 받았어요');
 }
 paintKk();
+{ const nh=document.getElementById('noHouse'); if(nh) nh.hidden=!!myHouse(); }
 setTimeout(()=>{ if(dailyKk()) showChip('오늘 첫 방문 · 발도장 '+KK_DAILY+'개를 받았어요',2400); setTimeout(window.__memorialReward,2600); },2600);
 
 /* 간식 3D 모형 — 방 그림체(점토 질감)로 작게 */
@@ -6121,13 +6175,15 @@ function renderShop(){
       const btn=inRoom?'<button type="button" data-fstore="'+f.id+'">가방에 넣기</button>'
         :inBag?'<button type="button" class="give" data-fplace="'+f.id+'">방에 놓기</button>'
         :'<button type="button" data-fbuy="'+f.id+'"'+(wallet.kk<f.price?' disabled':'')+'>사기</button>';
-      return '<div class="shopCard">'+furniIcon(f.id)+'<span class="nm">'+f.label+'</span><span class="pr">'+st+'</span><span class="row">'+btn+'</span></div>';
+      const th=furniThumb(f.id);
+      return '<div class="shopCard">'+(th?'<img class="ph" src="'+th+'" alt="">':furniIcon(f.id))+'<span class="nm">'+f.label+'</span><span class="pr">'+st+'</span><span class="row">'+btn+'</span></div>';
     }).join('');
     return;
   }
   shopGridEl.innerHTML=SNACKS.map(x=>{
     const own=wallet.bag[x.id]||0;
-    return '<div class="shopCard">'+snackIcon(x.id)+'<span class="nm">'+x.label+'</span>'+
+    const th=snackThumb(x.id);
+    return '<div class="shopCard">'+(th?'<img class="ph" src="'+th+'" alt="">':snackIcon(x.id))+'<span class="nm">'+x.label+'</span>'+
       '<span class="pr">발도장 '+x.price+' · 가진 것 '+own+'</span><span class="row">'+
       '<button type="button" data-buy="'+x.id+'"'+(wallet.kk<x.price?' disabled':'')+'>사기</button>'+
       '<button type="button" class="give" data-give="'+x.id+'"'+(own<1?' disabled':'')+'>주기</button></span></div>';
@@ -7143,8 +7199,10 @@ const FURNI=[
 ];
 const FURNI_BY={}; for(const f of FURNI) FURNI_BY[f.id]=f;
 const AWAY=new Map();                      // 가방에 있는(방에 없는) 가구 오브젝트
-let furniPlaced={};
-try{ const o=JSON.parse(localStorage.getItem(FURNI_KEY)||'null'); if(o&&o.placed&&typeof o.placed==='object') furniPlaced=o.placed; }catch(e){}
+let furniPlaced={}, furniBase={};
+try{ const o=JSON.parse(localStorage.getItem(FURNI_KEY)||'null');
+  if(o&&o.placed&&typeof o.placed==='object') furniPlaced=o.placed;
+  if(o&&o.base&&typeof o.base==='object') furniBase=o.base; }catch(e){}
 
 /* 새 장식 8종 — 방 그림체(점토)로 빚는다 */
 const _soft=c=>clay(c,0.97);
@@ -7227,11 +7285,17 @@ function refreshWalkables(){
   for(const p of PROPS){ const b=solidBox(p); if(b.max.y<0.12 && p.userData.id!=='rug' && !TOY_IDS.has(p.userData.id)) walkables.push(p); }
   const r=propById('rug'); if(r) walkables.push(r);
 }
+/* 기본 가구(추모함·우편함·밥그릇·배변패드)와 창문 자리도 같이 저장 — 옮기고 새로고침해도 그대로 (12-21 QA: 배치 저장 없음) */
 function saveFurni(){
-  const placed={};
-  for(const p of PROPS){ const id=p.userData.id; if(FURNI_BY[id]) placed[id]={x:+p.position.x.toFixed(3),z:+p.position.z.toFixed(3),rot:p.userData.rot||0}; }
-  furniPlaced=placed;
-  try{ localStorage.setItem(FURNI_KEY,JSON.stringify({v:1,placed})); }catch(e){}
+  const placed={}, base={};
+  for(const p of PROPS){
+    const id=p.userData.id, at={x:+p.position.x.toFixed(3),z:+p.position.z.toFixed(3),rot:p.userData.rot||0};
+    if(FURNI_BY[id]) placed[id]=at;
+    else if(id==='window') base[id]={wall:p.userData.wall||'left',u:+(p.userData.wall==='back'?p.position.x:p.position.z).toFixed(3),away:!p.visible};
+    else base[id]=at;
+  }
+  furniPlaced=placed; furniBase=base;
+  try{ localStorage.setItem(FURNI_KEY,JSON.stringify({v:2,placed,base})); }catch(e){}
 }
 function furniInRoom(id){ return !!propById(id); }
 function furniOwned(id){ return furniInRoom(id) || (wallet.bag['deco:'+id]|0)>0; }
@@ -7295,7 +7359,75 @@ for(const f of FURNI){
     else { p.position.x=s.x; p.position.z=s.z; p.userData.rot=s.rot||0; p.rotation.y=(s.rot||0)*Math.PI/180; }
   }else pullAway(p);
 }
+/* 저장된 기본 가구·창문 자리 되살리기 */
+for(const id of Object.keys(furniBase)){
+  const p=propById(id), s=furniBase[id]; if(!p||!s) continue;
+  if(id==='window'){
+    if(s.away){ p.visible=false; }
+    else if(typeof s.u==='number'){ window.__winTo(s.wall==='back'?'back':'left',s.u); }
+    continue;
+  }
+  if(typeof s.x!=='number'||typeof s.z!=='number') continue;
+  const x0=p.position.x, z0=p.position.z, r0=p.userData.rot, ry0=p.rotation.y;
+  p.position.x=s.x; p.position.z=s.z; p.userData.rot=s.rot||0; p.rotation.y=(s.rot||0)*Math.PI/180;
+  clampRoom(p);
+  if(collides(p)){ p.position.x=x0; p.position.z=z0; p.userData.rot=r0; p.rotation.y=ry0; }   // 겹치면 처음 자리
+}
 window.__furni=()=>({inRoom:PROPS.map(p=>p.userData.id),away:[...AWAY.keys()],bag:Object.fromEntries(Object.entries(wallet.bag).filter(([k])=>k.startsWith('deco:'))),placed:furniPlaced});
+/* 상점 카드 그림 = 방에 실제로 놓이는 그 소품을 작게 찍은 사진 (12-21 사용자: "이거 사진으로 바꾸셈") */
+const FURNI_THUMB=new Map();
+let _thumbRT=null, _thumbScene=null, _thumbCam=null;
+function furniThumb(id){
+  if(FURNI_THUMB.has(id)) return FURNI_THUMB.get(id);
+  const src=propById(id)||AWAY.get(id); if(!src) return null;
+  return renderThumb(id,src);
+}
+function snackThumb(id){
+  const key='snack:'+id;
+  if(FURNI_THUMB.has(key)) return FURNI_THUMB.get(key);
+  return renderThumb(key,snackModel(id));
+}
+function renderThumb(key,src){
+  const N=192;
+  if(!_thumbRT){
+    _thumbRT=new THREE.WebGLRenderTarget(N,N,{samples:4});
+    _thumbScene=new THREE.Scene();
+    _thumbScene.add(new THREE.HemisphereLight('#fff6e6','#d9c2a0',1.5));
+    const d=new THREE.DirectionalLight('#fff1dc',2.2); d.position.set(1.5,2.5,2.2); _thumbScene.add(d);
+    _thumbCam=new THREE.PerspectiveCamera(26,1,0.01,50);
+  }
+  const obj=src.clone(true);
+  obj.position.set(0,0,0); obj.rotation.set(0,0,0); obj.visible=true;
+  obj.traverse(n=>{ if(n.isLight) n.intensity=0; if(n!==obj && n.userData&&(n.userData.glow||n.userData.hitOnly)) n.visible=false; });
+  { const k=src.userData.ceilKit?src.children.indexOf(src.userData.ceilKit):-1; if(k>=0&&obj.children[k]) obj.children[k].visible=false; }   // 천장걸이 줄은 빼고
+  obj.rotation.y=src.userData.hang?0:-0.55;
+  _thumbScene.add(obj); obj.updateMatrixWorld(true);
+  const b=new THREE.Box3(), tb=new THREE.Box3();     // 보이는 것만으로 크기를 잰다
+  (function walk(n){ if(!n.visible) return; if(n.isMesh&&n.geometry&&!n.userData.noBox){ n.geometry.computeBoundingBox(); tb.copy(n.geometry.boundingBox).applyMatrix4(n.matrixWorld); b.union(tb); } n.children.forEach(walk); })(obj);
+  const c=b.getCenter(new THREE.Vector3()), sz=b.getSize(new THREE.Vector3());
+  const r=Math.max(sz.x,sz.y,sz.z)*0.62+0.02;
+  const dir=new THREE.Vector3(0.0,0.55,1).normalize();
+  _thumbCam.position.copy(c).addScaledVector(dir,r/Math.tan(13*Math.PI/180));
+  _thumbCam.lookAt(c); _thumbCam.updateMatrixWorld(true);
+  const prevRT=renderer.getRenderTarget(), prevCol=renderer.getClearColor(new THREE.Color()), prevA=renderer.getClearAlpha();
+  renderer.setRenderTarget(_thumbRT); renderer.setClearColor(0x000000,0); renderer.clear();
+  renderer.render(_thumbScene,_thumbCam);
+  const px=new Uint8Array(N*N*4); renderer.readRenderTargetPixels(_thumbRT,0,0,N,N,px);
+  renderer.setRenderTarget(prevRT); renderer.setClearColor(prevCol,prevA);
+  _thumbScene.remove(obj);
+  const cvs=document.createElement('canvas'); cvs.width=N; cvs.height=N;
+  const g=cvs.getContext('2d'), im=g.createImageData(N,N);
+  const lin2s=v=>{ v/=255; return Math.round(255*(v<=0.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-0.055)); };
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++){
+    const si=((N-1-y)*N+x)*4, di=(y*N+x)*4, a=px[si+3];
+    if(!a){ im.data[di+3]=0; continue; }
+    const k=255/a;   // 미리 곱해진 알파 풀기
+    im.data[di]=lin2s(Math.min(255,px[si]*k)); im.data[di+1]=lin2s(Math.min(255,px[si+1]*k)); im.data[di+2]=lin2s(Math.min(255,px[si+2]*k)); im.data[di+3]=a;
+  }
+  g.putImageData(im,0,0);
+  const url=cvs.toDataURL('image/png'); FURNI_THUMB.set(key,url);
+  return url;
+}
 function josa(w,a,b){ const c=(w||'').charCodeAt((w||'').length-1); return w+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?a:b); }   // 받침 있으면 a(을·은), 없으면 b(를·는)
 function furniIcon(id){
   const S='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#9a6b3f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
