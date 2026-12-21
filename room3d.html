@@ -549,6 +549,7 @@
     #dock button{min-height:42px;font-size:12px}
   }
 </style>
+<script src="/assets/shared/paw-wallet.js?v=20261221"></script>
 </head>
 <body>
 <div id="stage">
@@ -5960,7 +5961,9 @@ function bellyRoll(){
 }
 /* ---------- 11-5b. 발도장(활동 화폐) · 발도장 상점 · 간식 (2026-12-20 첫 묶음) ----------
    발도장은 아이를 돌보면 모인다: 하루 첫 방문 10 + 밥·물·쓰다듬기·공놀이·개껌 한 번에 2(하루 10까지) = 하루 최대 20.
-   간식(4~8)은 매일 하나, 생일 케이크(30)는 이틀쯤 모으면 산다. 아직은 이 기기에만 저장된다. */
+   간식(4~8)은 매일 하나, 생일 케이크(30)는 이틀쯤 모으면 산다.
+   저장(12-21): 게스트는 이 기기에만, 로그인하면 계정(서버 paw_wallet, assets/shared/paw-wallet.js). 여기서 지갑을 바꾸면
+   paw(…)로 같은 일을 서버에 알리고, 서버 값이 오면 그 값으로 맞춘다. 숫자는 서버가 정한다(supabase-wallet.sql과 같게). */
 const WALLET_KEY='gureum_room3d_wallet_v1';
 const KK_DAILY=10, KK_CARE=2, KK_CARE_MAX=10;
 const SNACKS=[
@@ -5974,6 +5977,10 @@ const SNACKS=[
 const SNACK_BY={}; for(const x of SNACKS) SNACK_BY[x.id]=x;
 const wallet={kk:0,bag:{},day:'',care:0};
 try{ const w=JSON.parse(localStorage.getItem(WALLET_KEY)||'null'); if(w&&typeof w.kk==='number') Object.assign(wallet,w); }catch(e){}
+const PW=window.PawWallet||null;
+if(PW) wallet.day=PW.normDay(wallet.day);                         // 예전 날짜 모양(2026-12-1)을 2026-12-01로
+function paw(act,arg,n){ if(PW) PW.send(act,arg,n); }
+let walletBootDone=()=>{}; const walletBooted=new Promise(r=>{ walletBootDone=r; setTimeout(r,12000); });
 const kkBtnEl=document.getElementById('kkBtn'), kkNumEl=document.getElementById('kkNum'), kkPopEl=document.getElementById('kkPop');
 function paintKk(){ if(kkNumEl) kkNumEl.textContent=String(wallet.kk); }
 function saveWallet(){ try{ localStorage.setItem(WALLET_KEY,JSON.stringify(wallet)); }catch(e){} paintKk(); if(shopOpen) renderShop(); }
@@ -5982,17 +5989,21 @@ function kkPop(t){
   kkPopEl.textContent=t; kkPopEl.classList.remove('on'); void kkPopEl.offsetWidth; kkPopEl.classList.add('on');
   clearTimeout(kkPop._t); kkPop._t=setTimeout(()=>kkPopEl.classList.remove('on'),1100);
 }
-function todayKey(){ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function todayKey(){ return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'}); }   // 한국 날짜(서버와 같게)
+if(PW){
+  PW.onSync(w=>{ wallet.kk=w.kk; wallet.bag=w.bag; wallet.once=w.once; wallet.day=w.day; wallet.care=w.care; saveWallet(); });
+  PW.onReject(()=>showChip('발도장이 계정과 안 맞아서 계정 값으로 맞췄어요',2600));
+}
 function dailyKk(){
   const t=todayKey();
   if(wallet.day===t) return false;
-  wallet.day=t; wallet.care=0; wallet.kk+=KK_DAILY; saveWallet(); kkPop('+'+KK_DAILY);
+  wallet.day=t; wallet.care=0; wallet.kk+=KK_DAILY; saveWallet(); kkPop('+'+KK_DAILY); paw('daily');
   return true;
 }
 function careKk(){
   dailyKk();
   if(wallet.care>=KK_CARE_MAX) return;
-  wallet.care+=KK_CARE; wallet.kk+=KK_CARE; saveWallet(); kkPop('+'+KK_CARE);
+  wallet.care+=KK_CARE; wallet.kk+=KK_CARE; saveWallet(); kkPop('+'+KK_CARE); paw('care');
 }
 /* 한 번만 주는 보상 (2026-12-20 사용자 지시)
    · 추모함 완성(어느 단이든 사진과 이름을 모두 놓음) → 발도장 50, 처음 한 번
@@ -6003,7 +6014,7 @@ const KK_MEMORIAL=50, KK_TRIBUTE=5;   // 다른 집 추모하기는 5 (12-20 사
 if(!wallet.once||typeof wallet.once!=='object') wallet.once={};
 function awardOnce(key,n,msg){
   if(wallet.once[key]) return false;
-  wallet.once[key]=1; wallet.kk+=n; saveWallet(); kkPop('+'+n);
+  wallet.once[key]=1; wallet.kk+=n; saveWallet(); kkPop('+'+n); paw('once',key);
   if(msg) showChip(msg,2600);
   return true;
 }
@@ -6015,22 +6026,23 @@ window.__memorialReward=()=>{ if(memorialDone()) awardOnce('memorial',KK_MEMORIA
    · 뺀 소품·바꾼 소품은 가진 것(bag)으로 돌아와 다시 놓을 수 있다 */
 const MEM_ITEM_PRICE=15;
 function memItemOwned(id){ return wallet.bag['mem:'+id]|0; }
-function memItemGive(id){ if(!id) return; wallet.bag['mem:'+id]=memItemOwned(id)+1; saveWallet(); }
+function memItemGive(id){ if(!id) return; wallet.bag['mem:'+id]=memItemOwned(id)+1; saveWallet(); paw('give','mem:'+id); }
 function memItemFree(t){
   const p=shelfState.tiers[t];
   return !!p && !wallet.once['memfree:'+t] && !p.slots.some(Boolean);
 }
 function memItemTake(t,id){
-  if(memItemFree(t)){ wallet.once['memfree:'+t]=1; saveWallet(); return 'free'; }
-  if(memItemOwned(id)>0){ wallet.bag['mem:'+id]=memItemOwned(id)-1; saveWallet(); return 'bag'; }
+  if(memItemFree(t)){ wallet.once['memfree:'+t]=1; saveWallet(); paw('memfree',t); return 'free'; }
+  if(memItemOwned(id)>0){ wallet.bag['mem:'+id]=memItemOwned(id)-1; saveWallet(); paw('use','mem:'+id); return 'bag'; }
   if(wallet.kk<MEM_ITEM_PRICE) return null;
-  wallet.kk-=MEM_ITEM_PRICE; saveWallet(); kkPop('-'+MEM_ITEM_PRICE); return 'buy';
+  wallet.kk-=MEM_ITEM_PRICE; saveWallet(); kkPop('-'+MEM_ITEM_PRICE); paw('buy_mem',id); return 'buy';
 }
 function awardTribute(houseNo){
   return awardOnce('tribute:'+houseNo,KK_TRIBUTE,houseNo+'호 아이를 추모했어요 · 발도장 '+KK_TRIBUTE+'개를 받았어요');
 }
 paintKk();
-setTimeout(()=>{ if(dailyKk()) showChip('오늘 첫 방문 · 발도장 '+KK_DAILY+'개를 받았어요',2400); setTimeout(window.__memorialReward,2600); },2600);
+Promise.all([walletBooted,new Promise(r=>setTimeout(r,2600))]).then(()=>{   // 계정 지갑을 받아 온 뒤에(두 번 받지 않게)
+  if(dailyKk()) showChip('오늘 첫 방문 · 발도장 '+KK_DAILY+'개를 받았어요',2400); setTimeout(window.__memorialReward,2600); });
 
 /* 간식 3D 모형 — 방 그림체(점토 질감)로 작게 */
 function snackModel(id){
@@ -6118,7 +6130,7 @@ shopGridEl.addEventListener('click',ev=>{
   const b=ev.target.closest('button'); if(!b||b.disabled) return;
   const buy=b.getAttribute('data-buy'), give=b.getAttribute('data-give');
   if(buy){ const x=SNACK_BY[buy]; if(!x||wallet.kk<x.price) return;
-    wallet.kk-=x.price; wallet.bag[buy]=(wallet.bag[buy]||0)+1; saveWallet(); shopTip('샀어요 · '+x.label); return; }
+    wallet.kk-=x.price; wallet.bag[buy]=(wallet.bag[buy]||0)+1; saveWallet(); paw('buy_snack',buy); shopTip('샀어요 · '+x.label); return; }
   if(give){
     const why=feedSnack(give);
     if(why) shopTip(why); else closeShop();
@@ -6193,7 +6205,7 @@ function feedSnack(id){
     pick=best;
   }
   if(!pick) return '간식을 놓을 빈 바닥이 없어요 · 아이를 넓은 곳으로 불러 주세요';
-  wallet.bag[id]--; saveWallet();
+  wallet.bag[id]--; saveWallet(); paw('use',id);
   const mesh=snackModel(id);
   mesh.position.set(pick.px,groundAt(pick.px,pick.pz)+0.18,pick.pz); mesh.scale.setScalar(0.01);
   room.add(mesh);
@@ -6207,7 +6219,7 @@ function feedSnack(id){
 }
 function cancelSnack(){
   if(!activeSnack || activeSnack.eat>=0) return;
-  wallet.bag[activeSnack.id]=(wallet.bag[activeSnack.id]||0)+1; saveWallet();
+  wallet.bag[activeSnack.id]=(wallet.bag[activeSnack.id]||0)+1; saveWallet(); paw('give',activeSnack.id);
   room.remove(activeSnack.mesh); activeSnack=null;
 }
 function eatSnackNow(){
@@ -7414,6 +7426,7 @@ async function cloudInit(){
     const s=await cloud.client.auth.getSession();
     const sess=s&&s.data?s.data.session:null;
     if(!sess||!sess.user) return {};
+    cloud.sessUid=sess.user.id;
     const uid=sess.user.id;
     const q=await cloud.client.from('rooms').select('data,diary,updated_at,memorial_id').eq('user_id',uid).maybeSingle();
     if(q.error){ console.info('[room3d] 계정 방 없음/읽기 실패 — 이 기기 저장으로 동작',q.error.message); return {}; }
@@ -7442,6 +7455,7 @@ async function cloudInit(){
   }catch(e){ console.warn('[room3d] 계정 연결 실패',e&&e.message||e); return {}; }
 }
 const cloudReady=Promise.race([cloudInit(),new Promise(r=>setTimeout(()=>r({}),9000))]);
+cloudReady.then(r=>{ if(r&&r.reloading) return; return PW?PW.boot(cloud.sessUid?cloud.client:null):null; }).then(()=>walletBootDone(),()=>walletBootDone());
 window.__roomCloud=()=>({uid:cloud.uid,at:cloud.at,memorialId:cloud.memorialId,meta:cloudMeta()});
 
 loadDog().then(()=>{ window.__READY__=true; return cloudReady; }).then(r=>{ if(FIRST_VISIT&&!(r&&r.reloading)) openOnb(); }).catch(e=>{

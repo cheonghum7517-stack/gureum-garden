@@ -1,0 +1,93 @@
+/* 발도장 지갑 — 방(room3d)과 마을(index)이 같이 쓰는 한 곳 (2026-12-21)
+   · 게스트: 예전처럼 이 기기(localStorage 'gureum_room3d_wallet_v1')에만 저장한다.
+   · 로그인 + 서버 표(supabase-wallet.sql)가 있으면: 화면은 지금처럼 바로 바꿔 보여 주고(빠르게),
+     같은 일을 서버 함수 paw_wallet(act)로 보낸다. 숫자는 서버가 정하고, 서버 답이 오면 그 값으로 맞춘다.
+   · 처음 로그인한 기기의 게스트 발도장은 계정으로 한 번 옮긴다(서버가 상한을 둔다). 옮기기 전 게스트 지갑은 따로 보관.
+   · 서버 표가 아직 없거나(SQL 실행 전) 연결이 안 되면 이 기기 저장 그대로 동작한다. */
+(function(){
+  'use strict';
+  var KEY='gureum_room3d_wallet_v1', META='gureum_wallet_meta_v1', GUEST='gureum_wallet_guest_backup_v1';
+  var QUIET={'done today':1,'already':1,'care max':1,'free max':1,'already imported':1};   // 서버가 '이미 받음'이라 한 것 — 조용히 맞추기만
+  var mode='pending', client=null, uid=null, queue=[], busy=false, booted=null, syncFns=[], rejectFns=[];
+
+  function jget(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
+  function jset(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } }
+  function kstDay(){ return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'}); }
+  function normDay(d){ var m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(d||''); return m?m[1]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2):''; }
+  function norm(w){
+    w=(w&&typeof w==='object')?w:{};
+    return {kk:(typeof w.kk==='number'&&w.kk>=0)?Math.floor(w.kk):0,
+      bag:(w.bag&&typeof w.bag==='object')?w.bag:{}, once:(w.once&&typeof w.once==='object')?w.once:{},
+      day:normDay(w.day), care:(typeof w.care==='number')?w.care:0};
+  }
+  function read(){ return norm(jget(KEY)); }
+  function isEmpty(w){ return !w.kk && !Object.keys(w.bag).some(function(k){ return w.bag[k]>0; }); }
+  function hasToken(){ try{ return Object.keys(localStorage).some(function(k){ return /^sb-.*-auth-token$/.test(k); }); }catch(e){ return false; } }
+
+  function apply(w){                                   // 서버 값을 이 기기 지갑에 쓰고 화면에 알림
+    w=norm(w); jset(KEY,w); jset(META,{uid:uid});
+    syncFns.forEach(function(f){ try{ f(w); }catch(e){} });
+  }
+  function rpc(act,arg,n){
+    var p={act:act}; if(arg!=null) p.arg=String(arg); if(n!=null&&n!==1) p.n=n;
+    return client.rpc('paw_wallet',p).then(function(r){ if(r.error) throw r.error; return r.data; });
+  }
+  function pump(){
+    if(busy||mode!=='account') return;
+    if(!queue.length) return;
+    busy=true;
+    var op=queue.shift(), last=null;
+    rpc(op[0],op[1],op[2]).then(function(d){
+      last=d&&d.w;
+      if(d&&!d.ok&&!QUIET[d.why]) rejectFns.forEach(function(f){ try{ f(op[0],d.why); }catch(e){} });
+    },function(e){
+      console.warn('[발도장] 서버 저장 실패',e&&e.message||e);
+      return rpc('get').then(function(d){ last=d&&d.w; },function(){});
+    }).then(function(){
+      busy=false;
+      if(queue.length) return pump();
+      if(last) apply(last);                            // 줄이 다 비었을 때만 맞춘다(뒤에 보낸 일이 화면에서 잠깐 사라지지 않게)
+    });
+  }
+  function toGuest(){                                  // 로그아웃 상태: 계정 사본이 남아 있으면 게스트 지갑으로 되돌림
+    var meta=jget(META);
+    if(meta&&meta.uid&&!hasToken()){ jset(KEY,jget(GUEST)||norm(null)); jset(META,null); syncFns.forEach(function(f){ try{ f(read()); }catch(e){} }); }
+    mode='local'; queue=[];
+  }
+
+  async function bootInner(c){
+    if(!c){ toGuest(); return; }
+    var s=null; try{ s=(await c.auth.getSession()).data.session; }catch(e){}
+    if(!s||!s.user){ toGuest(); return; }
+    client=c; uid=s.user.id;
+    var d;
+    try{ d=await rpc('get'); }catch(e){ mode='local'; queue=[]; console.info('[발도장] 서버 지갑 없음 — 이 기기 저장으로 동작',e&&e.message||e); return; }
+    var w=d.w, meta=jget(META)||{};
+    if(!w.imported&&!meta.uid){                         // 이 기기 지갑은 게스트 것 → 한 번 옮김(그 전에 보낸 일들도 그 안에 들어 있음)
+      var g=read(), cut=queue.length;
+      if(!isEmpty(g)){
+        jset(GUEST,g);
+        try{ var r=await rpc('import',JSON.stringify(g)); w=r.w; queue=queue.slice(cut); }catch(e){}
+      }
+    }                                                    // meta.uid가 다른 계정이면 그 계정 사본이라 옮기지 않음
+    mode='account';
+    if(queue.length){ apply(w); pump(); } else apply(w);
+  }
+
+  window.PawWallet={
+    KEY:KEY,
+    get mode(){ return mode; },
+    read:read, kstDay:kstDay, normDay:normDay,
+    /* boot(supabase client | null): 로그인 세션이 있으면 서버 지갑으로, 없으면 이 기기 지갑으로. 한 번만 */
+    boot:function(c){ if(!booted) booted=bootInner(c||null).catch(function(e){ mode='local'; queue=[]; console.warn('[발도장]',e); }); return booted; },
+    /* 화면에서 지갑을 바꾼 뒤 같은 일을 서버에 알림. 게스트면 아무것도 안 함 */
+    send:function(act,arg,n){
+      if(mode==='local') return;
+      queue.push([act,arg==null?null:arg,n==null?1:n]);
+      if(mode==='account') pump();
+    },
+    onSync:function(f){ syncFns.push(f); },
+    onReject:function(f){ rejectFns.push(f); },
+    state:function(){ return {mode:mode,uid:uid,queue:queue.length,busy:busy}; }
+  };
+})();
