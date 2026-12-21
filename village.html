@@ -74,10 +74,13 @@
   .sheet p{margin:0 0 10px;font-size:12.5px;color:var(--ink2)}
   body.night .sheet p{color:#a9b4d4}
   .sheet .x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:20px;min-height:0;box-shadow:none;width:34px;flex:0}
-  #goList{display:flex;flex-direction:column;gap:7px;max-height:46vh;overflow:auto}
-  #goList .it{display:flex;align-items:center;gap:7px}
-  #goList .nm{flex:1.3;font-weight:800;font-size:13px}
-  #goList button{min-height:38px}
+  #goList,#seedList{display:flex;flex-direction:column;gap:7px;max-height:46vh;overflow:auto}
+  #goList .it,#seedList .it{display:flex;align-items:center;gap:7px}
+  #goList .nm,#seedList .nm{flex:1.3;font-weight:800;font-size:13px}
+  #goList button,#seedList button{min-height:38px}
+  #seedList .sub{display:block;font-weight:600;font-size:11.5px;color:var(--ink2)}
+  body.night #seedList .sub{color:#a9b4d4}
+  .sheet button:disabled{opacity:.55}
 
   #toast{position:fixed;left:50%;top:calc(120px + env(safe-area-inset-top));transform:translate(-50%,0);
     background:rgba(255,252,246,.95);border:1px solid #e6d5b4;border-radius:999px;padding:7px 14px;
@@ -108,7 +111,7 @@
 <div id="top">
   <h1>구름마을 <span style="font-weight:600;font-size:11px;color:var(--ink2)">(시안)</span></h1>
   <p id="sub">땅을 톡 누르면 걸어가요 · 아이가 따라와요</p>
-  <div class="chips"><span class="chip" id="cDate">날짜</span><span class="chip" id="cCoin">화폐 0</span><button class="chip" id="cChar">여자</button></div>
+  <div class="chips"><span class="chip" id="cDate">날짜</span><span class="chip" id="cCoin">발도장 0</span><button class="chip" id="cChar">여자</button></div>
   <div id="guestBar"></div>
 </div>
 
@@ -119,6 +122,13 @@
   <h2 id="cardT"></h2>
   <p id="cardD"></p>
   <div class="row" id="cardB"></div>
+</div>
+
+<div class="sheet" id="seedSheet">
+  <button class="x" id="seedX" aria-label="닫기">×</button>
+  <h2>어떤 씨앗을 심을까요?</h2>
+  <p id="seedHelp">비쌀수록 오래 자라고 더 좋은 간식이 돼요. 하루에 한 번 물을 주면 하루씩 자라요.</p>
+  <div id="seedList"></div>
 </div>
 
 <div class="sheet" id="goSheet">
@@ -300,13 +310,7 @@ function makePlot(h){
   const frame=box(1.8,0.14,1.8,mat.wood); frame.position.y=0.07; g.add(frame);
   const soil=box(1.6,0.16,1.6,mat.soil); soil.position.y=0.09; g.add(soil);
   for(let k=-1;k<=1;k++){const f=box(1.5,0.05,0.12,mat.soilD);f.position.set(0,0.18,k*0.48);g.add(f)}
-  if(mine){                          // 내 텃밭은 새싹이 자라는 중(시안)
-    const sg=new THREE.ConeGeometry(0.09,0.26,6);
-    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
-      const s=new THREE.Mesh(sg,mat.sprout); s.position.set(a*0.48,0.3,b*0.48+0.12); s.castShadow=true; g.add(s);
-      const l=new THREE.Mesh(sg,mat.sprout); l.scale.set(.8,.7,.8); l.rotation.z=0.7; l.position.set(a*0.48+0.08,0.28,b*0.48+0.12); g.add(l);
-    }
-  }
+  if(mine){ h.soil=soil; h.cropGroup=new THREE.Group(); g.add(h.cropGroup); }   // 내 텃밭: 심은 것·자란 만큼 그림(아래 '텃밭')
   g.position.set(h.px,0,h.pz);
   g.traverse(o=>{if(o.isMesh){o.userData.place={kind:'plot',no:h.no};pickables.push(o)}});
   scene.add(g);
@@ -542,9 +546,9 @@ if(!guest)tag('내 텃밭',HOUSES[0].px,0.75,HOUSES[0].pz,'place');
 /* ---------- 10. 장소 카드·바로 이동 ---------- */
 const $=id=>document.getElementById(id);
 function toast(t,ms=2200){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms)}
-function closeSheets(){$('card').classList.remove('on');$('goSheet').classList.remove('on')}
+function closeSheets(){['card','goSheet','seedSheet'].forEach(id=>$(id).classList.remove('on'))}
 function card(title,desc,buttons){
-  $('goSheet').classList.remove('on');
+  $('goSheet').classList.remove('on');$('seedSheet').classList.remove('on');
   $('cardT').textContent=title;$('cardD').textContent=desc;
   const b=$('cardB');b.innerHTML='';
   buttons.forEach(([label,fn,pri])=>{const e=document.createElement('button');e.textContent=label;if(pri)e.className='pri';e.onclick=fn;b.appendChild(e)});
@@ -555,6 +559,94 @@ setChar(charKey); $('cChar').onclick=()=>{setChar(charKey==='f'?'m':'f');toast(C
 const fishBtn=$('fishBtn'); fishBtn.onclick=()=>toast('물가 어디서든 낚시할 수 있어요 (시안이라 아직 동작 없음)');
 $('cardX').onclick=closeSheets; $('goX').onclick=closeSheets;
 const houseOf=no=>HOUSES.find(h=>h.no===no);
+
+/* ---------- 10-1. 텃밭 (12-21 사용자 지시: 누르면 씨앗 심기 → 씨앗 고르기 → 물 주기 → 수확)
+   · 씨앗은 심을 때 발도장으로 산다: 당근 2 · 고구마 3 · 단호박 4 · 블루베리 5 (비쌀수록 오래 자람)
+   · 실제 날짜 기준: 하루(한국 시간 날짜)에 한 번 물을 줄 수 있고, 물 준 날 수가 다 차면 다음 날 거둔다
+   · 수확물은 가방(crop:작물)으로 — 간식 교환은 마을 상점에서(다음 단계)
+   · 발도장·가방은 방과 같은 지갑(gureum_room3d_wallet_v1)을 쓴다. 아직 이 기기에만 저장된다(서버 저장은 DB 연결 때) */
+const CROPS=[
+  {id:'carrot',     name:'당근',     price:2, days:1, yield:2, col:'#e8873a', leaf:'#6fa34f'},
+  {id:'sweetpotato',name:'고구마',   price:3, days:2, yield:2, col:'#a8546e', leaf:'#7aa35a'},
+  {id:'pumpkin',    name:'단호박',   price:4, days:3, yield:2, col:'#5f8a3c', leaf:'#8ab35f'},
+  {id:'blueberry',  name:'블루베리', price:5, days:4, yield:2, col:'#4f62b8', leaf:'#5d8f4a'}];
+const CROP_BY={}; CROPS.forEach(c=>CROP_BY[c.id]=c);
+const WALLET_KEY='gureum_room3d_wallet_v1', FARM_KEY='gureum_village_farm_v1';
+const DAY_OFF=(()=>{const m=/[?&]dayoff=(-?\d+)/.exec(location.search);return m?+m[1]:0})();   // 점검용: 날짜 넘겨 보기
+function todayKST(){return new Date(Date.now()+DAY_OFF*864e5).toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'})}
+function loadWallet(){let w=null;try{w=JSON.parse(localStorage.getItem(WALLET_KEY)||'null')}catch(e){}
+  w=(w&&typeof w.kk==='number')?w:{kk:0,bag:{},day:'',care:0}; if(!w.bag||typeof w.bag!=='object')w.bag={}; return w}
+function saveWallet(w){try{localStorage.setItem(WALLET_KEY,JSON.stringify(w));return true}catch(e){return false}}
+let farm=(()=>{try{const f=JSON.parse(localStorage.getItem(FARM_KEY)||'null');if(f&&CROP_BY[f.crop])return f}catch(e){}return null})();
+function saveFarm(){try{farm?localStorage.setItem(FARM_KEY,JSON.stringify(farm)):localStorage.removeItem(FARM_KEY)}catch(e){}}
+function farmState(){
+  if(!farm)return{st:'empty'};
+  const c=CROP_BY[farm.crop], w=farm.water||[], t=todayKST(), last=w[w.length-1];
+  const done=w.length>=c.days;
+  return{st:done&&last<t?'ready':'growing',c,n:w.length,wateredToday:last===t,grow:Math.min(1,w.length/c.days)};
+}
+function paintCoin(){$('cCoin').textContent='발도장 '+loadWallet().kk}
+function paintFarm(){
+  const h=houseOf(MY_HOUSE); if(!h||!h.cropGroup)return;
+  const g=h.cropGroup; while(g.children.length)g.remove(g.children[0]);
+  const f=farmState();
+  h.soil.material=(f.wateredToday)?mat.soilD:mat.soil;               // 오늘 물 준 흙은 짙게
+  if(f.st==='empty')return;
+  const leafM=M(f.c.leaf), fruitM=M(f.c.col), sg=new THREE.SphereGeometry(1,10,8), cg=new THREE.ConeGeometry(1,1,6);
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+    const x=a*0.48, z=b*0.48+0.12;
+    if(f.st==='growing'&&f.n===0){const s=new THREE.Mesh(sg,mat.soilD);s.scale.set(.07,.04,.07);s.position.set(x,0.19,z);g.add(s);continue}  // 막 심은 씨앗
+    const k=f.st==='ready'?1:0.35+0.5*f.grow;                          // 자란 만큼 잎 키우기
+    for(const r of[-0.5,0.5]){const l=new THREE.Mesh(cg,leafM);l.scale.set(.07*k,.3*k,.07*k);l.rotation.z=r;l.position.set(x+r*0.08,0.18+0.13*k,z);l.castShadow=true;g.add(l)}
+    if(f.st==='ready'){                                               // 다 자라면 열매가 보임
+      if(f.c.id==='blueberry'){for(let i=0;i<3;i++){const b2=new THREE.Mesh(sg,fruitM);b2.scale.setScalar(.06);b2.position.set(x-0.07+i*0.07,0.42,z+0.02);g.add(b2)}}
+      else{const fr=new THREE.Mesh(sg,fruitM);fr.scale.set(f.c.id==='pumpkin'?.17:.11,f.c.id==='pumpkin'?.12:.09,f.c.id==='pumpkin'?.17:.11);fr.position.set(x,0.22,z);fr.castShadow=true;g.add(fr)}
+    }
+  }
+}
+function farmCard(){
+  const f=farmState();
+  if(f.st==='empty')return card('내 텃밭','비어 있어요. 씨앗을 골라 심으면 하루에 한 번 물을 줄 수 있어요.',[['씨앗 심기',openSeeds,true],['닫기',closeSheets]]);
+  if(f.st==='ready')return card('내 텃밭 · '+f.c.name,f.c.name+'이(가) 다 자랐어요! 거두면 '+f.c.yield+'개가 가방에 들어가요.',[['수확하기',harvest,true],['닫기',closeSheets]]);
+  const left=f.c.days-f.n;
+  const msg=f.c.name+' · 물 준 날 '+f.n+'/'+f.c.days+'일 · '+(f.wateredToday?(left>0?'내일 또 물을 주면 자라요.':'내일이면 거둘 수 있어요.'):'오늘 물을 줄 수 있어요.');
+  card('내 텃밭 · '+f.c.name,msg,[[f.wateredToday?'오늘은 물을 줬어요':'물 주기',water,!f.wateredToday],['닫기',closeSheets]]);
+  if(f.wateredToday)$('cardB').firstChild.disabled=true;
+}
+function openSeeds(){
+  const w=loadWallet(), list=$('seedList'); list.innerHTML='';
+  CROPS.forEach(c=>{
+    const it=document.createElement('div');it.className='it';
+    const n=document.createElement('div');n.className='nm';n.innerHTML='';n.append(c.name);
+    const sub=document.createElement('span');sub.className='sub';sub.textContent='발도장 '+c.price+' · '+c.days+'일 · '+c.yield+'개';n.appendChild(sub);
+    const b=document.createElement('button');b.className='pri';b.textContent='심기';b.onclick=()=>plant(c.id);
+    it.append(n,b);list.appendChild(it);
+  });
+  $('seedHelp').textContent='지금 발도장 '+w.kk+'개 · 비쌀수록 오래 자라고 더 좋은 간식이 돼요.';
+  $('card').classList.remove('on');$('goSheet').classList.remove('on');$('seedSheet').classList.add('on');
+}
+function plant(id){
+  const c=CROP_BY[id], w=loadWallet();
+  if(farm){toast('이미 심은 게 있어요');return}
+  if(w.kk<c.price){toast('발도장이 모자라요 · '+c.name+' 씨앗은 '+c.price+'개예요 (방에서 아이를 돌보면 모여요)',3200);return}
+  w.kk-=c.price; if(!saveWallet(w)){toast('저장이 안 돼서 심지 못했어요');return}
+  farm={crop:id,planted:todayKST(),water:[]}; saveFarm(); paintFarm(); paintCoin();
+  $('seedSheet').classList.remove('on'); toast(c.name+' 씨앗을 심었어요 · 발도장 '+c.price+'개'); farmCard();
+}
+function water(){
+  const f=farmState(); if(f.st!=='growing'||f.wateredToday)return;
+  farm.water=(farm.water||[]).concat(todayKST()); saveFarm(); paintFarm();
+  toast('물을 줬어요 · 물 준 날 '+farm.water.length+'/'+f.c.days+'일'); farmCard();
+}
+function harvest(){
+  const f=farmState(); if(f.st!=='ready')return;
+  const w=loadWallet(), key='crop:'+f.c.id; w.bag[key]=(w.bag[key]|0)+f.c.yield;
+  if(!saveWallet(w)){toast('저장이 안 돼서 거두지 못했어요');return}
+  farm=null; saveFarm(); paintFarm();
+  toast(f.c.name+' '+f.c.yield+'개를 거뒀어요 · 상점에서 간식으로 바꿀 수 있어요',3200); farmCard();
+}
+$('seedX').onclick=closeSheets;
+addEventListener('storage',e=>{if(e.key===WALLET_KEY)paintCoin()});
 function shareLink(no){return location.origin+location.pathname+'?visit='+no}
 function placeInfo(p){
   if(p.kind==='house'){
@@ -569,7 +661,7 @@ function placeInfo(p){
   }
   if(p.kind==='plot'){
     const h=houseOf(p.no);
-    if(!guest&&p.no===MY_HOUSE)return{at:h.plotFront,show:()=>card('내 텃밭','하루 정해진 만큼 물 주고 거두면 화폐가 생겨요. (시안이라 아직 동작 없음)',[['물 주기',()=>toast('시안이라 아직 동작 없어요'),true],['닫기',closeSheets]])};
+    if(!guest&&p.no===MY_HOUSE)return{at:h.plotFront,show:farmCard};
     return{at:h.plotFront,show:()=>card(p.no+'호 텃밭','집주인만 가꿀 수 있는 텃밭이에요.',[['닫기',closeSheets]])};
   }
   if(p.kind==='lake'){let at=FISH;if(p.x!==undefined){const c=nearestFree(p.x,p.z);if(c)at={x:cellC(c[0]),z:cellC(c[1])}}
@@ -742,7 +834,7 @@ function tick(now){
   dogIdle=await loadT('assets/room3d/mot_idle1.webp');
   await Promise.all(['f','m'].flatMap(k=>DIRS.map(async d=>{const t=await Promise.all([1,2,3,4,5,6,7,8].map(i=>loadT('assets/village/avatar_'+k+'_'+d+i+'.webp')));t.forEach(x=>x&&avTex[k][d].push(x))})));
   const start=guest?STOP:houseOf(MY_HOUSE).door;
-  computeView(); placeAt(start.x,start.z+(guest?0:0.2));
+  computeView(); placeAt(start.x,start.z+(guest?0:0.2)); paintCoin(); if(!guest)paintFarm();
   $('load').classList.add('off');
   if(guest){
     const h=houseOf(visitNo);
