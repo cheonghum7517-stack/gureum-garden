@@ -102,6 +102,17 @@
   #seedList .sub{display:block;font-weight:600;font-size:11.5px;color:var(--ink2)}
   body.night #seedList .sub{color:#a9b4d4}
   .sheet button:disabled{opacity:.55}
+  /* 가방 */
+  #bagTabs{display:flex;gap:5px;margin:0 0 9px;overflow-x:auto}
+  #bagTabs button{flex:0 0 auto;min-height:34px;padding:0 11px;font-size:12.5px;border-radius:999px}
+  #bagTabs button.on{background:#f6dfb4;border-color:var(--accent)}
+  body.night #bagTabs button.on{background:rgba(96,110,160,.95)}
+  #bagList{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-height:40vh;overflow:auto}
+  #bagList .slot{border:1px solid var(--line);border-radius:12px;padding:9px 6px;text-align:center;background:rgba(255,255,255,.55)}
+  body.night #bagList .slot{background:rgba(38,46,76,.6)}
+  #bagList .slot b{display:block;font-size:12.5px}
+  #bagList .slot span{display:block;font-size:11.5px;color:var(--ink2);margin-top:2px}
+  #bagList .empty{grid-column:1/-1;font-size:12.5px;color:var(--ink2);padding:10px 2px}
 
   #toast{position:fixed;left:50%;top:calc(120px + env(safe-area-inset-top));transform:translate(-50%,0);
     background:rgba(255,252,246,.95);border:1px solid #e6d5b4;border-radius:999px;padding:7px 14px;
@@ -135,7 +146,7 @@
 <div id="top">
   <h1>구름마을 <span style="font-weight:600;font-size:11px;color:var(--ink2)">(시안)</span></h1>
   <p id="sub">땅을 톡 누르면 걸어가요 · 아이가 따라와요</p>
-  <div class="chips"><span class="chip" id="cDate">날짜</span><span class="chip" id="cCoin">발도장 0</span><button class="chip" id="cChar">여자</button></div>
+  <div class="chips"><span class="chip" id="cDate">날짜</span><span class="chip" id="cCoin">발도장 0</span><button class="chip" id="cChar">여자</button><button class="chip" id="cBag">가방</button></div>
   <div id="guestBar"></div>
 </div>
 
@@ -153,6 +164,14 @@
   <h2>어떤 씨앗을 심을까요?</h2>
   <p id="seedHelp">비쌀수록 오래 자라고 더 좋은 간식이 돼요. 하루에 한 번 물을 주면 하루씩 자라요.</p>
   <div id="seedList"></div>
+</div>
+
+<div class="sheet" id="bagSheet">
+  <button class="x" id="bagX" aria-label="닫기">×</button>
+  <h2>가방</h2>
+  <p id="bagHelp">방과 마을이 같은 가방을 써요.</p>
+  <div id="bagTabs"></div>
+  <div id="bagList"></div>
 </div>
 
 <div class="sheet" id="goSheet">
@@ -600,9 +619,9 @@ if(!guest)tag('내 텃밭',HOUSES[0].px,0.75,HOUSES[0].pz,'place');
 /* ---------- 10. 장소 카드·바로 이동 ---------- */
 const $=id=>document.getElementById(id);
 function toast(t,ms=2200){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms)}
-function closeSheets(){['card','goSheet','seedSheet'].forEach(id=>$(id).classList.remove('on'))}
+function closeSheets(){['card','goSheet','seedSheet','bagSheet'].forEach(id=>$(id).classList.remove('on'))}
 function card(title,desc,buttons){
-  $('goSheet').classList.remove('on');$('seedSheet').classList.remove('on');
+  ['goSheet','seedSheet','bagSheet'].forEach(id=>$(id).classList.remove('on'));
   $('cardT').textContent=title;$('cardD').textContent=desc;
   const b=$('cardB');b.innerHTML='';
   buttons.forEach(([label,fn,pri])=>{const e=document.createElement('button');e.textContent=label;if(pri)e.className='pri';e.onclick=fn;b.appendChild(e)});
@@ -610,6 +629,29 @@ function card(title,desc,buttons){
 }
 const setChar=k=>{charKey=k;$('cChar').textContent='캐릭터: '+CHARS[k].name;try{localStorage.setItem('gureum_village_char',k)}catch(e){}};
 setChar(charKey); $('cChar').onclick=()=>{setChar(charKey==='f'?'m':'f');toast(CHARS[charKey].name+' 캐릭터로 바꿨어요')};
+/* 가방(12-21 시안): 방(room3d)과 같은 지갑의 bag을 칸별로 보여 줌. 키 규칙 — 간식: 간식 id, 추모함 소품: 'mem:'+id,
+   수확물: 'crop:'+작물 id, 씨앗: 'seed:'+작물 id(지금은 텃밭에서 사자마자 심어서 비어 있음), 방 장식: 'deco:'+id(아직 없음).
+   간식·소품 이름은 room3d.html의 SNACKS·ITEMS와 같게 맞춤(그쪽 이름이 바뀌면 여기도) */
+const BAG_SNACK={sweetpotato:'고구마 말랭이',jerky:'닭가슴살 육포',cheese:'치즈볼',strawberry:'딸기',watermelon:'수박 조각',cake:'강아지 생일 케이크'};
+const BAG_MEM={candle:'촛불',flower:'국화꽃다발',snack:'간식',toy:'장난감',gift:'선물상자',letter:'편지봉투',ribbon:'리본'};
+const BAG_TABS=[
+  ['seed','씨앗',b=>CROPS.map(c=>[c.name+' 씨앗',b['seed:'+c.id]|0]),'씨앗은 텃밭에서 고르면 바로 사서 심어요.'],
+  ['crop','수확물',b=>CROPS.map(c=>[c.name,b['crop:'+c.id]|0]),'텃밭에서 거두면 여기로 와요. 상점에서 간식으로 바꿀 수 있게 할 거예요.'],
+  ['snack','간식',b=>Object.keys(BAG_SNACK).map(k=>[BAG_SNACK[k],b[k]|0]),'방의 발도장 상점에서 산 간식이 여기 모여요.'],
+  ['mem','추모함 소품',b=>Object.keys(BAG_MEM).map(k=>[BAG_MEM[k],b['mem:'+k]|0]),'추모함에 놓을 소품이에요.'],
+  ['deco','방 장식',b=>Object.keys(b).filter(k=>k.startsWith('deco:')).map(k=>[k.slice(5),b[k]|0]),'방 장식은 곧 들어와요.']];
+let bagTab='crop';
+function openBag(tab){
+  if(tab)bagTab=tab;
+  const w=loadWallet(), tabs=$('bagTabs'), list=$('bagList'); tabs.innerHTML=''; list.innerHTML='';
+  BAG_TABS.forEach(([id,nm])=>{const b=document.createElement('button');b.textContent=nm;if(id===bagTab)b.className='on';b.onclick=()=>openBag(id);tabs.appendChild(b)});
+  const [,,rows,help]=BAG_TABS.find(t=>t[0]===bagTab), have=rows(w.bag).filter(r=>r[1]>0);
+  have.forEach(([nm,n])=>{const d=document.createElement('div');d.className='slot';const b=document.createElement('b');b.textContent=nm;const s=document.createElement('span');s.textContent=n+'개';d.append(b,s);list.appendChild(d)});
+  if(!have.length){const e=document.createElement('div');e.className='empty';e.textContent='아직 비어 있어요. '+help;list.appendChild(e)}
+  $('bagHelp').textContent='발도장 '+w.kk+'개 · 방과 마을이 같은 가방을 써요.';
+  ['card','goSheet','seedSheet'].forEach(id=>$(id).classList.remove('on'));$('bagSheet').classList.add('on');
+}
+$('cBag').onclick=()=>openBag(); $('bagX').onclick=closeSheets;
 const fishBtn=$('fishBtn'); fishBtn.onclick=()=>toast('물가 어디서든 낚시할 수 있어요 (시안이라 아직 동작 없음)');
 $('cardX').onclick=closeSheets; $('goX').onclick=closeSheets;
 const houseOf=no=>HOUSES.find(h=>h.no===no);
@@ -677,7 +719,7 @@ function openSeeds(){
     it.append(n,b);list.appendChild(it);
   });
   $('seedHelp').textContent='지금 발도장 '+w.kk+'개 · 비쌀수록 오래 자라고 더 좋은 간식이 돼요.';
-  $('card').classList.remove('on');$('goSheet').classList.remove('on');$('seedSheet').classList.add('on');
+  ['card','goSheet','bagSheet'].forEach(id=>$(id).classList.remove('on'));$('seedSheet').classList.add('on');
 }
 function plant(id){
   const c=CROP_BY[id], w=loadWallet();
@@ -732,6 +774,7 @@ const GO=()=>{
   return L;
 };
 $('bGo').onclick=()=>{
+  $('bagSheet').classList.remove('on');
   const box=$('goList');box.innerHTML='';
   GO().forEach(([nm,p])=>{
     const it=document.createElement('div');it.className='it';
