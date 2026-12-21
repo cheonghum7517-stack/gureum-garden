@@ -548,6 +548,70 @@
     #top h1{font-size:13.5px} #top p{display:none}
     #dock button{min-height:42px;font-size:12px}
   }
+  /* 추억 도감 (2026-12-21) — 상단 왼쪽 발도장 아래 동그란 책 버튼, 누르면 도감 시트 */
+  #dexBtn{position:absolute;top:calc(52px + env(safe-area-inset-top));left:10px;z-index:21;width:40px;height:40px;
+    display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;
+    background:var(--glass);color:#a8743f;padding:0;
+    box-shadow:0 2px 6px -3px rgba(120,90,55,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  #dexBtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #dexBtn .lb{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;font:800 10px/1 inherit;
+    color:var(--ink2);white-space:nowrap;text-shadow:0 1px 0 rgba(255,250,240,.9)}
+  #dexBtn .dot{position:absolute;top:1px;right:1px;width:9px;height:9px;border-radius:50%;background:#e2725b;
+    border:1.5px solid #fffaf0;display:none}
+  #dexBtn.new .dot{display:block}
+  body.night #dexBtn{background:rgba(38,46,76,.86);color:#e8d3a8;border-color:rgba(160,175,215,.3)}
+  body.night #dexBtn .lb{color:#cfd8ef;text-shadow:none}
+  body.editing #dexBtn{display:none}
+  #dex{position:fixed;inset:0;z-index:45;display:none}
+  #dex.on{display:block}
+  #dexDim{position:absolute;inset:0;background:rgba(58,38,18,.18)}
+  #dexSheet{position:absolute;left:50%;bottom:0;transform:translate(-50%,0);width:100%;max-width:480px;
+    background:linear-gradient(180deg,#fffbf2 0%,#f8efdb 100%);border-radius:20px 20px 0 0;
+    border:1px solid var(--line);border-bottom:none;box-shadow:0 -10px 30px -12px rgba(70,46,22,.5);
+    padding:9px 13px calc(13px + env(safe-area-inset-bottom));height:min(82vh,720px);display:flex;flex-direction:column}
+  body.night #dexSheet{background:linear-gradient(180deg,#2c3457,#1e2542);border-color:rgba(150,170,210,.35)}
+  #dexSheet .grab{width:40px;height:4px;border-radius:2px;background:rgba(160,130,95,.45);margin:0 auto 9px;flex:0 0 auto}
+  #dexSheet .memTop{flex:0 0 auto}
+  #dexClose{border:1px solid var(--line);background:rgba(255,255,255,.6);border-radius:999px;
+    padding:5px 11px;font:700 11.5px/1 inherit;color:inherit;flex:0 0 auto}
+  .dexTabs{display:flex;gap:5px;margin:2px 0 9px;flex:0 0 auto}
+  .dexTabs button{flex:1;border:1px solid var(--line);background:rgba(255,255,255,.55);border-radius:999px;
+    padding:7px 0 6px;font:800 11.5px/1.1 inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .dexTabs button small{font-size:9.5px;font-weight:700;color:var(--ink2)}
+  .dexTabs button.on{background:var(--glassOn);border-color:var(--accent)}
+  body.night .dexTabs button{background:rgba(52,62,98,.8);border-color:rgba(160,175,215,.3)}
+  #dexNote{flex:0 0 auto;margin:0 0 8px;font-size:11px;font-weight:700;color:var(--ink2);text-align:center;min-height:14px}
+  .dexGrid{flex:1 1 auto;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-content:start;
+    padding:8px 6px 6px;-webkit-overflow-scrolling:touch}
+  .dexCard{position:relative;display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);
+    background:#fffdf8;border-radius:12px;padding:6px 6px 7px;text-align:center;color:inherit;font:inherit;
+    box-shadow:0 2px 5px -3px rgba(120,90,55,.45);transform:rotate(var(--tilt,0deg))}
+  .dexCard .ph{width:100%;aspect-ratio:1/1;border-radius:8px;background:var(--dexbg,#f6ead4);
+    display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .dexCard .ph img{width:92%;height:92%;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(90,60,30,.22))}
+  .dexCard .nm{margin-top:5px;font-size:11px;font-weight:800;line-height:1.15;min-height:13px}
+  .dexCard .dt{font-size:9.5px;font-weight:700;color:var(--ink2);margin-top:1px}
+  .dexCard.lock{background:rgba(255,255,255,.35);border-style:dashed;box-shadow:none;transform:none}
+  .dexCard.lock .ph{background:rgba(214,196,164,.28)}
+  .dexCard.lock .q{font:800 30px/1 inherit;color:rgba(150,118,82,.7)}
+  .dexCard.lock .nm{color:var(--ink2)}
+  .dexCard.lock .ht{font-size:9.5px;font-weight:700;color:var(--ink2);line-height:1.25;margin-top:2px}
+  .dexCard .nw{position:absolute;top:-5px;right:-4px;background:#e2725b;color:#fff;font:800 9px/1 inherit;
+    border-radius:999px;padding:3px 5px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  body.night .dexCard{background:rgba(64,74,112,.9);border-color:rgba(160,175,215,.3)}
+  body.night .dexCard.lock{background:rgba(52,62,98,.5)}
+  body.night .dexCard.lock .ph{background:rgba(120,135,180,.18)}
+  body.night .dexCard.lock .q{color:rgba(200,210,235,.5)}
+  #dexBig{position:absolute;inset:0;z-index:2;display:none;align-items:center;justify-content:center;
+    background:rgba(58,38,18,.28);padding:20px}
+  #dexBig.on{display:flex}
+  #dexBig .pol{width:min(78vw,300px);background:#fffdf8;border-radius:10px;padding:12px 12px 16px;
+    box-shadow:0 14px 36px -12px rgba(60,40,20,.6);text-align:center;transform:rotate(-1.5deg)}
+  #dexBig .ph{aspect-ratio:1/1;border-radius:6px;background:var(--dexbg,#f6ead4);display:flex;align-items:center;justify-content:center}
+  #dexBig .ph img{width:90%;height:90%;object-fit:contain;filter:drop-shadow(0 5px 5px rgba(90,60,30,.25))}
+  #dexBig h3{margin:10px 0 3px;font-size:15px;font-weight:800;color:#5a4128}
+  #dexBig p{margin:0;font-size:12px;font-weight:700;color:#8a6d4f;line-height:1.4}
+  #dexBig .dt{margin-top:6px;font-size:11px;color:#a58a6c;font-weight:700}
 </style>
 </head>
 <body>
@@ -565,6 +629,7 @@
   </header>
   <a id="doorExit" href="/" aria-label="정원으로 나가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/></svg>나가기</a>
   <button id="kkBtn" type="button" aria-label="발도장 상점 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.2c-2.9 0-5.6 2.6-5.6 5.1 0 1.6 1.3 2.4 2.8 2.4 1.1 0 1.8-.5 2.8-.5s1.7.5 2.8.5c1.5 0 2.8-.8 2.8-2.4 0-2.5-2.7-5.1-5.6-5.1z"/><ellipse cx="6.2" cy="10.4" rx="1.9" ry="2.3"/><ellipse cx="9.9" cy="6.9" rx="1.9" ry="2.4"/><ellipse cx="14.1" cy="6.9" rx="1.9" ry="2.4"/><ellipse cx="17.8" cy="10.4" rx="1.9" ry="2.3"/></svg><span id="kkNum">0</span><span class="pop" id="kkPop"></span></button>
+  <button id="dexBtn" type="button" aria-label="추억 도감 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.2c2.6-.9 5.2-.6 7.5 1.1v13.2c-2.3-1.7-4.9-2-7.5-1.1z"/><path d="M19.5 5.2c-2.6-.9-5.2-.6-7.5 1.1v13.2c2.3-1.7 4.9-2 7.5-1.1z"/><path d="M15.6 9.6c.5-.6 1.3-.6 1.7 0 .4.6.1 1.3-1.7 2.4-1.8-1.1-2.1-1.8-1.7-2.4.4-.6 1.2-.6 1.7 0z" fill="currentColor" stroke="none"/></svg><span class="lb">도감</span><i class="dot"></i></button>
   <button id="editDog" type="button" aria-label="우리 아이 강아지 고치기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>강아지 고치기</button>
   <div id="hint">바닥을 누르면 강아지가 걸어가요 · 문을 누르면 정원으로 나가요</div>
 
@@ -744,6 +809,22 @@
       <div class="shopTabs"><button type="button" id="shopTabSnack" class="on">간식</button><button type="button" id="shopTabDeco">방 장식</button></div>
       <div class="shopGrid" id="shopGrid"></div>
       <div id="shopTip"></div>
+    </div>
+  </div>
+
+  <div id="dex" aria-hidden="true">
+    <div id="dexDim"></div>
+    <div id="dexSheet" role="dialog" aria-modal="true" aria-label="추억 도감">
+      <div class="grab"></div>
+      <div class="memTop">
+        <h2>추억 도감</h2>
+        <span class="sub" id="dexSub"></span>
+        <button id="dexClose">닫기</button>
+      </div>
+      <div class="dexTabs" id="dexTabs"></div>
+      <div id="dexNote"></div>
+      <div class="dexGrid" id="dexGrid"></div>
+      <div id="dexBig" role="dialog" aria-label="도감 카드 크게 보기"></div>
     </div>
   </div>
 
@@ -5827,6 +5908,7 @@ function startDogAct(g,o){
   dog.busy=true;
   endFetchIfIdle();
   setDogPose(g, dog.act.list?dog.act.list[0]:0);
+  dexMoment(g);                    // 추억 도감: 처음 하는 동작이면 아이 순간 카드
   return true;
 }
 function endDogAct(run){
@@ -6249,6 +6331,301 @@ window.__snackSpot=(x,z)=>snackSpot(x,z);
 window.__tribute=(n)=>awardTribute(n);
 window.__snackOver=(x,z)=>{ const sp=snackSpot(x,z); return sp?{sp:[+sp.x.toFixed(2),+sp.z.toFixed(2)],over:snackOverBowls(sp,x,z)}:null; };
 window.__kk=n=>{ wallet.kk=n; saveWallet(); return wallet.kk; };
+
+/* ---------- 11-5c. 추억 도감 (2026-12-21 사용자 결정 #7) ----------
+   아이 순간 · 소품 · 작물 · 물고기 카드를 모은다. 못 모은 칸은 물음표와 모으는 방법(힌트)만 보인다.
+   · 아이 순간: 그 동작을 처음 한 날 모인다(startDogAct·greetHop에서 dexMoment). 그림은 우리 아이 몸·털색 그대로의 모션 컷
+   · 소품: 추모함 소품·간식을 처음 가졌거나(가방·추모함 칸) 먹인 날. 그림은 방에 놓이는 3D 모형을 그 자리에서 찍은 것
+   · 작물: 마을 텃밭에서 거둔 작물(가방 crop:작물)을 처음 본 날. 그림은 방 그림체(점토)로 빚은 3D 모형
+   · 물고기: 낚시가 꺼져 있어(마을 FISHING=false) 지금은 물음표만
+   저장: localStorage gureum_dex_v1 {got:{카드:날짜(한국 날짜)}, seen:{카드:1}} — 아직 이 기기에만(발도장과 같이 서버로 옮길 것).
+   마을에서 수확물을 간식으로 바꾸게 되면, 바꾸기 전에 'c:'+작물 을 got에 적어 줘야 방에 오기 전에 바꿔도 남는다. */
+var _dex=null;
+const DEX_KEY='gureum_dex_v1';
+function dexKST(){ return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'}); }
+function dexData(){
+  if(_dex) return _dex;
+  let d=null; try{ d=JSON.parse(localStorage.getItem(DEX_KEY)||'null'); }catch(e){}
+  if(!d||typeof d!=='object') d={};
+  if(!d.got||typeof d.got!=='object') d.got={};
+  if(!d.seen||typeof d.seen!=='object') d.seen={};
+  return (_dex=d);
+}
+function dexSave(){ try{ localStorage.setItem(DEX_KEY,JSON.stringify(dexData())); }catch(e){} }
+/* 카드 목록 — m:아이 순간(g: 모션 그룹, k: 그 그룹의 키 컷 번호), i:소품, c:작물, f:물고기 */
+const DEX_MOMENTS=[
+  {id:'m:eat',   name:'맘마 냠냠',      g:'eat',  k:1, with:'x:bowlfood', ov:{u:0.19,v:0.93,w:0.62}, line:'처음으로 밥을 맛있게 먹었어요',        hint:'밥그릇을 눌러 밥을 줘 보세요'},
+  {id:'m:drink', name:'물 할짝할짝',    g:'drink',k:1, with:'x:bowlwater', ov:{u:0.19,v:0.93,w:0.62}, line:'시원한 물을 할짝할짝 마셨어요',        hint:'물그릇을 눌러 보세요'},
+  {id:'m:pet',   name:'쓰담쓰담',       g:'pet',  k:1, line:'쓰다듬어 주니 눈을 감고 좋아했어요',    hint:'아이를 톡 눌러 쓰다듬어 보세요'},
+  {id:'m:belly', name:'배 보여 주기',    g:'belly',k:3, line:'배를 보여 주며 발랑 누웠어요',          hint:'쓰다듬으면 가끔 배를 보여 줘요'},
+  {id:'m:play',  name:'공놀이',         g:'play', k:1, line:'공을 굴리며 신나게 놀았어요',          hint:'공을 눌러 보세요'},
+  {id:'m:carry', name:'공 물어 오기',    g:'carry',k:1, line:'던진 공을 물고 돌아왔어요',            hint:'공을 끌어서 던져 보세요'},
+  {id:'m:chew',  name:'개껌 오독오독',   g:'chew', k:1, line:'개껌을 오독오독 씹었어요',             hint:'개껌을 눌러 보세요'},
+  {id:'m:snack', name:'간식 냠냠',      g:'snack',k:1, with:'i:sweetpotato', ov:'mouth', line:'처음 받은 간식을 오물오물 먹었어요',    hint:'발도장 상점에서 간식을 사서 줘 보세요'},
+  {id:'m:cake',  name:'생일 케이크',     g:'snack',k:1, line:'케이크를 받고 꼬리가 멈추질 않았어요',  hint:'강아지 생일 케이크를 줘 보세요', with:'i:cake', ov:'mouth'},
+  {id:'m:lie',   name:'엎드려 쉬기',     g:'lie',  k:3, line:'폭신한 자리에 엎드려 쉬었어요',        hint:'쿠션을 눌러 보세요'},
+  {id:'m:sleep', name:'쿨쿨 꿈나라',     g:'sleep',k:0, line:'쿠션 위에서 새근새근 잠들었어요',      hint:'밤으로 바꿔 보세요', zz:true},
+  {id:'m:greet', name:'깨서 반겨 주기',  g:'stand',k:0, line:'자다가도 일어나 반겨 줬어요',          hint:'밤에 자는 아이를 눌러 깨워 보세요', heart:true}
+];
+const DEX_ITEMS=[
+  ...ITEMS.map(it=>({id:'i:'+it.id, name:it.label, kind:'mem', ref:it.id, line:'추모함에 놓는 소품이에요', hint:'추모함 칸에 놓으면 모여요'})),
+  ...SNACKS.map(x=>({id:'i:'+x.id, name:x.label, kind:'snack', ref:x.id, line:x.line, hint:'발도장 상점에서 사면 모여요'}))
+];
+const DEX_CROPS=[
+  {id:'c:carrot',      name:'당근',    ref:'carrot',      line:'텃밭에서 하루 만에 자랐어요'},
+  {id:'c:sweetpotato', name:'고구마',  ref:'sweetpotato', line:'이틀 동안 물을 주고 거뒀어요'},
+  {id:'c:pumpkin',     name:'단호박',  ref:'pumpkin',     line:'사흘 동안 물을 주고 거뒀어요'},
+  {id:'c:blueberry',   name:'블루베리', ref:'blueberry',   line:'나흘 동안 물을 주고 거뒀어요'}
+].map(c=>Object.assign(c,{hint:'마을 텃밭에서 '+c.name+'을(를) 거둬 보세요'}));
+const DEX_FISH=[1,2,3,4,5,6].map(n=>({id:'f:'+n, name:'', hint:'연못 낚시가 열리면 만날 수 있어요'}));
+const DEX_CATS=[
+  {id:'m', label:'아이 순간', list:DEX_MOMENTS, bg:'#f7e6cf'},
+  {id:'i', label:'소품',     list:DEX_ITEMS,   bg:'#efe3f2'},
+  {id:'c', label:'작물',     list:DEX_CROPS,   bg:'#e5efd6'},
+  {id:'f', label:'물고기',   list:DEX_FISH,    bg:'#dceaf2'}
+];
+const DEX_BY={}; for(const c of DEX_CATS) for(const e of c.list){ e.cat=c.id; DEX_BY[e.id]=e; }
+const DEX_ALL=DEX_CATS.reduce((n,c)=>n+c.list.length,0);
+const dexBtnEl=document.getElementById('dexBtn');
+function dexHasNew(){ const d=dexData(); return Object.keys(d.got).some(k=>DEX_BY[k]&&!d.seen[k]); }
+function dexPaintBtn(){ if(dexBtnEl) dexBtnEl.classList.toggle('new',dexHasNew()); }
+function dexGet(id,quiet){
+  const e=DEX_BY[id]; if(!e) return false;
+  const d=dexData(); if(d.got[id]) return false;
+  d.got[id]=dexKST(); dexSave(); dexPaintBtn();
+  if(!quiet) showChip('추억 도감에 새 카드 · '+e.name,2600);
+  if(dexOpen) renderDex();
+  return true;
+}
+/* 모션이 시작될 때(startDogAct) — 처음 보는 동작이면 아이 순간 카드 */
+const DEX_GROUP={eat:'m:eat',drink:'m:drink',pet:'m:pet',belly:'m:belly',chew:'m:chew',lie:'m:lie',sleep:'m:sleep'};
+function dexMoment(g){
+  try{
+    if(g==='play'){ dexGet((dog.fetch&&dog.fetch.mode!=='play')?'m:carry':'m:play'); return; }
+    if(g==='carry'){ dexGet('m:carry'); return; }
+    if(g==='snack'){
+      const id=activeSnack&&activeSnack.id;
+      dexGet(id==='cake'?'m:cake':'m:snack');
+      if(id) dexGet('i:'+id,true);
+      return;
+    }
+    if(g==='greet'){ dexGet('m:greet'); return; }
+    if(DEX_GROUP[g]) dexGet(DEX_GROUP[g]);
+  }catch(e){}
+}
+/* 가방·추모함에 있는 소품, 가방의 수확물은 열 때마다 훑어서 채운다(조용히) */
+function dexScan(){
+  try{
+    const b=wallet.bag||{};
+    for(const x of SNACKS) if((b[x.id]|0)>0) dexGet('i:'+x.id,true);
+    for(const it of ITEMS) if((b['mem:'+it.id]|0)>0) dexGet('i:'+it.id,true);
+    for(const t of shelfState.tiers) if(t&&t.filled&&Array.isArray(t.slots)) for(const s of t.slots) if(s) dexGet('i:'+s,true);
+    for(const c of DEX_CROPS) if((b['crop:'+c.ref]|0)>0) dexGet(c.id,true);
+  }catch(e){}
+}
+
+/* --- 카드 그림 --- */
+const dexImg=new Map();
+/* 아이 순간: 우리 아이(몸·털색 그대로) 모션 컷을 카드 크기에 맞춰 그린다.
+   e.with가 있으면 그 3D 모형(그릇·케이크) 그림을 그림 속 입 자리(e.ov: 컷 안 비율 u,v · 너비 w)에 겹친다 —
+   밥·물 컷은 그릇 자리가 비어 있게 그려져 있어 그릇을 앞에 놓아야 자연스럽다 */
+function dexMomentImg(e){
+  const m=MOTS[e.g]; if(!m) return null;
+  const idx=m.keys?m.keys[Math.min(m.keys.length-1,e.k)][0]:Math.min(m.names.length-1,e.k);
+  const n=m.names[idx], t=SPR[n]; if(!t||!t.image) return null;
+  const key=e.id+'|'+dogBody+'|'+(dogLook.coat||'')+'|'+n;
+  if(dexImg.has(key)) return dexImg.get(key);
+  let over=null;
+  if(e.with){
+    const src=dexModelImg(e.with); if(!src) return null;
+    over=dexImg.get(e.with+'|el');
+    if(!over){ over=new Image(); over.src=src; dexImg.set(e.with+'|el',over); }
+    if(!over.complete||!over.naturalWidth){ over.decode().then(()=>{ if(dexOpen) renderDex(); }).catch(()=>{}); return null; }
+  }
+  const im=t.image, iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height;
+  const S=320, c=CV(S,S), g=c.getContext('2d');
+  const k=Math.min(S*0.92/iw, S*0.80/ih), w=iw*k, h=ih*k, x0=(S-w)/2, y0=S*0.94-h;
+  g.drawImage(im,x0,y0,w,h);
+  if(over){
+    /* 'mouth' = 간식 집는 컷의 입 자리(몸마다 다름, SNACK_MOUTH) — 간식·케이크가 입 바로 앞에 놓인다 */
+    const mo=SNACK_MOUTH[dogBody]||SNACK_MOUTH.pome;
+    const ov=(e.ov==='mouth')?{u:mo.u-0.02,v:mo.v+0.04,w:e.with==='i:cake'?0.40:0.30}:e.ov;
+    const ow=w*ov.w, oh=ow*(over.naturalHeight/over.naturalWidth);
+    g.drawImage(over,x0+w*ov.u-ow/2,y0+h*ov.v-oh*0.62,ow,oh);
+  }
+  if(e.zz){
+    g.fillStyle='rgba(120,135,190,.85)'; g.font='800 34px sans-serif'; g.fillText('z',S*0.70,S*0.30);
+    g.font='800 26px sans-serif'; g.fillText('z',S*0.80,S*0.20); g.font='800 20px sans-serif'; g.fillText('z',S*0.87,S*0.12);
+  }
+  if(e.heart){
+    const hp=(x,y,r,col)=>{ g.fillStyle=col; g.beginPath(); g.moveTo(x,y+r*0.9);
+      g.bezierCurveTo(x-r*1.6,y-r*0.2,x-r*0.6,y-r*1.4,x,y-r*0.45); g.bezierCurveTo(x+r*0.6,y-r*1.4,x+r*1.6,y-r*0.2,x,y+r*0.9); g.fill(); };
+    hp(S*0.80,S*0.22,15,'#ec8f8c'); hp(S*0.68,S*0.11,10,'#f2b0a8'); hp(S*0.90,S*0.08,8,'#f2b0a8');
+  }
+  const url=c.toDataURL('image/png'); dexImg.set(key,url); return url;
+}
+/* 카드 그림용 그릇 하나(방의 원목 2구 밥그릇과 같은 모양·색) */
+function dexBowlModel(water){
+  const g=new THREE.Group();
+  const pts=[[0,0],[0.062,0],[0.070,0.012],[0.098,0.058],[0.104,0.076],[0.095,0.080],[0.087,0.063],[0.058,0.021],[0,0.021]];
+  g.add(LATHE(pts,clay('#f8f5ee',0.5),30));
+  const disk=CYL(0.086,0.086,0.010,clay('#8a5a30',0.9),26); disk.position.y=0.021; g.add(disk);
+  if(water){
+    const w=CYL(0.080,0.080,0.007,new THREE.MeshStandardMaterial({color:'#bfe2ee',roughness:0.10,metalness:0.05}),26);
+    w.position.y=0.028; g.add(w);
+  }else{
+    for(let i=0;i<30;i++){
+      const a=i*2.39996, rr=Math.sqrt((i+0.5)/30)*0.068;
+      const k=SPH(0.012+(i%3)*0.002,clay(i%3?'#bd8d4f':'#a8763d',0.93),8,6);
+      k.position.set(Math.cos(a)*rr,0.030+(i%4)*0.003,Math.sin(a)*rr); g.add(k);
+    }
+  }
+  return g;
+}
+/* 소품·작물: 방과 같은 렌더러로 3D 모형을 작은 판(렌더 타깃)에 찍는다 — 방 그림체 그대로 */
+let dexRig=null;
+function dexRigGet(){
+  if(dexRig) return dexRig;
+  const S=new THREE.Scene();
+  S.add(new THREE.HemisphereLight('#fff4e4','#b08a62',1.25));
+  const k=new THREE.DirectionalLight('#fff0da',1.9); k.position.set(1.4,2.6,2.0); S.add(k);
+  const f=new THREE.DirectionalLight('#dfe8ff',0.45); f.position.set(-2,1,-0.5); S.add(f);
+  const cam=new THREE.PerspectiveCamera(26,1,0.005,20);
+  const rt=new THREE.WebGLRenderTarget(512,512); rt.texture.colorSpace=THREE.SRGBColorSpace;
+  return (dexRig={S,cam,rt,buf:new Uint8Array(512*512*4)});
+}
+function cropModel(id){
+  const g=new THREE.Group();
+  if(id==='carrot'){
+    const body=new THREE.Mesh(new THREE.ConeGeometry(0.030,0.120,18),clay('#e8873a',0.88)); body.rotation.z=Math.PI; body.position.y=0.060; g.add(body);
+    const top=SPH(0.030,clay('#e8873a',0.88),18,12); top.scale.y=0.45; top.position.y=0.118; g.add(top);
+    for(let i=0;i<4;i++){ const l=SPH(0.012,clay(i%2?'#6fa34f':'#7fb35c',0.92),10,8); l.scale.set(0.8,3.2,0.8);
+      l.position.set((i-1.5)*0.010,0.160,(i%2?0.004:-0.004)); l.rotation.z=(i-1.5)*0.32; g.add(l); }
+    g.rotation.z=-0.5;
+  }else if(id==='sweetpotato'){
+    for(let i=0;i<2;i++){ const b=CAP(0.026,0.060,clay(i?'#9c4b63':'#a8546e',0.9),8,16); b.rotation.z=Math.PI/2+(i?0.35:-0.15);
+      b.position.set(i?0.022:-0.010,0.028+i*0.030,i?-0.012:0.010); b.scale.set(1,1,0.92); g.add(b); }
+    const st=RB(0.010,0.024,0.010,0.004,clay('#7aa35a',0.9),3); st.position.set(-0.058,0.034,0.012); st.rotation.z=0.9; g.add(st);
+  }else if(id==='pumpkin'){
+    for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; const r=SPH(0.034,clay(i%2?'#5f8a3c':'#6a9744',0.88),18,14);
+      r.scale.set(0.62,0.78,1.0); r.rotation.y=-a; r.position.set(Math.cos(a)*0.030,0.044,Math.sin(a)*0.030); g.add(r); }
+    const core=SPH(0.040,clay('#6a9744',0.88),18,14); core.scale.y=0.85; core.position.y=0.044; g.add(core);
+    const st=CYL(0.007,0.009,0.026,clay('#8a6a3c',0.9),10); st.position.y=0.090; st.rotation.z=0.25; g.add(st);
+  }else if(id==='blueberry'){
+    const pts=[[-0.022,0,0.010],[0.020,0,0.008],[0,0,-0.016],[0.002,0.030,0.000]];
+    for(const [x,y,z] of pts){ const b=SPH(0.020,clay('#4f62b8',0.75),16,12); b.position.set(x,0.020+y,z); g.add(b);
+      const cr=new THREE.Mesh(new THREE.TorusGeometry(0.005,0.002,6,10),clay('#3a4890',0.8)); cr.position.set(x,0.040+y,z); cr.rotation.x=Math.PI/2; g.add(cr); }
+    const lf=SPH(0.020,clay('#5d8f4a',0.9),12,8); lf.scale.set(1.5,0.22,0.8); lf.position.set(0.030,0.052,-0.010); lf.rotation.z=-0.5; g.add(lf);
+  }
+  return g;
+}
+function dexModel(e){
+  if(e.id==='x:bowlfood') return dexBowlModel(false);
+  if(e.id==='x:bowlwater') return dexBowlModel(true);
+  if(e.cat==='c') return cropModel(e.ref);
+  if(e.kind==='snack'){ const o=snackModel(e.ref); o.updateMatrixWorld(true); return o; }
+  if(e.kind==='mem'){ const it=buildItem(e.ref); return it.root; }
+  return null;
+}
+const DEX_PROPS={'x:bowlfood':{id:'x:bowlfood'},'x:bowlwater':{id:'x:bowlwater'}};   // 카드에 겹치는 그림(도감 칸 아님)
+function dexModelImg(id){
+  if(dexImg.has(id)) return dexImg.get(id);
+  const e=DEX_BY[id]||DEX_PROPS[id]; if(!e) return null;
+  let url=null;
+  try{
+    const obj=dexModel(e); if(!obj) return null;
+    const {S,cam,rt,buf}=dexRigGet();
+    const holder=new THREE.Group(); holder.add(obj); holder.rotation.y=-0.45; S.add(holder); holder.updateMatrixWorld(true);
+    const box=new THREE.Box3().setFromObject(holder), sph=box.getBoundingSphere(new THREE.Sphere());
+    const dir=new THREE.Vector3(0,0.62,1).normalize(), dist=sph.radius/Math.sin(THREE.MathUtils.degToRad(cam.fov/2))*1.04;
+    cam.position.copy(sph.center).addScaledVector(dir,dist); cam.near=dist*0.2; cam.far=dist*4;
+    cam.lookAt(sph.center); cam.updateProjectionMatrix();
+    const prevT=renderer.getRenderTarget(), prevA=renderer.getClearAlpha(), prevC=new THREE.Color(); renderer.getClearColor(prevC);
+    const prevSh=renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate=false;
+    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000,0); renderer.clear(); renderer.render(S,cam);
+    renderer.readRenderTargetPixels(rt,0,0,512,512,buf);
+    renderer.setRenderTarget(prevT); renderer.setClearColor(prevC,prevA); renderer.shadowMap.autoUpdate=prevSh;
+    S.remove(holder);
+    const big=CV(512,512), bg=big.getContext('2d'), im=bg.createImageData(512,512);
+    for(let y=0;y<512;y++) im.data.set(buf.subarray((511-y)*2048,(512-y)*2048),y*2048);   // 렌더 타깃은 아래위가 뒤집혀 나온다
+    bg.putImageData(im,0,0);
+    const c=CV(256,256), g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(big,0,0,256,256);
+    url=c.toDataURL('image/png');
+  }catch(err){ url=null; }
+  if(url) dexImg.set(id,url);
+  return url;
+}
+function dexCardImg(e){
+  if(e.cat==='m') return dexMomentImg(e);
+  if(e.cat==='i'||e.cat==='c') return dexModelImg(e.id);
+  return null;
+}
+
+/* --- 도감 시트 --- */
+const dexEl=document.getElementById('dex'), dexGridEl=document.getElementById('dexGrid'), dexTabsEl=document.getElementById('dexTabs'),
+      dexSubEl=document.getElementById('dexSub'), dexNoteEl=document.getElementById('dexNote'), dexBigEl=document.getElementById('dexBig');
+let dexOpen=false, dexTab='m', dexWait=0;
+function dexDate(s){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); return m?(m[1]+'.'+m[2]+'.'+m[3]):''; }
+function dexEsc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function renderDex(){
+  const d=dexData(), have=k=>!!d.got[k];
+  const total=Object.keys(d.got).filter(k=>DEX_BY[k]).length;
+  dexSubEl.textContent='모은 카드 '+total+' / '+DEX_ALL;
+  dexTabsEl.innerHTML=DEX_CATS.map(c=>'<button type="button" data-tab="'+c.id+'"'+(c.id===dexTab?' class="on"':'')+'>'+c.label+
+    '<small>'+c.list.filter(e=>have(e.id)).length+' / '+c.list.length+'</small></button>').join('');
+  const cat=DEX_CATS.find(c=>c.id===dexTab)||DEX_CATS[0];
+  dexNoteEl.textContent=cat.id==='f'?'마을 연못 낚시가 열리면 채울 수 있어요':(cat.id==='m'?'아이와 처음 함께한 순간이 카드로 남아요':(cat.id==='i'?'처음 가진 소품과 간식이 모여요':'마을 텃밭에서 거둔 작물이 모여요'));
+  let missing=false;
+  dexGridEl.innerHTML=cat.list.map((e,i)=>{
+    if(!have(e.id)){
+      return '<div class="dexCard lock"><div class="ph"><span class="q">?</span></div><span class="nm">'+(e.name&&cat.id!=='f'?'???':'')+'</span>'+
+        '<span class="ht">'+dexEsc(e.hint||'')+'</span></div>';
+    }
+    const url=dexCardImg(e); if(!url) missing=true;
+    const tilt=((i*37)%5-2)*0.6;
+    return '<button type="button" class="dexCard" data-id="'+e.id+'" style="--tilt:'+tilt+'deg;--dexbg:'+cat.bg+'">'+
+      (d.seen[e.id]?'':'<span class="nw">NEW</span>')+
+      '<span class="ph">'+(url?'<img alt="" src="'+url+'">':'')+'</span><span class="nm">'+dexEsc(e.name)+'</span>'+
+      '<span class="dt">'+dexDate(d.got[e.id])+'</span></button>';
+  }).join('');
+  /* 아이 그림을 아직 받는 중이면 잠깐 뒤에 다시 그린다 */
+  clearTimeout(dexWait); if(missing&&dexOpen) dexWait=setTimeout(()=>{ if(dexOpen) renderDex(); },900);
+}
+function dexShowBig(id){
+  const e=DEX_BY[id], d=dexData(); if(!e||!d.got[id]) return;
+  const cat=DEX_CATS.find(c=>c.id===e.cat), url=dexCardImg(e);
+  dexBigEl.innerHTML='<div class="pol" style="--dexbg:'+cat.bg+'"><div class="ph">'+(url?'<img alt="" src="'+url+'">':'')+'</div>'+
+    '<h3>'+dexEsc(e.name)+'</h3><p>'+dexEsc(e.line||'')+'</p><div class="dt">'+dexDate(d.got[id])+' 처음</div></div>';
+  dexBigEl.classList.add('on');
+}
+function dexMarkSeen(){
+  const d=dexData(), cat=DEX_CATS.find(c=>c.id===dexTab); let ch=false;
+  if(cat) for(const e of cat.list) if(d.got[e.id]&&!d.seen[e.id]){ d.seen[e.id]=1; ch=true; }
+  if(ch){ dexSave(); dexPaintBtn(); }
+}
+function openDex(){
+  dexScan();
+  const d=dexData();   // 새 카드가 있는 칸부터 연다
+  const nc=DEX_CATS.find(c=>c.list.some(e=>d.got[e.id]&&!d.seen[e.id])); if(nc) dexTab=nc.id;
+  dexOpen=true; dexBigEl.classList.remove('on'); renderDex();
+  dexEl.classList.add('on'); dexEl.setAttribute('aria-hidden','false');
+}
+function closeDex(){
+  dexMarkSeen(); dexOpen=false; clearTimeout(dexWait);
+  dexEl.classList.remove('on'); dexEl.setAttribute('aria-hidden','true'); dexBigEl.classList.remove('on');
+}
+dexBtnEl.addEventListener('click',ev=>{ ev.stopPropagation(); openDex(); });
+document.getElementById('dexClose').addEventListener('click',closeDex);
+document.getElementById('dexDim').addEventListener('click',closeDex);
+dexTabsEl.addEventListener('click',ev=>{ const b=ev.target.closest('button[data-tab]'); if(!b) return;
+  dexMarkSeen(); dexTab=b.getAttribute('data-tab'); dexBigEl.classList.remove('on'); renderDex(); dexGridEl.scrollTop=0; });
+dexGridEl.addEventListener('click',ev=>{ const b=ev.target.closest('button[data-id]'); if(b) dexShowBig(b.getAttribute('data-id')); });
+dexBigEl.addEventListener('click',()=>dexBigEl.classList.remove('on'));
+dexScan(); dexPaintBtn();
+window.__dex=()=>JSON.parse(JSON.stringify(dexData()));
+window.__dexGet=id=>dexGet(id);
+window.__dexOpen=t=>{ openDex(); if(t){ dexTab=t; renderDex(); } return true; };
+window.__dexReset=()=>{ _dex={got:{},seen:{}}; dexSave(); dexPaintBtn(); return true; };
 
 function petDog(){
   if(!dog.ready) return;
@@ -6858,6 +7235,7 @@ function nightGreet(){
 }
 function greetHop(){
   dog.hop=0;
+  dexMoment('greet');
   hearts(4);
   say(GREET_LINES[Math.floor(Math.random()*GREET_LINES.length)]);
 }
