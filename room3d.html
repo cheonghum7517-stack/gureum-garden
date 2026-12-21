@@ -257,6 +257,46 @@
   #editDog svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   body.night #editDog{background:rgba(38,46,76,.86);color:#e8e2d6;border-color:rgba(160,175,215,.3)}
   body.editing #editDog{display:none}
+  /* 발도장(활동 화폐) — 상단 왼쪽 작은 버튼, 누르면 발도장 상점 */
+  #kkBtn{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:21;
+    display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;
+    background:var(--glass);color:var(--ink);padding:7px 11px 7px 9px;font:800 12px/1 inherit;font-family:inherit;
+    box-shadow:0 2px 6px -3px rgba(120,90,55,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  #kkBtn svg{width:15px;height:15px;fill:#a8743f;stroke:none}
+  #kkBtn .pop{position:absolute;left:100%;top:50%;margin-left:4px;transform:translateY(-50%);font:800 12px/1 inherit;
+    color:#b5793d;opacity:0;transition:opacity .25s,transform .6s;pointer-events:none;white-space:nowrap}
+  #kkBtn .pop.on{opacity:1;transform:translateY(-140%)}
+  body.night #kkBtn{background:rgba(38,46,76,.86);color:#e8e2d6;border-color:rgba(160,175,215,.3)}
+  body.editing #kkBtn{display:none}
+  #shop{position:fixed;inset:0;z-index:45;display:none}
+  #shop.on{display:block}
+  #shopDim{position:absolute;inset:0;background:rgba(58,38,18,.18)}
+  #shopSheet{position:absolute;left:50%;bottom:0;transform:translate(-50%,0);width:100%;max-width:480px;
+    background:linear-gradient(180deg,#fffbf2 0%,#f8efdb 100%);border-radius:20px 20px 0 0;
+    border:1px solid var(--line);border-bottom:none;box-shadow:0 -10px 30px -12px rgba(70,46,22,.5);
+    padding:9px 13px calc(13px + env(safe-area-inset-bottom));max-height:78vh;overflow:auto}
+  body.night #shopSheet{background:linear-gradient(180deg,#2c3457,#1e2542);border-color:rgba(150,170,210,.35)}
+  #shopSheet .grab{width:40px;height:4px;border-radius:2px;background:rgba(160,130,95,.45);margin:0 auto 9px}
+  #shopClose{border:1px solid var(--line);background:rgba(255,255,255,.6);border-radius:999px;
+    padding:5px 11px;font:700 11.5px/1 inherit;color:inherit;flex:0 0 auto}
+  .shopTabs{display:flex;gap:6px;margin:0 0 9px}
+  .shopTabs button{flex:1;border:1px solid var(--line);background:rgba(255,255,255,.55);border-radius:999px;
+    padding:7px 0;font:800 12px/1 inherit;color:inherit}
+  .shopTabs button.on{background:var(--glassOn);border-color:var(--accent)}
+  body.night .shopTabs button{background:rgba(52,62,98,.8);border-color:rgba(160,175,215,.3)}
+  .shopGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .shopCard{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid var(--line);
+    background:rgba(255,255,255,.6);border-radius:14px;padding:9px 4px 8px;text-align:center}
+  body.night .shopCard{background:rgba(52,62,98,.8);border-color:rgba(160,175,215,.3)}
+  .shopCard .ic{width:38px;height:38px}
+  .shopCard .nm{font-size:11.5px;font-weight:800;line-height:1.15}
+  .shopCard .pr{font-size:10.5px;font-weight:700;color:var(--ink2)}
+  .shopCard .row{display:flex;gap:4px;width:100%;justify-content:center}
+  .shopCard .row button{border:1px solid var(--line);background:rgba(255,255,255,.75);border-radius:999px;
+    padding:5px 9px;font:800 11px/1 inherit;color:inherit}
+  .shopCard .row button.give{background:var(--glassOn);border-color:var(--accent)}
+  .shopCard .row button:disabled{opacity:.4}
+  #shopTip{min-height:16px;margin-top:8px;font-size:11.5px;font-weight:700;text-align:center;color:var(--ink2)}
   /* 문 → 나가기 — 방 문을 누르면 문 위에 「나가기」 하나가 뜬다(메인 정원으로) */
   #doorExit{position:absolute;z-index:23;transform:translate(-50%,-100%);display:none;align-items:center;gap:4px;
     border:1px solid var(--accent);border-radius:999px;background:var(--glassOn);color:var(--ink);text-decoration:none;
@@ -335,6 +375,8 @@
   .slotGrid button .lb{font-size:10.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .slotGrid button.on{background:var(--glassOn);border-color:var(--accent);box-shadow:0 0 0 2px #ecd9b6 inset}
   body.night .slotGrid button.on{background:rgba(76,90,138,.95);border-color:#8fa4d8}
+  .slotGrid button .pr{font-size:9.5px;font-weight:600;color:var(--ink2);opacity:.85;white-space:nowrap}
+  body.night .slotGrid button .pr{color:#b9c5e0}
   .slotGrid button.clear{color:#a87464;border-color:rgba(190,140,120,.55)}
   #slotSheet .grab{width:40px;height:4px;border-radius:2px;background:rgba(160,130,95,.45);margin:0 auto 9px}
   #slotClose{border:1px solid var(--line);background:rgba(255,255,255,.6);border-radius:999px;
@@ -522,6 +564,7 @@
     <p>마루를 톡 누르면 아이가 걸어가요</p>
   </header>
   <a id="doorExit" href="/" aria-label="정원으로 나가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/></svg>나가기</a>
+  <button id="kkBtn" type="button" aria-label="발도장 상점 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.2c-2.9 0-5.6 2.6-5.6 5.1 0 1.6 1.3 2.4 2.8 2.4 1.1 0 1.8-.5 2.8-.5s1.7.5 2.8.5c1.5 0 2.8-.8 2.8-2.4 0-2.5-2.7-5.1-5.6-5.1z"/><ellipse cx="6.2" cy="10.4" rx="1.9" ry="2.3"/><ellipse cx="9.9" cy="6.9" rx="1.9" ry="2.4"/><ellipse cx="14.1" cy="6.9" rx="1.9" ry="2.4"/><ellipse cx="17.8" cy="10.4" rx="1.9" ry="2.3"/></svg><span id="kkNum">0</span><span class="pop" id="kkPop"></span></button>
   <button id="editDog" type="button" aria-label="우리 아이 강아지 고치기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>강아지 고치기</button>
   <div id="hint">바닥을 누르면 강아지가 걸어가요 · 문을 누르면 정원으로 나가요</div>
 
@@ -680,11 +723,27 @@
         <span class="sub" id="slotSub"></span>
         <button id="slotClose">닫기</button>
       </div>
-      <p class="slotHelp">바꿀 자리(1~8)를 고르고, 아래 내 소품을 누르면 그 자리에 놓여요</p>
+      <p class="slotHelp">바꿀 자리(1~8)를 고르고, 아래 소품을 누르면 그 자리에 놓여요 · 단마다 첫 소품은 공짜, 그다음은 발도장으로 사요(뺀 소품은 가진 것으로 돌아와요)</p>
       <div class="slotMap" id="slotMap" aria-label="소품 자리 1~8"></div>
       <div class="slotSec"><b>내 소품</b><span id="slotCur"></span></div>
       <div class="slotGrid" id="slotGrid"></div>
       <div id="slotTip"></div>
+    </div>
+  </div>
+
+  <div id="shop" aria-hidden="true">
+    <div id="shopDim"></div>
+    <div id="shopSheet" role="dialog" aria-modal="true" aria-label="발도장 상점">
+      <div class="grab"></div>
+      <div class="memTop">
+        <h2>발도장 상점</h2>
+        <span class="sub" id="shopSub"></span>
+        <button id="shopClose">닫기</button>
+      </div>
+      <p class="slotHelp" id="shopHelp">아이를 돌보면 발도장이 모여요 · 하루 첫 방문 10개, 밥·물·쓰다듬기·공놀이·개껌 한 번에 2개(하루 10개까지) · 추모함을 완성하면 50개</p>
+      <div class="shopTabs"><button type="button" id="shopTabSnack" class="on">간식</button><button type="button" id="shopTabDeco">방 장식</button></div>
+      <div class="shopGrid" id="shopGrid"></div>
+      <div id="shopTip"></div>
     </div>
   </div>
 
@@ -1696,7 +1755,9 @@ function loadShelfState(){
   return defaultShelf();
 }
 function saveShelf(){
-  try{ localStorage.setItem(SHELF_KEY,JSON.stringify(shelfState)); cloudDirty(); return true; }catch(e){ return false; }
+  try{ localStorage.setItem(SHELF_KEY,JSON.stringify(shelfState)); cloudDirty(); }catch(e){ return false; }
+  if(window.__memorialReward) window.__memorialReward();   // 추모함 완성 보상(발도장 지갑이 준비된 뒤에만)
+  return true;
 }
 /* 첫 방문(방 기록이 하나도 없음)이면 사진 1장 온보딩을 띄운다 — 읽기만, 저장 전 판단 */
 let FIRST_VISIT=false;
@@ -3578,7 +3639,10 @@ function setZoom(mode,{pin=false}={}){
   }
 }
 /* 그릇·쿠션으로 가던 예약을 지운다 — 사용자가 다른 데로 보내면 도착해서 엉뚱하게 그릇·쿠션으로 튀지 않게 */
-function clearPendingGoals(){ dog.pendingBowl=null; dog.pendingSettle=null; dog.pendingCushion=null; dog.pendingGreet=false; }
+function clearPendingGoals(){
+  if(dog.pendingSettle && dog.pendingSettle.kind==='snack') cancelSnack();   // 간식으로 가다 말면 간식은 가방으로 돌아간다
+  dog.pendingBowl=null; dog.pendingSettle=null; dog.pendingCushion=null; dog.pendingGreet=false;
+}
 function walkTo(x,z,opts){
   x=Math.max(X0+DOG_R,Math.min(X1-DOG_R,x));
   z=Math.max(Z0+DOG_R,Math.min(Z1-DOG_R,z));
@@ -4969,15 +5033,22 @@ function renderSlotSheet(){
   const cur=slots[slotTarget];
   slotCurEl.textContent=(slotTarget+1)+'번 자리 · '+(cur?ITEM_LABEL[cur]:'빈칸');
   slotGridEl.innerHTML='';
+  const free=memItemFree(uiTier);
   for(const it of ITEMS){
     const b=document.createElement('button');
     b.type='button'; b.className='it'+(cur===it.id?' on':'');
-    b.innerHTML='<span class="ic">'+itemIcon(it.id)+'</span><span class="lb">'+it.label+'</span>';
+    const own=memItemOwned(it.id);
+    const pr=(cur===it.id)?'놓여 있음':free?'첫 소품 공짜':own>0?('가진 것 '+own):('발도장 '+MEM_ITEM_PRICE);
+    b.innerHTML='<span class="ic">'+itemIcon(it.id)+'</span><span class="lb">'+it.label+'</span><span class="pr">'+pr+'</span>';
     b.onclick=()=>{
       const k=slotTarget;
+      if(cur===it.id) return;
+      const how=memItemTake(uiTier,it.id);
+      if(!how){ slotTip('발도장이 모자라요 · '+it.label+'은(는) 발도장 '+MEM_ITEM_PRICE+'개예요'); return; }
+      if(cur) memItemGive(cur);                 // 바꾼 소품은 가진 것으로 돌아온다
       setSlot(uiTier,k,it.id);
       renderSlotSheet();
-      slotTip((k+1)+'번 자리에 '+it.label+'을(를) 놓았어요');
+      slotTip((k+1)+'번 자리에 '+it.label+' · '+(how==='free'?'첫 소품이라 공짜예요':how==='bag'?'가진 것에서 꺼냈어요':'발도장 '+MEM_ITEM_PRICE+'개로 샀어요'));
     };
     slotGridEl.appendChild(b);
   }
@@ -4987,9 +5058,10 @@ function renderSlotSheet(){
     b.innerHTML='<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span><span class="lb">비우기</span>';
     b.onclick=()=>{
       const k=slotTarget;
+      memItemGive(cur);
       setSlot(uiTier,k,null);
       renderSlotSheet();
-      slotTip((k+1)+'번 자리를 비웠어요');
+      slotTip((k+1)+'번 자리를 비웠어요 · '+ITEM_LABEL[cur]+'은(는) 가진 것으로 돌아왔어요');
     };
     slotGridEl.appendChild(b);
   }
@@ -5595,6 +5667,7 @@ for(let i=1;i<=14;i++){ const n='idle_l'+String(i).padStart(2,'0'); STAND_NAMES.
    fps는 '키 컷이 바뀌는 속도'(예전과 같음), sub는 키 한 칸당 프레임 수. 실제 재생은 fps×sub.
    names는 이미 왕복 순서로 펼쳐 둔 루프라 그대로 앞으로만 돈다.
    keys[i]는 i번째 원본 키 컷에 해당하는 프레임들 — startDogAct의 list:[i]가 이걸로 바뀐다. */
+const SNACK_NAMES=[]; for(let i=1;i<=5;i++){ const n='snk'+i; SNACK_NAMES.push(n); MOT_TABLE[n]=[301,248,7]; }
 const MOT_STRIP=(g,n,base)=>{ const a=[]; for(let i=1;i<=n;i++){ const k=g+'_s'+String(i).padStart(2,'0'); a.push(k); MOT_TABLE[k]=MOT_TABLE[base]; } return a; };
 const MOTS={
   eat:{names:MOT_STRIP('eat',16,'eat1n'),fps:4.2,sub:4,keys:[[0,1,2,3],[4,5,6,7],[8,9,10,11]]},
@@ -5609,7 +5682,10 @@ const MOTS={
   chew:{names:MOT_STRIP('chew',16,'bone1'),fps:4.2,sub:4,keys:[[0,1,2,3],[4,5,6,7],[8,9,10,11]]},
   play:{names:MOT_STRIP('play',16,'ball1'),fps:4.2,sub:4,keys:[[0,1,2,3],[4,5,6,7],[8,9,10,11]]},
   carry:{names:MOT_STRIP('carry',12,'carry1'),fps:3.6,sub:4,keys:[[0,1,2,3],[4,5,6,7],[8,9,10,11]]},
-  down:{names:['down1','down2'],fps:5}
+  down:{names:['down1','down2'],fps:5},
+  /* 간식 먹기 — 밥 먹기 컷에서 그릇 자국(하얀 테두리)을 지운 사본(2026-12-20) */
+  /* 간식 전용 5컷(냄새 맡기 → 고개 숙여 입 벌려 집기 → 오물오물 ×2 → 입맛 다시기). 사료 그림은 입이 그릇 속이라 쓰지 않는다 */
+  snack:{names:SNACK_NAMES,fps:2.5}
 };
 /* 모션별 체구 보정 배율 (2026-12-17 사용자 제보 — 모션마다 강아지 크기가 달라짐)
    기준: 8프레임 걷기(pome_walk_f*) 스프라이트 속 강아지 코(nose) 크기 = 기준 1.00.
@@ -5617,10 +5693,10 @@ const MOTS={
 /* 2026-12-19 재측정: 키 컷마다 체구가 달라 동작 중 작아졌다 커졌다 했다. 키 컷별 배율은
    tools/motion/normalize_scale.py가 프레임에 구워 넣고, 여기엔 그 동작의 최대 배율만 남긴다(서 있기 체구 기준). */
 const MOT_SCALE={walk:0.96, eat:1.098, drink:1.054, pet:0.97, belly:1.071,
-  sleep:1.06, lie:1.113, idleq:1.176, stand:1.05, chew:1.113, play:1.04, carry:1.241, down:1.113};
+  sleep:1.06, lie:1.113, idleq:1.176, stand:1.05, chew:1.113, play:1.04, carry:1.241, down:1.113, snack:1.05};
 /* 모션별 몸통 가로 중심 보정(캔버스 폭 대비 비율) — 포즈가 바뀔 때 옆으로 튀지 않게 */
 const MOT_OFFX={walk:0, eat:0.02, drink:0.01, pet:-0.01, belly:0, sleep:0, lie:0,
-  idleq:0, stand:0, chew:0, play:0, carry:0, down:0};
+  idleq:0, stand:0, chew:0, play:0, carry:0, down:0, snack:0};
 const CARRY_WALK=[...MOTS.carry.keys[0],...MOTS.carry.keys[1]];
 const SPR={};                       // 키 → THREE.Texture
 const INTERACT_IDS=['ball','bone','bowls','pad','bed'];
@@ -5840,7 +5916,7 @@ let idleBeatAt=5, whineAt=14, stAcc=0, saveAcc=0;
 function onDogArrive(){
   hidePin();
   if(dog.pendingSettle){ const s=dog.pendingSettle; dog.pendingSettle=null;
-    settleTo(s.x,s.z,()=>{ eatNow(s.kind); }); return; }
+    settleTo(s.x,s.z,()=>{ if(s.kind==='snack') eatSnackNow(); else eatNow(s.kind); }); return; }
   if(dog.pendingBowl){ const k=dog.pendingBowl; dog.pendingBowl=null; eatNow(k); return; }
   if(dog.pendingGreet){ dog.pendingGreet=false; greetHop(); return; }
   if(dog.pendingCushion){ dog.pendingCushion=null; hopToBed(restOnCushion); return; }
@@ -5882,6 +5958,298 @@ function bellyRoll(){
     }});
   }});
 }
+/* ---------- 11-5b. 발도장(활동 화폐) · 발도장 상점 · 간식 (2026-12-20 첫 묶음) ----------
+   발도장은 아이를 돌보면 모인다: 하루 첫 방문 10 + 밥·물·쓰다듬기·공놀이·개껌 한 번에 2(하루 10까지) = 하루 최대 20.
+   간식(4~8)은 매일 하나, 생일 케이크(30)는 이틀쯤 모으면 산다. 아직은 이 기기에만 저장된다. */
+const WALLET_KEY='gureum_room3d_wallet_v1';
+const KK_DAILY=10, KK_CARE=2, KK_CARE_MAX=10;
+const SNACKS=[
+  {id:'sweetpotato', label:'고구마 말랭이',  price:5,  hunger:10, happy:6,  line:'달콤한 고구마다!'},
+  {id:'jerky',       label:'닭가슴살 육포',  price:8,  hunger:16, happy:8,  line:'육포 최고야!'},
+  {id:'cheese',      label:'치즈볼',        price:6,  hunger:8,  happy:10, line:'치즈 냄새 좋아~'},
+  {id:'strawberry',  label:'딸기',          price:4,  hunger:5,  happy:6,  line:'새콤달콤해!'},
+  {id:'watermelon',  label:'수박 조각',      price:4,  hunger:4,  happy:5,  thirst:10, line:'시원한 수박!'},
+  {id:'cake',        label:'강아지 생일 케이크', price:30, hunger:20, happy:30, line:'케이크야?! 오늘 무슨 날이야?'}
+];
+const SNACK_BY={}; for(const x of SNACKS) SNACK_BY[x.id]=x;
+const wallet={kk:0,bag:{},day:'',care:0};
+try{ const w=JSON.parse(localStorage.getItem(WALLET_KEY)||'null'); if(w&&typeof w.kk==='number') Object.assign(wallet,w); }catch(e){}
+const kkBtnEl=document.getElementById('kkBtn'), kkNumEl=document.getElementById('kkNum'), kkPopEl=document.getElementById('kkPop');
+function paintKk(){ if(kkNumEl) kkNumEl.textContent=String(wallet.kk); }
+function saveWallet(){ try{ localStorage.setItem(WALLET_KEY,JSON.stringify(wallet)); }catch(e){} paintKk(); if(shopOpen) renderShop(); }
+function kkPop(t){
+  if(!kkPopEl) return;
+  kkPopEl.textContent=t; kkPopEl.classList.remove('on'); void kkPopEl.offsetWidth; kkPopEl.classList.add('on');
+  clearTimeout(kkPop._t); kkPop._t=setTimeout(()=>kkPopEl.classList.remove('on'),1100);
+}
+function todayKey(){ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function dailyKk(){
+  const t=todayKey();
+  if(wallet.day===t) return false;
+  wallet.day=t; wallet.care=0; wallet.kk+=KK_DAILY; saveWallet(); kkPop('+'+KK_DAILY);
+  return true;
+}
+function careKk(){
+  dailyKk();
+  if(wallet.care>=KK_CARE_MAX) return;
+  wallet.care+=KK_CARE; wallet.kk+=KK_CARE; saveWallet(); kkPop('+'+KK_CARE);
+}
+/* 한 번만 주는 보상 (2026-12-20 사용자 지시)
+   · 추모함 완성(어느 단이든 사진과 이름을 모두 놓음) → 발도장 50, 처음 한 번
+   · 다른 집 추모하기 → 발도장 5, 집마다 처음 한 번(집 수 제한 없음).
+     다른 집 방문은 마을에서 열리므로 그쪽 추모하기에서 awardTribute(집 번호)를 부른다.
+     기기 초기화로 다시 받지 않게, 실유저 DB를 이을 때 서버에서도 (사용자, 집) 한 번만 막을 것. */
+const KK_MEMORIAL=50, KK_TRIBUTE=5;   // 다른 집 추모하기는 5 (12-20 사용자: 첫날 몰려 받는 양 줄이기)
+if(!wallet.once||typeof wallet.once!=='object') wallet.once={};
+function awardOnce(key,n,msg){
+  if(wallet.once[key]) return false;
+  wallet.once[key]=1; wallet.kk+=n; saveWallet(); kkPop('+'+n);
+  if(msg) showChip(msg,2600);
+  return true;
+}
+function memorialDone(){ return shelfState.tiers.some(t=>t&&t.photo&&String(t.name||'').trim()); }
+window.__memorialReward=()=>{ if(memorialDone()) awardOnce('memorial',KK_MEMORIAL,'추모함을 완성했어요 · 발도장 '+KK_MEMORIAL+'개를 받았어요'); };
+/* 추모함 소품 (2026-12-20 사용자 지시: "처음 한 칸 공짜로 두고 사게")
+   · 단마다 소품이 하나도 없을 때 처음 놓는 하나는 공짜(단마다 한 번)
+   · 그다음은 발도장으로 산다. 하나에 15(12-20 사용자 확정: 하루 20 · 간식 5 안팎 · 소품 15 · 장식 50 안팎)
+   · 뺀 소품·바꾼 소품은 가진 것(bag)으로 돌아와 다시 놓을 수 있다 */
+const MEM_ITEM_PRICE=15;
+function memItemOwned(id){ return wallet.bag['mem:'+id]|0; }
+function memItemGive(id){ if(!id) return; wallet.bag['mem:'+id]=memItemOwned(id)+1; saveWallet(); }
+function memItemFree(t){
+  const p=shelfState.tiers[t];
+  return !!p && !wallet.once['memfree:'+t] && !p.slots.some(Boolean);
+}
+function memItemTake(t,id){
+  if(memItemFree(t)){ wallet.once['memfree:'+t]=1; saveWallet(); return 'free'; }
+  if(memItemOwned(id)>0){ wallet.bag['mem:'+id]=memItemOwned(id)-1; saveWallet(); return 'bag'; }
+  if(wallet.kk<MEM_ITEM_PRICE) return null;
+  wallet.kk-=MEM_ITEM_PRICE; saveWallet(); kkPop('-'+MEM_ITEM_PRICE); return 'buy';
+}
+function awardTribute(houseNo){
+  return awardOnce('tribute:'+houseNo,KK_TRIBUTE,houseNo+'호 아이를 추모했어요 · 발도장 '+KK_TRIBUTE+'개를 받았어요');
+}
+paintKk();
+setTimeout(()=>{ if(dailyKk()) showChip('오늘 첫 방문 · 발도장 '+KK_DAILY+'개를 받았어요',2400); setTimeout(window.__memorialReward,2600); },2600);
+
+/* 간식 3D 모형 — 방 그림체(점토 질감)로 작게 */
+function snackModel(id){
+  const g=new THREE.Group();
+  if(id==='sweetpotato'){
+    for(let i=0;i<3;i++){
+      const st=RB(0.070,0.013,0.020,0.005,clay(i%2?'#d9893f':'#cf7a33',0.9),4);
+      st.position.set((i-1)*0.012,0.008+i*0.010,(i-1)*0.014); st.rotation.y=0.5+i*0.45; g.add(st);
+    }
+  }else if(id==='jerky'){
+    for(let i=0;i<2;i++){
+      const st=RB(0.082,0.008,0.030,0.004,clay(i?'#94512c':'#7e4223',0.9),4);
+      st.position.set(i*0.010,0.005+i*0.008,i*0.008); st.rotation.y=0.3+i*0.9; st.rotation.z=i?0.08:0; g.add(st);
+    }
+  }else if(id==='cheese'){
+    const pts=[[-0.018,0,0.006],[0.018,0,-0.004],[0,0,-0.022],[0.002,0.026,-0.006]];
+    for(const [x,y,z] of pts){ const b=SPH(0.016,clay('#f0c656',0.88),12,10); b.position.set(x,0.016+y,z); g.add(b); }
+  }else if(id==='strawberry'){
+    const b=SPH(0.024,clay('#e04e4c',0.8),14,12); b.scale.set(1,1.15,1); b.position.y=0.026; g.add(b);
+    for(let i=0;i<5;i++){ const a=i/5*Math.PI*2; const l=SPH(0.010,clay('#6f9e4a',0.9),8,6);
+      l.scale.set(1.3,0.35,0.7); l.position.set(Math.cos(a)*0.010,0.054,Math.sin(a)*0.010); l.rotation.y=-a; g.add(l); }
+  }else if(id==='watermelon'){
+    const flesh=new THREE.Mesh(new THREE.CylinderGeometry(0.060,0.060,0.020,16,1,false,0,Math.PI/3),clay('#e8575a',0.85));
+    const rind=new THREE.Mesh(new THREE.CylinderGeometry(0.068,0.068,0.019,16,1,false,0,Math.PI/3),clay('#5f9a4c',0.9));
+    flesh.position.y=0.011; rind.position.y=0.0105; flesh.rotation.y=rind.rotation.y=-Math.PI/6;
+    g.add(rind); g.add(flesh);
+    for(let i=0;i<3;i++){ const sd=SPH(0.003,clay('#2c2420',0.8),6,4); sd.position.set(0.030+i*0.008,0.021,(i-1)*0.006); g.add(sd); }
+    g.rotation.y=Math.PI/2;
+  }else if(id==='cake'){
+    const base=CYL(0.046,0.046,0.034,clay('#f6e6cf',0.85),24); base.position.y=0.017; g.add(base);
+    const top=CYL(0.047,0.047,0.010,clay('#f2b7c4',0.8),24); top.position.y=0.037; g.add(top);
+    for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; const c=SPH(0.007,clay('#fff7ee',0.8),8,6); c.position.set(Math.cos(a)*0.034,0.044,Math.sin(a)*0.034); g.add(c); }
+    const cd=CYL(0.004,0.004,0.030,clay('#8fb9e6',0.8),8); cd.position.y=0.057; g.add(cd);
+    const fl=SPH(0.006,new THREE.MeshBasicMaterial({color:'#ffd27a'}),8,6); fl.scale.y=1.5; fl.position.y=0.077; g.add(fl);
+  }
+  g.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
+  g.scale.setScalar(2.2);                 // 그릇(지름 약 15cm)과 어울리는 크기 — 떨어지는 효과는 바깥 그룹 크기로
+  const outer=new THREE.Group(); outer.add(g);
+  return outer;
+}
+/* 상점 시트의 간식 그림(작은 아이콘) */
+function snackIcon(id){
+  const S='<svg viewBox="0 0 40 40" class="ic" aria-hidden="true">';
+  const m={
+    sweetpotato:'<g transform="rotate(-25 20 20)"><rect x="6" y="15" width="28" height="6" rx="3" fill="#d9893f"/><rect x="8" y="22" width="26" height="6" rx="3" fill="#cf7a33"/></g>',
+    jerky:'<g transform="rotate(-18 20 20)"><rect x="5" y="14" width="30" height="9" rx="3" fill="#94512c"/><rect x="8" y="21" width="26" height="7" rx="3" fill="#7e4223"/></g>',
+    cheese:'<circle cx="13" cy="25" r="6" fill="#f0c656"/><circle cx="26" cy="25" r="6" fill="#e9bb47"/><circle cx="20" cy="15" r="6" fill="#f4cf68"/>',
+    strawberry:'<path d="M20 34c-7-4-11-10-10-16 1-4 5-6 10-6s9 2 10 6c1 6-3 12-10 16z" fill="#e04e4c"/><path d="M13 12l7-5 7 5-7 2z" fill="#6f9e4a"/><circle cx="16" cy="20" r="1" fill="#fbe6a0"/><circle cx="23" cy="23" r="1" fill="#fbe6a0"/><circle cx="19" cy="27" r="1" fill="#fbe6a0"/>',
+    watermelon:'<path d="M5 14h30L20 34z" fill="#5f9a4c"/><path d="M8 14h24L20 30z" fill="#e8575a"/><circle cx="16" cy="19" r="1.2" fill="#2c2420"/><circle cx="24" cy="19" r="1.2" fill="#2c2420"/><circle cx="20" cy="24" r="1.2" fill="#2c2420"/>',
+    cake:'<rect x="9" y="19" width="22" height="13" rx="3" fill="#f6e6cf"/><rect x="8" y="16" width="24" height="5" rx="2.5" fill="#f2b7c4"/><rect x="19" y="8" width="2.4" height="8" fill="#8fb9e6"/><ellipse cx="20.2" cy="6.5" rx="2" ry="3" fill="#ffd27a"/>'
+  };
+  return S+(m[id]||'')+'</svg>';
+}
+
+/* 발도장 상점 시트 */
+const shopEl=document.getElementById('shop'), shopGridEl=document.getElementById('shopGrid'),
+      shopSubEl=document.getElementById('shopSub'), shopTipEl=document.getElementById('shopTip');
+let shopOpen=false, shopTab='snack';
+function shopTip(t){ shopTipEl.textContent=t||''; }
+function renderShop(){
+  shopSubEl.textContent='발도장 '+wallet.kk+'개';
+  document.getElementById('shopTabSnack').classList.toggle('on',shopTab==='snack');
+  document.getElementById('shopTabDeco').classList.toggle('on',shopTab==='deco');
+  if(shopTab==='deco'){ shopGridEl.innerHTML=''; shopTip('방 장식은 곧 들어와요'); return; }
+  shopGridEl.innerHTML=SNACKS.map(x=>{
+    const own=wallet.bag[x.id]||0;
+    return '<div class="shopCard">'+snackIcon(x.id)+'<span class="nm">'+x.label+'</span>'+
+      '<span class="pr">발도장 '+x.price+' · 가진 것 '+own+'</span><span class="row">'+
+      '<button type="button" data-buy="'+x.id+'"'+(wallet.kk<x.price?' disabled':'')+'>사기</button>'+
+      '<button type="button" class="give" data-give="'+x.id+'"'+(own<1?' disabled':'')+'>주기</button></span></div>';
+  }).join('');
+}
+function openShop(){
+  dailyKk();
+  shopOpen=true; shopTip(''); renderShop();
+  shopEl.classList.add('on'); shopEl.setAttribute('aria-hidden','false');
+}
+function closeShop(){ shopOpen=false; shopEl.classList.remove('on'); shopEl.setAttribute('aria-hidden','true'); }
+kkBtnEl.addEventListener('click',ev=>{ ev.stopPropagation(); openShop(); });
+document.getElementById('shopClose').addEventListener('click',closeShop);
+document.getElementById('shopDim').addEventListener('click',closeShop);
+document.getElementById('shopTabSnack').addEventListener('click',()=>{ shopTab='snack'; shopTip(''); renderShop(); });
+document.getElementById('shopTabDeco').addEventListener('click',()=>{ shopTab='deco'; renderShop(); });
+shopGridEl.addEventListener('click',ev=>{
+  const b=ev.target.closest('button'); if(!b||b.disabled) return;
+  const buy=b.getAttribute('data-buy'), give=b.getAttribute('data-give');
+  if(buy){ const x=SNACK_BY[buy]; if(!x||wallet.kk<x.price) return;
+    wallet.kk-=x.price; wallet.bag[buy]=(wallet.bag[buy]||0)+1; saveWallet(); shopTip('샀어요 · '+x.label); return; }
+  if(give){
+    const why=feedSnack(give);
+    if(why) shopTip(why); else closeShop();
+  }
+});
+
+/* 간식 주기 — 아이 앞(화면 왼쪽) 바닥에 간식을 놓고, 아이가 와서 먹는다 */
+let activeSnack=null;   // {id, mesh, t, eat}
+/* 간식(px,pz)을 먹을 때 아이가 설 자리. 입은 간식보다 살짝 뒤(카메라 반대쪽)에 맞춰,
+   간식이 아이 머리보다 앞에 그려지게 한다 — 같은 깊이면 숙인 머리에 가려 안 보였다 */
+/* 간식 2컷(고개 숙여 입 벌려 집기)에서 입 자리(캔버스 비율) — 간식이 바로 이 입 앞에 놓인다 */
+const SNACK_MOUTH={pome:{u:0.34,v:0.85}, maltese:{u:0.27,v:0.90}};   // 몸(포메·말티즈)마다 그림 속 입 자리가 다르다
+function snackSpot(px,pz){
+  const y0=groundAt(px,pz), fx=camFwdX(), fz=camFwdZ();
+  return dogSpotForCanvasPoint('snack',(SNACK_MOUTH[dogBody]||SNACK_MOUTH.pome).u,(SNACK_MOUTH[dogBody]||SNACK_MOUTH.pome).v,new THREE.Vector3(px-fx*0.10,y0+0.035,pz-fz*0.10),'left',y0);
+}
+/* 간식 먹는 아이(스프라이트 전체)와 떨어진 간식이 화면에서 밥·물그릇과 겹치는지.
+   (2026-12-20 사용자 제보: 그릇 옆에서 간식 먹으면 그릇이 입을 가림 — "사료랑 물이랑 겹치면 안되게") */
+const _sv=new THREE.Vector3(), _so=new THREE.Vector3();
+function screenRect(pts){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const q of pts){ _sv.copy(q).project(cam); x0=Math.min(x0,_sv.x); x1=Math.max(x1,_sv.x); y0=Math.min(y0,_sv.y); y1=Math.max(y1,_sv.y); }
+  return [x0,y0,x1,y1];
+}
+function snackOverBowls(sp,px,pz){
+  const b=propById('bowls'); if(!b) return false;
+  cam.updateMatrixWorld(true);
+  const bb=solidBox(b); if(bb.isEmpty()) return false;
+  const bc=[]; for(let i=0;i<8;i++) bc.push(new THREE.Vector3(i&1?bb.max.x:bb.min.x, i&2?bb.max.y:bb.min.y, i&4?bb.max.z:bb.min.z));
+  const R=screenRect(bc);
+  const y0=groundAt(sp.x,sp.z), dp=[];
+  for(const [u,v] of [[0.05,0.05],[0.6,0.05],[0.05,1],[0.6,1]]){   // 머리·입이 있는 앞쪽 절반만(꼬리 쪽이 그릇 근처인 건 괜찮다)
+    poseCanvasOffset('snack',u,v,'left',_so);
+    dp.push(new THREE.Vector3(sp.x+_so.x, y0+_so.y, sp.z+_so.z));
+  }
+  const gy=groundAt(px,pz);
+  dp.push(new THREE.Vector3(px-0.08,gy,pz-0.08), new THREE.Vector3(px+0.08,gy+0.08,pz+0.08));
+  const D=screenRect(dp), m=0;   // 화면에서 실제로 겹칠 때만(맞닿는 건 괜찮다)
+  return !(D[2]+m<R[0] || R[2]+m<D[0] || D[3]+m<R[1] || R[3]+m<D[1]);
+}
+function feedSnack(id){
+  const x=SNACK_BY[id]; if(!x) return '없는 간식이에요';
+  if(!dog.ready) return '아이가 아직 오고 있어요';
+  if(nightTarget===1) return '밤에는 쿨쿨 자고 있어요 · 낮에 주세요';
+  if(dog.asleep) return '아이가 자고 있어요';
+  if(activeSnack) return '먼저 준 간식을 먹고 있어요';
+  if(!(wallet.bag[id]>0)) return '먼저 사 주세요';
+  yieldBall(); clearPendingGoals();
+  /* 아이 입 바로 앞에 간식이 떨어지게 — 지금 선 자리에서 고개만 숙여 먹는다.
+     그 자리가 막혔으면(가구 앞 등) 주변 빈 바닥 중 걸어가는 길이 가장 짧은 곳 */
+  const at=(px,pz)=>{
+    if(px<X0+0.12||px>X1-0.12||pz<Z0+0.12||pz>Z1-0.12) return null;
+    const ci=Math.floor((px-X0)/CELL), cj=Math.floor((pz-Z0)/CELL);
+    for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++) if(!navFree(ci+a,cj+b)) return null;   // 둘레가 빈 바닥이어야 가구·그릇에 안 가린다
+    const sp=snackSpot(px,pz); if(!sp) return null;
+    if(!navFree(Math.floor((sp.x-X0)/CELL),Math.floor((sp.z-Z0)/CELL))) return null;
+    if(snackOverBowls(sp,px,pz)) return null;   // 화면에서 밥·물그릇과 겹치면 입이 가린다
+    return {px,pz,sp};
+  };
+  let pick=null;
+  { let px=dog.x-camRight.x*0.3, pz=dog.z-camRight.z*0.3;
+    for(let k=0;k<4;k++){ const sp=snackSpot(px,pz); if(!sp) break; px+=dog.x-sp.x; pz+=dog.z-sp.z; }
+    pick=at(px,pz); }
+  if(!pick){
+    let best=null, bl=1e9;
+    for(let i=-6;i<=6;i++) for(let j=-6;j<=6;j++){
+      const c=at(dog.x+i*CELL,dog.z+j*CELL); if(!c) continue;
+      const path=findPath(dog.x,dog.z,c.sp.x,c.sp.z); if(!path||!path.length) continue;
+      let L=0, px=dog.x, pz=dog.z; for(const q of path){ L+=Math.hypot(q[0]-px,q[1]-pz); px=q[0]; pz=q[1]; }
+      if(L<bl){ bl=L; best=c; }
+    }
+    pick=best;
+  }
+  if(!pick) return '간식을 놓을 빈 바닥이 없어요 · 아이를 넓은 곳으로 불러 주세요';
+  wallet.bag[id]--; saveWallet();
+  const mesh=snackModel(id);
+  mesh.position.set(pick.px,groundAt(pick.px,pick.pz)+0.18,pick.pz); mesh.scale.setScalar(0.01);
+  room.add(mesh);
+  activeSnack={id,mesh,t:0,eat:-1,y0:groundAt(pick.px,pick.pz)};
+  say('간식이다!');
+  faceLeft();
+  if(Math.hypot(dog.x-pick.sp.x,dog.z-pick.sp.z)<CELL){ settleTo(pick.sp.x,pick.sp.z,()=>eatSnackNow()); return ''; }
+  dog.pendingSettle={x:pick.sp.x,z:pick.sp.z,kind:'snack'};
+  if(!walkTo(pick.sp.x,pick.sp.z,{user:true})){ dog.pendingSettle=null; cancelSnack(); return '간식까지 갈 길이 없어요'; }
+  return '';
+}
+function cancelSnack(){
+  if(!activeSnack || activeSnack.eat>=0) return;
+  wallet.bag[activeSnack.id]=(wallet.bag[activeSnack.id]||0)+1; saveWallet();
+  room.remove(activeSnack.mesh); activeSnack=null;
+}
+function eatSnackNow(){
+  const a=activeSnack; if(!a) return;
+  const x=SNACK_BY[a.id];
+  faceLeft();
+  a.eat=0;
+  const up=()=>{
+    if(activeSnack===a){ room.remove(a.mesh); activeSnack=null; }
+    addNeed('hunger',x.hunger); addNeed('happy',x.happy); if(x.thirst) addNeed('thirst',x.thirst);
+    hearts(x.id==='cake'?6:4); say(x.line);
+    stopDogAct();
+  };
+  if(!motionReady('snack')){ up(); return; }
+  /* 냄새 맡고(0.6) → 고개 숙여 입 벌려 집고(0.6, 이때 간식이 입으로) → 오물오물(2.4) → 입맛 다시기(0.9) */
+  startDogAct('snack',{list:[0],dur:0.6,onEnd:()=>{
+    startDogAct('snack',{list:[1],dur:0.6,onEnd:()=>{
+      startDogAct('snack',{list:[2,3],dur:2.4,fps:2.5,onEnd:()=>{
+        startDogAct('snack',{list:[4],dur:0.9,onEnd:up}); }}); }}); }});
+}
+function updateSnackFx(dt){
+  const a=activeSnack; if(!a) return;
+  a.t+=dt;
+  const m=a.mesh;
+  if(a.eat<0){          // 톡 떨어져 살짝 튀며 놓인다
+    const p=Math.min(1,a.t/0.32);
+    m.scale.setScalar(0.4+0.6*Math.min(1,p*1.4));
+    m.position.y=a.y0+0.18*(1-p)*(1-p)+(p>=1?0:0);
+  }else{                // 냄새 맡는 동안 그대로, 집는 순간 입으로 쏙 들어간다
+    a.eat+=dt;
+    const k=Math.min(1,Math.max(0,(a.eat-0.85)/0.25));
+    m.scale.setScalar(Math.max(0.001,1-k));
+    m.visible=k<1;
+  }
+}
+window.__wallet=()=>JSON.parse(JSON.stringify(wallet));
+window.__snack=()=>activeSnack?{id:activeSnack.id,pos:[+activeSnack.mesh.position.x.toFixed(3),+activeSnack.mesh.position.z.toFixed(3)],scale:+activeSnack.mesh.scale.x.toFixed(2),eat:activeSnack.eat}:null;
+window.__snackSpot=(x,z)=>snackSpot(x,z);
+window.__tribute=(n)=>awardTribute(n);
+window.__snackOver=(x,z)=>{ const sp=snackSpot(x,z); return sp?{sp:[+sp.x.toFixed(2),+sp.z.toFixed(2)],over:snackOverBowls(sp,x,z)}:null; };
+window.__kk=n=>{ wallet.kk=n; saveWallet(); return wallet.kk; };
+
 function petDog(){
   if(!dog.ready) return;
   if(nightBlock()) return;
@@ -5890,6 +6258,7 @@ function petDog(){
   hearts(2+Math.floor(Math.random()*3));
   say(PET_LINES[Math.floor(Math.random()*PET_LINES.length)]);
   addNeed('happy',8);
+  careKk();
   if(!motionReady('pet')){ dogReact(); return; }
   startDogAct('pet',{dur:2.6,onEnd:()=>{
     if(Math.random()<0.5) bellyRoll(); else stopDogAct();
@@ -6005,6 +6374,7 @@ function eatNow(kind){
   const g=water?'drink':'eat';
   const up=()=>{
     addNeed(water?'thirst':'hunger', water?46:38);
+    careKk();
     hearts(3);
     const ls=EAT_LINES[water?'water':'food'];
     say(ls[Math.floor(Math.random()*ls.length)]);
@@ -6175,7 +6545,7 @@ function endCarry(){
   if(!p) return;
   const drop=()=>{
     dropHeldBall(BALL_UV.carry);
-    addNeed('happy',12); hearts(3); say('자, 여기!');
+    addNeed('happy',12); careKk(); hearts(3); say('자, 여기!');
     setDogPose('stand',0);
     stopDogAct();
   };
@@ -6244,7 +6614,7 @@ function giveBone(p){
       p.visible=true;
       p.position.x=dog.x-0.12; p.position.z=dog.z+0.22;
       syncPropHeights([p]);
-      say('냠냠, 최고야!'); hearts(4); stopDogAct();
+      say('냠냠, 최고야!'); hearts(4); careKk(); stopDogAct();
     }})});
     say('냠냠!');
   }else{
@@ -6594,6 +6964,7 @@ function stage2Tick(dt,now){
   if(snapPulse>0) snapPulse=Math.max(0,snapPulse-dt*4.5);
   updateBallPhys(dt);
   updateNightSleep(now);
+  updateSnackFx(dt);
   updateIdleBeats(dt);
   updateWhine(dt);
   stAcc+=dt;
