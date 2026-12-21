@@ -371,7 +371,7 @@ function makePlot(h){
   for(let k=-1;k<=1;k++){const f=box(1.5,0.05,0.12,mat.soilD);f.position.set(0,0.18,k*0.48);g.add(f)}
   // 펠트 텃밭 그림(12-21, 위에서 본 그림 한 장)을 윗면에 깖. 상자 모형은 클릭·그림자용으로 남기고 안 보이게
   const topM=new THREE.MeshStandardMaterial({map:plotTex,transparent:true,roughness:1});
-  const top=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.9),topM); top.rotation.x=-Math.PI/2; top.position.y=0.185; top.receiveShadow=true; g.add(top);
+  const top=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.9),topM); top.rotation.x=-Math.PI/2; top.position.y=0.185; top.receiveShadow=true; top.renderOrder=-1; g.add(top);   // 땅 그림이라 다른 반투명(작물·사람)보다 먼저 그림: 뒤쪽 고랑 작물이 밭 그림에 덮이던 것
   [frame,soil,...g.children.filter(o=>o!==top&&o!==frame&&o!==soil)].forEach(o=>{o.material=Object.assign(o.material.clone(),{colorWrite:false,depthWrite:false})});
   if(mine){ h.soil=soil; h.plotTop=topM; h.cropGroup=new THREE.Group(); g.add(h.cropGroup); }   // 내 텃밭: 심은 것·자란 만큼 그림(아래 '텃밭')
   g.position.set(h.px,0,h.pz);
