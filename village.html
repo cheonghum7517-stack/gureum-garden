@@ -318,6 +318,19 @@ function makePlot(h){
   h.plotFront={x:h.px+v[0]*1.35,z:h.pz+v[1]*1.35};
 }
 HOUSES.forEach(h=>{makeHouse(h);makePlot(h)});
+/* 점검용(12-21): village.html?art=1 → 윗줄 1~4호를 톤 시안 그림(펠트 오두막 한 장)으로 바꿔 붙여 보기.
+   그림은 정면을 보므로 문이 카메라 쪽인 윗줄에만 씀. 클릭은 원래 집 모형(보이지 않게)으로 받는다. */
+if(/[?&]art=1/.test(location.search)){
+  new THREE.TextureLoader().load('assets/village/house_test1.webp',t=>{
+    t.colorSpace=THREE.SRGBColorSpace;
+    HOUSES.filter(h=>h.face==='s').forEach(h=>{
+      h.obj.traverse(o=>{if(o.isMesh)o.material=Object.assign(o.material.clone(),{colorWrite:false,depthWrite:false})});   // 모형은 숨기되 그림자·클릭은 유지
+      const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));
+      const W=2.15; sp.scale.set(W,W*t.image.height/t.image.width,1); sp.center.set(0.5,0.03);
+      sp.position.set(h.x,0,h.z+0.78); scene.add(sp);
+    });
+  });
+}
 
 /* ---------- 6. 연못(저수지 느낌 큰 물, 낚시터)·구름 정류장·나무 ---------- */
 const LAKE={rx:4.3,rz:4.3};
