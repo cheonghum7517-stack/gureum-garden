@@ -479,6 +479,15 @@ SHOP.door={x:SHOP.x,z:SHOP.z+SHOP.d/2+0.55};
   g.position.set(SHOP.x,0,SHOP.z); scene.add(g);
   g.traverse(o=>{if(o.isMesh){o.userData.place={kind:'shop'};pickables.push(o)}});
 }
+// 구름 버스(12-21, 장식): 정류장 오른쪽에 서 있는 펠트 구름 버스 그림 한 장(Gemini). 누르는 기능은 아직 없음
+const BUS=LB?{x:2.7,z:LB_BOT+1.05}:{x:2.7,z:RING+0.05}, BUS_W=2.2;
+new THREE.TextureLoader().load('assets/village/bus_cloud.webp',t=>{
+  t.colorSpace=THREE.SRGBColorSpace;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));
+  sp.scale.set(BUS_W,BUS_W*t.image.height/t.image.width,1); sp.center.set(0.5,0.04);
+  sp.position.set(BUS.x,0,BUS.z); scene.add(sp);
+});
+[-0.7,0,0.7].forEach(dx=>OBST.push({x:BUS.x+dx,z:BUS.z,r:0.5}));   // 버스 자리는 피해서 걷기
 // 가로등(순환길 네 귀퉁이 + 변 가운데)
 (LB?[[-12.2,-10.0],[12.2,-10.0],[-12.2,11.6],[12.2,11.6],[-12.2,0.9],[12.2,0.9],[0,-10.0]].map(([x,z])=>[x,z,1])
    :[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[-1,0],[1,0]]).forEach(([a,b,abs])=>{
