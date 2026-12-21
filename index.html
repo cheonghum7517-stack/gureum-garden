@@ -680,9 +680,36 @@ function authClient(){
   return auth.ready;
 }
 async function authUser(){const c=await authClient();if(!c)return null;try{const r=await c.auth.getSession();auth.user=r&&r.data&&r.data.session?r.data.session.user:null}catch(e){auth.user=null}return auth.user}
-function adopt(no){                                                   // 미리보기: 이 기기에 내 집 기록 후 새로 그림
-  try{localStorage.setItem(MY_HOUSE_KEY,String(no));sessionStorage.removeItem(ADOPT_KEY);sessionStorage.setItem('gureum_village_msg',no+'호를 분양받았어요 · 여기가 이제 우리 집이에요')}catch(e){}
+/* 분양 기록 서버 표(supabase-village.sql, public.village_houses): 한 집 한 사람(house_no 기본 키)·한 사람 한 집(user_id unique).
+   표가 아직 없으면(SQL 실행 전) 예전처럼 이 기기에만 기록 */
+const TAKEN=new Set(); let houseTable=null;                           // houseTable: true 표 있음 / false 없음 / null 모름
+async function loadTaken(){
+  try{const r=await fetch(AUTH_URL+'/rest/v1/village_houses?select=house_no',{headers:{apikey:AUTH_ANON}});
+    if(!r.ok){houseTable=false;return}
+    const rows=await r.json();TAKEN.clear();rows.forEach(x=>TAKEN.add(+x.house_no));houseTable=true;
+  }catch(e){houseTable=false}
+}
+function keepHouse(no,msg){                                           // 이 기기에 내 집을 기록하고 새로 그림
+  try{no?localStorage.setItem(MY_HOUSE_KEY,String(no)):localStorage.removeItem(MY_HOUSE_KEY);sessionStorage.removeItem(ADOPT_KEY);if(msg)sessionStorage.setItem('gureum_village_msg',msg)}catch(e){}
   location.replace(location.pathname);
+}
+async function myServerHouse(c,u){                                    // 서버에 있는 내 집 번호(없으면 0, 표 없으면 null)
+  const r=await c.from('village_houses').select('house_no').eq('user_id',u.id).maybeSingle();
+  if(r.error)return null; return r.data?+r.data.house_no:0;
+}
+async function adopt(no){
+  const c=await authClient(), u=auth.user;
+  if(c&&u&&houseTable!==false){
+    const r=await c.from('village_houses').insert({house_no:no,user_id:u.id});
+    if(r.error&&r.error.code==='23505'){                              // 겹침: 이미 내 집이 있거나, 그 집에 주인이 생김
+      const mine=await myServerHouse(c,u);
+      if(mine)return keepHouse(mine,'이미 '+mine+'호가 우리 집이에요 · 집은 한 사람에 한 채예요');
+      try{sessionStorage.removeItem(ADOPT_KEY)}catch(e){}
+      TAKEN.add(no);toast(no+'호는 방금 다른 분이 분양받았어요 · 다른 빈 집을 골라 주세요',4000);return;
+    }
+    if(r.error&&houseTable)return toast('분양 기록을 저장하지 못했어요 · 잠시 후 다시 해 주세요',4000);
+  }
+  keepHouse(no,no+'호를 분양받았어요 · 여기가 이제 우리 집이에요');
 }
 async function startAdopt(no){
   closeSheets();
@@ -716,9 +743,16 @@ async function pressLogin(provider){
 $('loginKakao').onclick=()=>pressLogin('kakao'); $('loginGoogle').onclick=()=>pressLogin('google'); $('loginX').onclick=closeSheets;
 addEventListener('pageshow',()=>loginBusy(null));                     // 로그인 화면에서 뒤로 돌아오면 버튼 되돌림
 async function authBoot(){                                            // 로그인하고 돌아왔으면 분양받으려던 집을 이어서
+  await loadTaken();
   let pend=0;try{pend=parseInt(sessionStorage.getItem(ADOPT_KEY)||'0',10)}catch(e){}
-  if(!pend&&!/[?&]code=/.test(location.search))return;               // 로그인 중이 아니면 SDK도 안 불러옴
+  const hasSession=Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k));
+  if(!pend&&!hasSession&&!/[?&]code=/.test(location.search))return;   // 로그인한 적 없으면 SDK도 안 불러옴
   const u=await authUser();
+  if(u&&houseTable){                                                   // 서버 기록이 이 기기 기록보다 우선
+    const mine=await myServerHouse(auth.client,u);
+    if(mine&&mine!==MY_HOUSE&&!/[?&]me=/.test(location.search))return keepHouse(mine,mine+'호가 우리 집이에요');
+    if(mine===0&&owner&&!pend)return adopt(MY_HOUSE);                  // 서버 표가 생기기 전에 이 기기에만 잡아 둔 집을 서버에 올림
+  }
   if(u&&pend>=1&&pend<=16){
     if(owner){try{sessionStorage.removeItem(ADOPT_KEY)}catch(e){}toast('이미 '+MY_HOUSE+'호가 우리 집이에요 · 집은 한 사람에 한 채예요',3600);return}
     adopt(pend);
@@ -826,6 +860,7 @@ function placeInfo(p){
     if(guest&&p.no===visitNo)return{at:h.door,show:()=>card(h.no+'호 집','손님은 방 구경과 추모 방명록만 할 수 있어요. 꾸미기·밥 주기·텃밭은 집주인만 해요.',[
       ['방 구경하기',()=>toast('방 구경은 다음 단계에서 열려요 (시안)'),true],
       ['추모 방명록 쓰기',()=>toast('방명록은 다음 단계에서 열려요 (시안)')]])};
+    if(!guest&&!owner&&TAKEN.has(h.no))return{at:h.door,show:()=>card(h.no+'호 · 이웃 집','주인이 있는 집이에요. 이웃 방 구경은 다음 단계예요.',[['닫기',closeSheets]])};
     if(!guest&&!owner)return{at:h.door,show:()=>card(h.no+'호 · 빈 집','아직 아무도 살지 않는 집이에요. 분양받으면 내 아이 방과 옆 텃밭이 생겨요.',[['분양받기',()=>startAdopt(h.no),true],['닫기',closeSheets]])};
     return{at:h.door,show:()=>card(h.no+'호 · 빈 집','이미 '+MY_HOUSE+'호가 우리 집이에요. 집은 한 사람에 한 채만 분양받을 수 있어요.',[['우리 집으로',()=>{closeSheets();goPlace({kind:'house',no:MY_HOUSE},false)},true],['닫기',closeSheets]])};
   }
