@@ -423,7 +423,7 @@ function flat(sh,m,y){const g=new THREE.ShapeGeometry(sh,1);g.rotateX(Math.PI/2)
   waterTex.colorSpace=THREE.SRGBColorSpace; waterTex.wrapS=waterTex.wrapT=THREE.RepeatWrapping; waterTex.repeat.set(1/2.6,1/2.6);
   waterTex.anisotropy=renderer.capabilities.getMaxAnisotropy();
   const w=flat(lakeShape(1,0),new THREE.MeshStandardMaterial({map:waterTex,roughness:1,side:THREE.DoubleSide}),0.07);
-  const deep=flat(lakeShape(0.62,0),new THREE.MeshStandardMaterial({map:waterTex,color:'#b9d3dc',roughness:1,side:THREE.DoubleSide}),0.075);   // 가운데 깊은 물은 같은 그림을 조금 짙게
+  const deep=flat(lakeShape(0.62,0),w.material,0.075);   // 가운데 깊은 물(누르는 자리로만 씀). 색을 달리하면 물 위에 둥근 경계가 떠 보여서 같은 그림
   [w,deep].forEach(o=>{o.userData.place={kind:'lake'};pickables.push(o)});
   // 물가 돌(저수지 둑 느낌)
   const sg=new THREE.SphereGeometry(1,9,7); const rnd=mulberry(11);
