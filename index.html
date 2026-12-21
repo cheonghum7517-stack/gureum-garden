@@ -642,16 +642,17 @@ function card(title,desc,buttons){
 const setChar=k=>{charKey=k;$('cChar').textContent='캐릭터: '+CHARS[k].name;try{localStorage.setItem('gureum_village_char',k)}catch(e){}};
 setChar(charKey); $('cChar').onclick=()=>{setChar(charKey==='f'?'m':'f');toast(CHARS[charKey].name+' 캐릭터로 바꿨어요')};
 /* 가방(12-21 시안): 방(room3d)과 같은 지갑의 bag을 칸별로 보여 줌. 키 규칙 — 간식: 간식 id, 추모함 소품: 'mem:'+id,
-   수확물: 'crop:'+작물 id, 씨앗: 'seed:'+작물 id(지금은 텃밭에서 사자마자 심어서 비어 있음), 방 장식: 'deco:'+id(아직 없음).
+   수확물: 'crop:'+작물 id, 씨앗: 'seed:'+작물 id(지금은 텃밭에서 사자마자 심어서 비어 있음), 방 장식: 'deco:'+id(방에서 산 가구, 가방에 있으면 1·방에 놓으면 0).
    간식·소품 이름은 room3d.html의 SNACKS·ITEMS와 같게 맞춤(그쪽 이름이 바뀌면 여기도) */
 const BAG_SNACK={sweetpotato:'고구마 말랭이',jerky:'닭가슴살 육포',cheese:'치즈볼',strawberry:'딸기',watermelon:'수박 조각',cake:'강아지 생일 케이크'};
+const BAG_DECO={bed:'도넛 보울레 침대',rug:'뜨개 러그',ball:'공',bone:'개껌',lamp:'달빛 조명',plant:'화분',standlamp:'스탠드 조명',frame:'벽 액자',cloudcushion:'구름 쿠션',heartcushion:'하트 쿠션',toybasket:'장난감 바구니',starlights:'벽 별 전구',vase:'꽃병'};  // 방(room3d) 가구 id 이름표
 const BAG_MEM={candle:'촛불',flower:'국화꽃다발',snack:'간식',toy:'장난감',gift:'선물상자',letter:'편지봉투',ribbon:'리본'};
 const BAG_TABS=[
   ['seed','씨앗',b=>CROPS.map(c=>[c.name+' 씨앗',b['seed:'+c.id]|0]),'씨앗은 텃밭에서 고르면 바로 사서 심어요.'],
   ['crop','수확물',b=>CROPS.map(c=>[c.name,b['crop:'+c.id]|0]),'텃밭에서 거두면 여기로 와요. 상점에서 간식으로 바꿀 수 있게 할 거예요.'],
   ['snack','간식',b=>Object.keys(BAG_SNACK).map(k=>[BAG_SNACK[k],b[k]|0]),'방의 발도장 상점에서 산 간식이 여기 모여요.'],
   ['mem','추모함 소품',b=>Object.keys(BAG_MEM).map(k=>[BAG_MEM[k],b['mem:'+k]|0]),'추모함에 놓을 소품이에요.'],
-  ['deco','방 장식',b=>Object.keys(b).filter(k=>k.startsWith('deco:')).map(k=>[k.slice(5),b[k]|0]),'방 장식은 곧 들어와요.']];
+  ['deco','방 장식',b=>Object.keys(b).filter(k=>k.startsWith('deco:')).map(k=>[BAG_DECO[k.slice(5)]||k.slice(5),b[k]|0]),'방 상점에서 산 장식 중 방에 놓지 않은 것이 여기 모여요.']];
 let bagTab='crop';
 function openBag(tab){
   if(tab)bagTab=tab;
@@ -665,7 +666,7 @@ function openBag(tab){
 }
 $('cBag').onclick=()=>openBag(); $('bagX').onclick=closeSheets;
 /* 로그인(12-21): 옛 메인과 같은 Supabase 계정 로그인(카카오·Google). 방(room3d)도 이 세션을 같이 씀.
-   여기서는 로그인만 하고 계정 표(DB)에는 아무것도 쓰지 않음 */
+   쓰는 표는 분양 기록(village_houses, supabase-village.sql) 하나뿐 */
 const AUTH_URL='https://ivvundckgwbxvavypbuv.supabase.co', AUTH_ANON='sb_publishable_-CYcw2l_dgzMEZFBBRnilg_uV7V38nn';   // 공개용 키(방·옛 메인과 같음)
 const ADOPT_KEY='gureum_village_adopt';    // 로그인하러 간 사이 기억해 둘 '분양받으려던 집 번호'(sessionStorage)
 let auth={client:null,user:null,ready:null};
@@ -789,22 +790,22 @@ function farmState(){
   return{st:done&&last<t?'ready':'growing',c,n:w.length,wateredToday:last===t,grow:Math.min(1,w.length/c.days)};
 }
 function paintCoin(){$('cCoin').textContent='발도장 '+loadWallet().kk}
+const cropMat={};                                                     // 작물별 [새싹, 자라는 중, 다 자람] 그림 재질
+CROPS.forEach(c=>{cropMat[c.id]=[1,2,3].map(i=>{const t=new THREE.TextureLoader().load('assets/village/crop_'+c.id+'_'+i+'.webp',()=>paintFarm());
+  t.colorSpace=THREE.SRGBColorSpace; const m=new THREE.SpriteMaterial({map:t,transparent:true}); artMats.push(m); return m})});
 function paintFarm(){
   const h=houseOf(MY_HOUSE); if(!h||!h.cropGroup)return;
   const g=h.cropGroup; while(g.children.length)g.remove(g.children[0]);
   const f=farmState();
   h.plotTop.color.set(f.wateredToday?'#9c8a7a':'#ffffff');           // 오늘 물 준 흙은 짙게
   if(f.st==='empty')return;
-  const leafM=M(f.c.leaf), fruitM=M(f.c.col), sg=new THREE.SphereGeometry(1,10,8), cg=new THREE.ConeGeometry(1,1,6);
+  // 펠트 작물 그림(12-21, Gemini 시트 한 장에서 자름): 0 새싹 · 1 자라는 중 · 2 다 자람
+  const stage=f.st==='ready'?2:(f.n===0?0:1), sm=cropMat[f.c.id]&&cropMat[f.c.id][stage];
+  if(!sm||!sm.map.image)return;                                       // 그림이 아직 안 왔으면 불러온 뒤 다시 그림
+  const H=[0.26,0.34+0.16*f.grow,f.c.id==='pumpkin'?0.6:0.5][stage], W=H*sm.map.image.width/sm.map.image.height;
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
-    const x=a*0.48, z=b*0.46-0.07;                                    // 펠트 밭 그림의 고랑 3줄 위
-    if(f.st==='growing'&&f.n===0){const s=new THREE.Mesh(sg,mat.soilD);s.scale.set(.07,.04,.07);s.position.set(x,0.19,z);g.add(s);continue}  // 막 심은 씨앗
-    const k=f.st==='ready'?1:0.35+0.5*f.grow;                          // 자란 만큼 잎 키우기
-    for(const r of[-0.5,0.5]){const l=new THREE.Mesh(cg,leafM);l.scale.set(.07*k,.3*k,.07*k);l.rotation.z=r;l.position.set(x+r*0.08,0.18+0.13*k,z);l.castShadow=true;g.add(l)}
-    if(f.st==='ready'){                                               // 다 자라면 열매가 보임
-      if(f.c.id==='blueberry'){for(let i=0;i<3;i++){const b2=new THREE.Mesh(sg,fruitM);b2.scale.setScalar(.06);b2.position.set(x-0.07+i*0.07,0.42,z+0.02);g.add(b2)}}
-      else{const fr=new THREE.Mesh(sg,fruitM);fr.scale.set(f.c.id==='pumpkin'?.17:.11,f.c.id==='pumpkin'?.12:.09,f.c.id==='pumpkin'?.17:.11);fr.position.set(x,0.22,z);fr.castShadow=true;g.add(fr)}
-    }
+    const sp=new THREE.Sprite(sm); sp.scale.set(W,H,1); sp.center.set(0.5,0.06);
+    sp.position.set(a*0.48,0.19,b*0.46-0.07); g.add(sp);               // 펠트 밭 그림의 고랑 3줄 위
   }
 }
 function farmCard(){
