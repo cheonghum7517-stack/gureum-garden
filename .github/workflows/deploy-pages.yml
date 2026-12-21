@@ -5,7 +5,7 @@
 #   미리보기 주소는 Actions 실행 요약(Summary)에도 적힌다. 로그인(Supabase)은 실제 주소에서만 확인할 것.
 # 올리는 묶음(유진 정리 기준):
 #   루트 8개: _headers, _redirects, ads.txt, index.html(구름마을 = 메인), legal.html(약관·개인정보·문의), manifest.json, og-cover.png, room3d.html
-#   폴더: icons/, assets/room3d/, assets/village/
+#   폴더: icons/, assets/room3d/, assets/village/, assets/shared/(방·마을이 같이 쓰는 발도장 지갑)
 #   (2026-12-21 기존 4단 정원 맵 index.html·map-assets/·sprites/·bgm.mp3 삭제. /village 는 / 로 301)
 # 올리지 않는 것: README.md, supabase-schema.sql, tools/, _study/, _shots/, .gitignore, .github/ 등
 # 비밀값은 GitHub Secrets(CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID)로만 읽는다.
@@ -38,6 +38,7 @@ jobs:
           cp -r icons _deploy/
           cp -r assets/room3d _deploy/assets/
           cp -r assets/village _deploy/assets/
+          cp -r assets/shared _deploy/assets/
           echo "files: $(find _deploy -type f | wc -l)"
           (cd _deploy && find . -type f | sort)
 

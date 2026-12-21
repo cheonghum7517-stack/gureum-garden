@@ -137,6 +137,7 @@
     font-weight:700;color:var(--ink2);transition:opacity .4s}
   #load.off{opacity:0;pointer-events:none}
 </style>
+<script src="/assets/shared/paw-wallet.js?v=20261222"></script>
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -733,6 +734,7 @@ async function adopt(no){
   /* 첫 분양 보상 발도장 40(12-21 경제표·사용자 OK) — 첫날 침대(30)·공(10)을 바로 살 수 있게. 이 기기 지갑에 한 번만 */
   const w=loadWallet(); if(!w.once||typeof w.once!=='object')w.once={};
   const gift=!w.once.adopt; if(gift){w.once.adopt=1;w.kk+=ADOPT_REWARD;saveWallet(w)}
+  if(PW){PW.send('once','adopt');await PW.idle(3000)}              // 로그인했으면 계정 지갑에도(서버가 계정마다 한 번만 줌) — 새로고침 전에 보내 둔다
   keepHouse(no,no+'호를 분양받았어요 · 여기가 이제 우리 집이에요'+(gift?' · 첫 분양 선물 발도장 '+ADOPT_REWARD+'개':''));
 }
 const ADOPT_REWARD=40;
@@ -772,8 +774,9 @@ async function authBoot(){                                            // 로그�
   await loadTaken();
   let pend=0;try{pend=parseInt(sessionStorage.getItem(ADOPT_KEY)||'0',10)}catch(e){}
   const hasSession=Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k));
-  if(!pend&&!hasSession&&!/[?&]code=/.test(location.search))return;   // 로그인한 적 없으면 SDK도 안 불러옴
+  if(!pend&&!hasSession&&!/[?&]code=/.test(location.search)){if(PW)PW.boot(null);return}   // 로그인한 적 없으면 SDK도 안 불러옴(발도장은 이 기기 지갑)
   const u=await authUser();
+  if(PW)PW.boot(u?auth.client:null);                                   // 로그인했으면 발도장도 계정 지갑으로
   if(u&&houseTable){                                                   // 서버 기록이 이 기기 기록보다 우선
     const mine=await myServerHouse(auth.client,u);
     if(mine&&mine!==MY_HOUSE&&!/[?&]me=/.test(location.search))return keepHouse(mine,mine+'호가 우리 집이에요');
@@ -793,7 +796,8 @@ const houseOf=no=>HOUSES.find(h=>h.no===no);
    · 씨앗은 심을 때 발도장으로 산다: 당근 2 · 고구마 3 · 단호박 4 · 블루베리 5 (비쌀수록 오래 자람)
    · 실제 날짜 기준: 하루(한국 시간 날짜)에 한 번 물을 줄 수 있고, 물 준 날 수가 다 차면 다음 날 거둔다
    · 수확물은 가방(crop:작물)으로 — 간식 교환은 마을 상점에서(다음 단계)
-   · 발도장·가방은 방과 같은 지갑(gureum_room3d_wallet_v1)을 쓴다. 아직 이 기기에만 저장된다(서버 저장은 DB 연결 때) */
+   · 발도장·가방은 방과 같은 지갑(gureum_room3d_wallet_v1)을 쓴다. 게스트는 이 기기에만, 로그인하면 계정(assets/shared/paw-wallet.js,
+     supabase-wallet.sql — 씨앗 값은 거기 seeds와 같게) */
 const CROPS=[
   {id:'carrot',     name:'당근',     price:2, days:1, yield:2, col:'#e8873a', leaf:'#6fa34f'},
   {id:'sweetpotato',name:'고구마',   price:3, days:2, yield:2, col:'#a8546e', leaf:'#7aa35a'},
@@ -818,6 +822,8 @@ function paintCoin(){$('cCoin').textContent='발도장 '+loadWallet().kk}
 const cropMat={};                                                     // 작물별 [새싹, 자라는 중, 다 자람] 그림 재질
 CROPS.forEach(c=>{cropMat[c.id]=[1,2,3].map(i=>{const t=new THREE.TextureLoader().load('assets/village/crop_'+c.id+'_'+i+'.webp',()=>paintFarm());
   t.colorSpace=THREE.SRGBColorSpace; const m=new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}); artMats.push(m); return m})});   // 깊이 안 씀: 투명한 네모가 밭 그림을 가리던 것
+const PW=window.PawWallet||null;
+if(PW){PW.onSync(()=>paintCoin());PW.onReject(()=>toast('발도장이 계정과 안 맞아서 계정 값으로 맞췄어요',3000))}
 function paintFarm(){
   const h=houseOf(MY_HOUSE); if(!h||!h.cropGroup)return;
   const g=h.cropGroup; while(g.children.length)g.remove(g.children[0]);
@@ -859,6 +865,7 @@ function plant(id){
   if(farm){toast('이미 심은 게 있어요');return}
   if(w.kk<c.price){toast('발도장이 모자라요 · '+c.name+' 씨앗은 '+c.price+'개예요 (방에서 아이를 돌보면 모여요)',3200);return}
   w.kk-=c.price; if(!saveWallet(w)){toast('저장이 안 돼서 심지 못했어요');return}
+  if(PW)PW.send('buy_seed',id);
   farm={crop:id,planted:todayKST(),water:[]}; saveFarm(); paintFarm(); paintCoin();
   $('seedSheet').classList.remove('on'); toast(c.name+' 씨앗을 심었어요 · 발도장 '+c.price+'개'); farmCard();
 }
@@ -871,6 +878,7 @@ function harvest(){
   const f=farmState(); if(f.st!=='ready')return;
   const w=loadWallet(), key='crop:'+f.c.id; w.bag[key]=(w.bag[key]|0)+f.c.yield;
   if(!saveWallet(w)){toast('저장이 안 돼서 거두지 못했어요');return}
+  if(PW)PW.send('give',key,f.c.yield);
   farm=null; saveFarm(); paintFarm();
   toast(f.c.name+' '+f.c.yield+'개를 거뒀어요 · 상점에서 간식으로 바꿀 수 있어요',3200); farmCard();
 }
