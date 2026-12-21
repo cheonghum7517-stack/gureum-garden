@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>구름마을 톤 비교 (점검용)</title>
+<style>
+  body{margin:0;background:#f3ead9;color:#5a4432;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+  main{max-width:980px;margin:0 auto;padding:18px 14px 40px}
+  h1{font-size:18px;margin:4px 0 14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+  figure{margin:0;background:#fffaf1;border:1px solid rgba(160,130,95,.35);border-radius:14px;padding:10px}
+  figure img{width:100%;height:auto;border-radius:10px;display:block;background:#efe2c9}
+  figcaption{font-size:13px;line-height:1.5;margin-top:8px}
+  figcaption b{display:block;font-size:14px}
+  .chars{display:flex;gap:8px;align-items:flex-end;justify-content:center;background:#efe2c9;border-radius:10px;padding:10px}
+  .chars img{height:140px;width:auto;background:none}
+  .chars img.dog{height:80px}
+</style>
+</head>
+<body>
+<main>
+<h1>구름마을 톤 비교 (점검용)</h1>
+<div class="grid">
+  <figure><img src="tone_v1.webp" alt="톤 시안"><figcaption><b>1. 톤 시안</b>펠트·점토 질감, 채도 낮은 색, 부드러운 빛</figcaption></figure>
+  <figure><img src="cmp_room.webp" alt="지금 방"><figcaption><b>2. 지금 방 (/room3d)</b>크림 벽, 진한 주황 나무, 창빛이 강한 3D 그림</figcaption></figure>
+  <figure><div class="chars"><img src="avatar_f_front1.webp" alt="여자"><img src="avatar_m_front1.webp" alt="남자"><img class="dog" src="../room3d/pome_walk_f1.webp" alt="강아지"></div>
+    <figcaption><b>3. 사람·강아지</b>펠트·보송한 털 질감</figcaption></figure>
+  <figure><img src="cmp_village_flat.webp" alt="지금 마을"><figcaption><b>4. 지금 마을</b>매끈한 단순 3D 도형</figcaption></figure>
+  <figure><img src="cmp_art_test1.webp" alt="집 1채 시험"><figcaption><b>5. 시험: 시안 톤 집 1채를 윗줄에 붙인 모습</b>집만 바꾼 상태, 길·텃밭·연못은 그대로</figcaption></figure>
+</div>
+</main>
+</body>
+</html>
