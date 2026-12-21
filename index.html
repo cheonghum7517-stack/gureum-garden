@@ -802,10 +802,10 @@ function paintFarm(){
   // 펠트 작물 그림(12-21, Gemini 시트 한 장에서 자름): 0 새싹 · 1 자라는 중 · 2 다 자람
   const stage=f.st==='ready'?2:(f.n===0?0:1), sm=cropMat[f.c.id]&&cropMat[f.c.id][stage];
   if(!sm||!sm.map.image)return;                                       // 그림이 아직 안 왔으면 불러온 뒤 다시 그림
-  const H=[0.26,0.34+0.16*f.grow,f.c.id==='pumpkin'?0.6:0.5][stage], W=H*sm.map.image.width/sm.map.image.height;
-  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+  const H=[0.2,0.26+0.12*f.grow,f.c.id==='pumpkin'?0.46:0.4][stage], W=H*sm.map.image.width/sm.map.image.height;
+  for(const b of[-1,0,1])for(const a of[-1,1]){                       // 고랑 3줄마다 두 포기(아홉 포기는 겹쳐서 울타리처럼 보였음)
     const sp=new THREE.Sprite(sm); sp.scale.set(W,H,1); sp.center.set(0.5,0.06);
-    sp.position.set(a*0.48,0.19,b*0.46-0.07); g.add(sp);               // 펠트 밭 그림의 고랑 3줄 위
+    sp.position.set(a*0.42+(b===0?0.08:0),0.19,b*0.46-0.07); g.add(sp); // 가운데 줄은 살짝 비켜 심어 줄이 덜 딱딱하게
   }
 }
 function farmCard(){
