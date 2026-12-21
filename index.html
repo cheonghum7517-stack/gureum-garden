@@ -686,6 +686,7 @@ function adopt(no){                                                   // 미리�
 }
 async function startAdopt(no){
   closeSheets();
+  if(owner){toast('이미 '+MY_HOUSE+'호가 우리 집이에요 · 집은 한 사람에 한 채예요',3200);return}   // 한 사람 한 집(서버 쪽 막기는 다음 단계)
   if(await authUser())return adopt(no);
   try{sessionStorage.setItem(ADOPT_KEY,String(no))}catch(e){}
   $('loginD').textContent=no+'호를 분양받으려면 로그인이 필요해요. 내 아이 방과 텃밭이 계정에 저장돼요.';
@@ -718,7 +719,10 @@ async function authBoot(){                                            // 로그�
   let pend=0;try{pend=parseInt(sessionStorage.getItem(ADOPT_KEY)||'0',10)}catch(e){}
   if(!pend&&!/[?&]code=/.test(location.search))return;               // 로그인 중이 아니면 SDK도 안 불러옴
   const u=await authUser();
-  if(u&&pend>=1&&pend<=16&&!owner)adopt(pend);
+  if(u&&pend>=1&&pend<=16){
+    if(owner){try{sessionStorage.removeItem(ADOPT_KEY)}catch(e){}toast('이미 '+MY_HOUSE+'호가 우리 집이에요 · 집은 한 사람에 한 채예요',3600);return}
+    adopt(pend);
+  }
 }
 const FISHING=false;   // 낚시 켜기 스위치(12-21 사용자: 아직 동작 안 하니 꺼 둠). true면 물가 버튼·연못 카드의 낚시 버튼이 다시 보임
 const fishBtn=$('fishBtn'); fishBtn.onclick=()=>toast('물가 어디서든 낚시할 수 있어요 (시안이라 아직 동작 없음)');
@@ -823,7 +827,7 @@ function placeInfo(p){
       ['방 구경하기',()=>toast('방 구경은 다음 단계에서 열려요 (시안)'),true],
       ['추모 방명록 쓰기',()=>toast('방명록은 다음 단계에서 열려요 (시안)')]])};
     if(!guest&&!owner)return{at:h.door,show:()=>card(h.no+'호 · 빈 집','아직 아무도 살지 않는 집이에요. 분양받으면 내 아이 방과 옆 텃밭이 생겨요.',[['분양받기',()=>startAdopt(h.no),true],['닫기',closeSheets]])};
-    return{at:h.door,show:()=>card(h.no+'호 집','아직 빈 집이에요. 이웃 방 구경은 다음 단계예요.',[['닫기',closeSheets]])};
+    return{at:h.door,show:()=>card(h.no+'호 · 빈 집','이미 '+MY_HOUSE+'호가 우리 집이에요. 집은 한 사람에 한 채만 분양받을 수 있어요.',[['우리 집으로',()=>{closeSheets();goPlace({kind:'house',no:MY_HOUSE},false)},true],['닫기',closeSheets]])};
   }
   if(p.kind==='plot'){
     const h=houseOf(p.no);
