@@ -191,7 +191,7 @@
 <div id="dock">
   <div class="row">
     <button id="bDay">낮</button>
-    <button id="bView">따라가기</button>
+    <button id="bView" class="on">마을 전체</button>
     <button id="bGo">바로 이동</button>
     <button id="bHome">우리 집</button>
   </div>
@@ -244,7 +244,7 @@ const cam=new THREE.OrthographicCamera(-1,1,1,-1,0.1,200);
 const PITCH=44*Math.PI/180;
 const camTarget=new THREE.Vector3();
 const camGoal=new THREE.Vector3();
-let viewMode='all';                  // 'all' 마을 전체 | 'follow' 따라가기
+let viewMode='follow';               // 'all' 마을 전체 | 'follow' 따라가기 (12-21: 처음엔 따라가기로 시작)
 let halfH=10, halfHGoal=10;
 
 /* ---------- 2. 조명(낮/밤) ---------- */
@@ -693,15 +693,27 @@ async function startAdopt(no){
 }
 async function signIn(provider){
   if(provider==='google'&&/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp/i.test(navigator.userAgent)){
-    toast('인앱 브라우저에서는 Google 로그인이 막혀요 · 다른 브라우저로 열어 주세요',5000);return}
-  const c=await authClient(); if(!c){toast('로그인 창을 열지 못했어요 · 잠시 후 다시 해 주세요',4000);return}
+    toast('인앱 브라우저에서는 Google 로그인이 막혀요 · 다른 브라우저로 열어 주세요',5000);return false}
+  const c=await authClient(); if(!c){toast('로그인 창을 열지 못했어요 · 잠시 후 다시 해 주세요',4000);return false}
   const options={redirectTo:location.origin+location.pathname};
   if(provider==='google')options.queryParams={prompt:'select_account'};
   if(provider==='kakao')options.scopes='profile_nickname';
-  try{const r=await c.auth.signInWithOAuth({provider,options});if(r&&r.error)throw r.error}
-  catch(e){toast('로그인 창을 열지 못했어요 · 잠시 후 다시 해 주세요',4000)}
+  try{const r=await c.auth.signInWithOAuth({provider,options});if(r&&r.error)throw r.error;return true}
+  catch(e){toast('로그인 창을 열지 못했어요 · 잠시 후 다시 해 주세요',4000);return false}
 }
-$('loginKakao').onclick=()=>signIn('kakao'); $('loginGoogle').onclick=()=>signIn('google'); $('loginX').onclick=closeSheets;
+/* 누르자마자 '이동 중'으로 바꿔 두 번 누르지 않게(로그인 화면으로 넘어가는 데 폰 통신에 따라 몇 초 걸림) */
+const LOGIN_BTN={kakao:['loginKakao','카카오로 계속하기','카카오로 이동 중…'],google:['loginGoogle','Google로 계속하기','Google로 이동 중…']};
+function loginBusy(provider){
+  Object.entries(LOGIN_BTN).forEach(([k,[id,label,busy]])=>{const b=$(id);b.disabled=!!provider;b.textContent=k===provider?busy:label});
+}
+async function pressLogin(provider){
+  if($(LOGIN_BTN[provider][0]).disabled)return;
+  loginBusy(provider);
+  if(!(await signIn(provider)))return loginBusy(null);
+  setTimeout(()=>loginBusy(null),8000);                               // 넘어가는 중인데 8초가 지나면 다시 누를 수 있게
+}
+$('loginKakao').onclick=()=>pressLogin('kakao'); $('loginGoogle').onclick=()=>pressLogin('google'); $('loginX').onclick=closeSheets;
+addEventListener('pageshow',()=>loginBusy(null));                     // 로그인 화면에서 뒤로 돌아오면 버튼 되돌림
 async function authBoot(){                                            // 로그인하고 돌아왔으면 분양받으려던 집을 이어서
   let pend=0;try{pend=parseInt(sessionStorage.getItem(ADOPT_KEY)||'0',10)}catch(e){}
   if(!pend&&!/[?&]code=/.test(location.search))return;               // 로그인 중이 아니면 SDK도 안 불러옴
