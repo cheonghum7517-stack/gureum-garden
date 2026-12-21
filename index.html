@@ -452,7 +452,7 @@ function flat(sh,m,y){const g=new THREE.ShapeGeometry(sh,1);g.rotateX(Math.PI/2)
     if(i%2===0){const f=new THREE.Mesh(fl,pink);f.position.set(x+0.06,0.17,z);scene.add(f)}});
 }
 const FISH={x:0,z:lakeR(Math.PI/2)+0.6};   // '연못'으로 바로 이동할 때 도착 자리(남쪽 데크 입구)
-const STOP=LB?{x:0,z:LB_BOT}:{x:0,z:RING};              // 구름 정류장(손님 도착)
+const STOP=LB?{x:8.9,z:LB_BOT}:{x:0,z:RING};   // 배치 B: 아랫길 오른쪽 끝(버스가 아랫줄 집을 가리지 않게)              // 구름 정류장(손님 도착)
 {
   const g=new THREE.Group();
   const sg=new THREE.SphereGeometry(1,14,10);
@@ -480,7 +480,7 @@ SHOP.door={x:SHOP.x,z:SHOP.z+SHOP.d/2+0.55};
   g.traverse(o=>{if(o.isMesh){o.userData.place={kind:'shop'};pickables.push(o)}});
 }
 // 구름 버스(12-21, 장식): 정류장 오른쪽에 서 있는 펠트 구름 버스 그림 한 장(Gemini). 누르는 기능은 아직 없음
-const BUS=LB?{x:2.7,z:LB_BOT+1.05}:{x:2.7,z:RING+0.05}, BUS_W=2.2;
+const BUS=LB?{x:10.95,z:LB_BOT+1.05}:{x:2.7,z:RING+0.05}, BUS_W=2.2;
 new THREE.TextureLoader().load('assets/village/bus_cloud.webp',t=>{
   t.colorSpace=THREE.SRGBColorSpace;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));
