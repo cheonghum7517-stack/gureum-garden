@@ -6336,7 +6336,7 @@ window.__kk=n=>{ wallet.kk=n; saveWallet(); return wallet.kk; };
    아이 순간 · 소품 · 작물 · 물고기 카드를 모은다. 못 모은 칸은 물음표와 모으는 방법(힌트)만 보인다.
    · 아이 순간: 그 동작을 처음 한 날 모인다(startDogAct·greetHop에서 dexMoment). 그림은 우리 아이 몸·털색 그대로의 모션 컷
    · 소품: 추모함 소품·간식을 처음 가졌거나(가방·추모함 칸) 먹인 날. 그림은 방에 놓이는 3D 모형을 그 자리에서 찍은 것
-   · 작물: 마을 텃밭에서 거둔 작물(가방 crop:작물)을 처음 본 날. 그림은 방 그림체(점토)로 빚은 3D 모형
+   · 작물: 마을 텃밭에서 거둔 작물(가방 crop:작물)을 처음 본 날. 그림은 마을 텃밭의 펠트 작물 그림(assets/village/crop_*_3)
    · 물고기: 낚시가 꺼져 있어(마을 FISHING=false) 지금은 물음표만
    저장: localStorage gureum_dex_v1 {got:{카드:날짜(한국 날짜)}, seen:{카드:1}} — 아직 이 기기에만(발도장과 같이 서버로 옮길 것).
    마을에서 수확물을 간식으로 바꾸게 되면, 바꾸기 전에 'c:'+작물 을 got에 적어 줘야 방에 오기 전에 바꿔도 남는다. */
@@ -6494,35 +6494,9 @@ function dexRigGet(){
   const rt=new THREE.WebGLRenderTarget(512,512); rt.texture.colorSpace=THREE.SRGBColorSpace;
   return (dexRig={S,cam,rt,buf:new Uint8Array(512*512*4)});
 }
-function cropModel(id){
-  const g=new THREE.Group();
-  if(id==='carrot'){
-    const body=new THREE.Mesh(new THREE.ConeGeometry(0.030,0.120,18),clay('#e8873a',0.88)); body.rotation.z=Math.PI; body.position.y=0.060; g.add(body);
-    const top=SPH(0.030,clay('#e8873a',0.88),18,12); top.scale.y=0.45; top.position.y=0.118; g.add(top);
-    for(let i=0;i<4;i++){ const l=SPH(0.012,clay(i%2?'#6fa34f':'#7fb35c',0.92),10,8); l.scale.set(0.8,3.2,0.8);
-      l.position.set((i-1.5)*0.010,0.160,(i%2?0.004:-0.004)); l.rotation.z=(i-1.5)*0.32; g.add(l); }
-    g.rotation.z=-0.5;
-  }else if(id==='sweetpotato'){
-    for(let i=0;i<2;i++){ const b=CAP(0.026,0.060,clay(i?'#9c4b63':'#a8546e',0.9),8,16); b.rotation.z=Math.PI/2+(i?0.35:-0.15);
-      b.position.set(i?0.022:-0.010,0.028+i*0.030,i?-0.012:0.010); b.scale.set(1,1,0.92); g.add(b); }
-    const st=RB(0.010,0.024,0.010,0.004,clay('#7aa35a',0.9),3); st.position.set(-0.058,0.034,0.012); st.rotation.z=0.9; g.add(st);
-  }else if(id==='pumpkin'){
-    for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; const r=SPH(0.034,clay(i%2?'#5f8a3c':'#6a9744',0.88),18,14);
-      r.scale.set(0.62,0.78,1.0); r.rotation.y=-a; r.position.set(Math.cos(a)*0.030,0.044,Math.sin(a)*0.030); g.add(r); }
-    const core=SPH(0.040,clay('#6a9744',0.88),18,14); core.scale.y=0.85; core.position.y=0.044; g.add(core);
-    const st=CYL(0.007,0.009,0.026,clay('#8a6a3c',0.9),10); st.position.y=0.090; st.rotation.z=0.25; g.add(st);
-  }else if(id==='blueberry'){
-    const pts=[[-0.022,0,0.010],[0.020,0,0.008],[0,0,-0.016],[0.002,0.030,0.000]];
-    for(const [x,y,z] of pts){ const b=SPH(0.020,clay('#4f62b8',0.75),16,12); b.position.set(x,0.020+y,z); g.add(b);
-      const cr=new THREE.Mesh(new THREE.TorusGeometry(0.005,0.002,6,10),clay('#3a4890',0.8)); cr.position.set(x,0.040+y,z); cr.rotation.x=Math.PI/2; g.add(cr); }
-    const lf=SPH(0.020,clay('#5d8f4a',0.9),12,8); lf.scale.set(1.5,0.22,0.8); lf.position.set(0.030,0.052,-0.010); lf.rotation.z=-0.5; g.add(lf);
-  }
-  return g;
-}
 function dexModel(e){
   if(e.id==='x:bowlfood') return dexBowlModel(false);
   if(e.id==='x:bowlwater') return dexBowlModel(true);
-  if(e.cat==='c') return cropModel(e.ref);
   if(e.kind==='snack'){ const o=snackModel(e.ref); o.updateMatrixWorld(true); return o; }
   if(e.kind==='mem'){ const it=buildItem(e.ref); return it.root; }
   return null;
@@ -6557,7 +6531,8 @@ function dexModelImg(id){
 }
 function dexCardImg(e){
   if(e.cat==='m') return dexMomentImg(e);
-  if(e.cat==='i'||e.cat==='c') return dexModelImg(e.id);
+  if(e.cat==='c') return 'assets/village/crop_'+e.ref+'_3.webp';   // 마을 텃밭의 펠트 작물 그림(다 자란 모습) 그대로
+  if(e.cat==='i') return dexModelImg(e.id);
   return null;
 }
 
