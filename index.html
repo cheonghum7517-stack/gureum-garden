@@ -190,18 +190,15 @@ import * as THREE from './assets/room3d/three.module.js';
 
 /* =====================================================================
    구름마을 시안
-   - 정사각 마을: 윗줄 4집·아랫줄 4집(텃밭은 집 오른쪽), 왼쪽줄 4집·오른쪽줄 4집(텃밭은 집 밑)
-   - 정중앙 연못(저수지 느낌 큰 물) = 낚시터, 아랫길 가운데 구름 정류장 = 손님 도착 자리
+   - 정사각 마을: 윗줄·아랫줄·왼쪽줄·오른쪽줄 4집씩, 모든 집 문은 화면 아래쪽, 텃밭은 집 오른쪽 옆
+   - 정중앙 연못(저수지 느낌 큰 물) = 낚시터, 아랫길 오른쪽 끝 구름 정류장(버스) = 손님 도착 자리
    - 집 번호 1~16(왼쪽 위부터 시계 방향). 1호 = 우리 집(시안)
-   - 손님 미리보기: village.html?visit=5 → 5호 집 앞으로 손님 도착
+   - 손님 미리보기: /?visit=5 → 5호 집 앞으로 손님 도착
    좌표: x = 화면 오른쪽, z = 화면 아래쪽(카메라 쪽), 단위 m
    ===================================================================== */
-const S=2.2;                         // 칸 간격(집·텃밭 한 칸)
-const C=i=>(i-4.5)*S;               // 칸 번호(0~9) → 좌표
-/* 배치 B 미리보기(12-21, 승인 전): ?layout=b — 집 16채 모두 정면(문이 화면 아래쪽), 집마다 앞에 가로 길, 밭은 집 오른쪽 옆.
-   세로줄에서 밭이 앞집 지붕에 가려지던 것을 없애려는 안. 승인되면 이 분기를 기본으로 바꾸고 옛 배치 코드는 지움 */
-const LB=/[?&]layout=b/.test(location.search);
-const HALF=LB?14.2:11.4;             // 섬 반폭
+/* 배치(12-21 확정): 집 16채 모두 정면(문이 화면 아래쪽), 집마다 앞에 가로 길, 밭은 집 오른쪽 옆.
+   세로줄에서 밭이 앞집 지붕에 가려지지 않게 세로로 쌓지 않고 집마다 골목을 냄 */
+const HALF=14.2;                     // 섬 반폭
 const MY_HOUSE=1;
 
 /* ---------- 1. 렌더러·카메라 ---------- */
@@ -268,18 +265,12 @@ function strip(x1,z1,x2,z2,w){       // 흙길
   m.position.set((x1+x2)/2,0.02,(z1+z2)/2); m.rotation.y=-Math.atan2(z2-z1,x2-x1);
   m.receiveShadow=true; ground.add(m); m.userData.ground=true; pickables.push(m);
 }
-const RING=8.0;                      // 안쪽 순환길(집 앞길) — 집 문 앞을 지나는 네모 길
-// 배치 B 길: 윗줄 앞 가로길·아랫줄 앞 가로길·양옆 세로길, 옆줄 집마다 앞 가로 골목, 아랫줄 가운데 샛길
-const LB_TOP=-10.8, LB_BOT=12.4, LB_SIDE=13.0, LB_COLZ=[-7,-2,3,8];
-if(LB){
-  strip(-LB_SIDE,LB_TOP,LB_SIDE,LB_TOP,1.15); strip(-LB_SIDE,LB_BOT,LB_SIDE,LB_BOT,1.15);
-  strip(-LB_SIDE,LB_TOP,-LB_SIDE,LB_BOT,1.15); strip(LB_SIDE,LB_TOP,LB_SIDE,LB_BOT,1.15);
-  LB_COLZ.forEach(z=>{strip(-LB_SIDE,z+1.4,-8.6,z+1.4,0.75); strip(8.6,z+1.4,LB_SIDE,z+1.4,0.75)});
-  strip(-0.05,9.0,-0.05,LB_BOT,0.7);
-}else{
-strip(-RING,-RING,RING,-RING,1.15); strip(-RING,RING,RING,RING,1.15);
-strip(-RING,-RING,-RING,RING,1.15); strip(RING,-RING,RING,RING,1.15);
-}
+// 길: 윗줄 앞 가로길·아랫줄 앞 가로길·양옆 세로길, 옆줄 집마다 앞 가로 골목, 아랫줄 가운데 샛길
+const ROAD_TOP=-10.8, ROAD_BOT=12.4, ROAD_SIDE=13.0, COL_Z=[-7,-2,3,8];   // COL_Z: 옆줄 집 4채의 z
+strip(-ROAD_SIDE,ROAD_TOP,ROAD_SIDE,ROAD_TOP,1.15); strip(-ROAD_SIDE,ROAD_BOT,ROAD_SIDE,ROAD_BOT,1.15);
+strip(-ROAD_SIDE,ROAD_TOP,-ROAD_SIDE,ROAD_BOT,1.15); strip(ROAD_SIDE,ROAD_TOP,ROAD_SIDE,ROAD_BOT,1.15);
+COL_Z.forEach(z=>{strip(-ROAD_SIDE,z+1.4,-8.6,z+1.4,0.75); strip(8.6,z+1.4,ROAD_SIDE,z+1.4,0.75)});
+strip(-0.05,9.0,-0.05,ROAD_BOT,0.7);
 // 구름(섬 아래·가장자리)
 const clouds=new THREE.Group(); scene.add(clouds);
 {
@@ -303,25 +294,13 @@ const clouds=new THREE.Group(); scene.add(clouds);
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 /* ---------- 5. 집·텃밭 ---------- */
-// 집 16채: 칸(i=x칸, j=z칸), 문 방향(face: 문이 향하는 쪽, 순환길 쪽), 텃밭 칸
+// 집 16채: 집 자리(x,z), 문은 모두 아래(face 's'), 텃밭은 집 오른쪽 옆(px,pz)
 const HOUSES=[];
-const addH=(no,i,j,face,pi,pj)=>HOUSES.push({no,x:C(i),z:C(j),face,px:C(pi),pz:C(pj)});
-const addB=(no,x,z)=>HOUSES.push({no,x,z,face:'s',px:x+2.1,pz:z});   // 배치 B: 문은 모두 아래, 밭은 오른쪽 옆
-if(LB){
-  [-7,-2.6,2.6,7].forEach((c,k)=>addB(1+k,c-1.05,-12.6));          // 윗줄 1~4(왼→오)
-  LB_COLZ.forEach((z,k)=>addB(5+k,9.25,z));                         // 오른쪽줄 5~8(위→아래)
-  [7,2.6,-2.6,-7].forEach((c,k)=>addB(9+k,c-1.05,10.6));           // 아랫줄 9~12(오→왼)
-  [...LB_COLZ].reverse().forEach((z,k)=>addB(13+k,-11.35,z));       // 왼쪽줄 13~16(아래→위)
-}else{
-// 윗줄(왼→오) 1~4: 텃밭은 오른쪽, 문은 아래(길 쪽)
-[1,3,5,7].forEach((i,k)=>addH(1+k,i,0,'s',i+1,0));
-// 오른쪽줄(위→아래) 5~8: 텃밭은 집 밑, 문은 왼쪽
-[1,3,5,7].forEach((j,k)=>addH(5+k,9,j,'w',9,j+1));
-// 아랫줄(오→왼) 9~12: 텃밭은 오른쪽, 문은 위
-[7,5,3,1].forEach((i,k)=>addH(9+k,i,9,'n',i+1,9));
-// 왼쪽줄(아래→위) 13~16: 텃밭은 집 밑, 문은 오른쪽
-[7,5,3,1].forEach((j,k)=>addH(13+k,0,j,'e',0,j+1));
-}
+const addH=(no,x,z)=>HOUSES.push({no,x,z,face:'s',px:x+2.1,pz:z});
+[-7,-2.6,2.6,7].forEach((c,k)=>addH(1+k,c-1.05,-12.6));          // 윗줄 1~4(왼→오), c = 집+밭 한 쌍의 가운데
+COL_Z.forEach((z,k)=>addH(5+k,9.25,z));                          // 오른쪽줄 5~8(위→아래)
+[7,2.6,-2.6,-7].forEach((c,k)=>addH(9+k,c-1.05,10.6));           // 아랫줄 9~12(오→왼)
+[...COL_Z].reverse().forEach((z,k)=>addH(13+k,-11.35,z));        // 왼쪽줄 13~16(아래→위)
 const FACE={s:0,e:Math.PI/2,n:Math.PI,w:-Math.PI/2};      // 로컬 +z(앞)를 돌리는 각
 const FACEV={s:[0,1],e:[1,0],n:[0,-1],w:[-1,0]};
 
@@ -365,12 +344,12 @@ function makePlot(h){
   h.plotFront={x:h.px+v[0]*1.35,z:h.pz+v[1]*1.35};
 }
 HOUSES.forEach(h=>{makeHouse(h);makePlot(h)});
-/* 점검용(12-21): /?art=1 → 윗줄 1~4호를 톤 시안 그림(펠트 오두막 한 장)으로 바꿔 붙여 보기.
-   그림은 정면을 보므로 문이 카메라 쪽인 윗줄에만 씀. 클릭은 원래 집 모형(보이지 않게)으로 받는다. */
-if(/[?&]art=1/.test(location.search)){
-  new THREE.TextureLoader().load('assets/village/house_test1.webp',t=>{
+/* 집 그림(12-21 톤 확정): 펠트 오두막 정면 그림 한 장(Gemini)을 16채에 씀.
+   클릭·그림자는 원래 집 모형으로 받고, 모형은 보이지 않게 둔다. */
+{
+  new THREE.TextureLoader().load('assets/village/house_felt.webp',t=>{
     t.colorSpace=THREE.SRGBColorSpace;
-    HOUSES.filter(h=>h.face==='s').forEach(h=>{
+    HOUSES.forEach(h=>{
       h.obj.traverse(o=>{if(o.isMesh)o.material=Object.assign(o.material.clone(),{colorWrite:false,depthWrite:false})});   // 모형은 숨기되 그림자·클릭은 유지
       const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));
       const W=2.15; sp.scale.set(W,W*t.image.height/t.image.width,1); sp.center.set(0.5,0.03);
@@ -452,7 +431,7 @@ function flat(sh,m,y){const g=new THREE.ShapeGeometry(sh,1);g.rotateX(Math.PI/2)
     if(i%2===0){const f=new THREE.Mesh(fl,pink);f.position.set(x+0.06,0.17,z);scene.add(f)}});
 }
 const FISH={x:0,z:lakeR(Math.PI/2)+0.6};   // '연못'으로 바로 이동할 때 도착 자리(남쪽 데크 입구)
-const STOP=LB?{x:8.9,z:LB_BOT}:{x:0,z:RING};   // 배치 B: 아랫길 오른쪽 끝(버스가 아랫줄 집을 가리지 않게)              // 구름 정류장(손님 도착)
+const STOP={x:8.9,z:ROAD_BOT};   // 아랫길 오른쪽 끝(버스가 아랫줄 집을 가리지 않게)              // 구름 정류장(손님 도착)
 {
   const g=new THREE.Group();
   const sg=new THREE.SphereGeometry(1,14,10);
@@ -480,7 +459,7 @@ SHOP.door={x:SHOP.x,z:SHOP.z+SHOP.d/2+0.55};
   g.traverse(o=>{if(o.isMesh){o.userData.place={kind:'shop'};pickables.push(o)}});
 }
 // 구름 버스(12-21, 장식): 정류장 오른쪽에 서 있는 펠트 구름 버스 그림 한 장(Gemini). 누르는 기능은 아직 없음
-const BUS=LB?{x:10.95,z:LB_BOT+1.05}:{x:2.7,z:RING+0.05}, BUS_W=2.2;
+const BUS={x:10.95,z:ROAD_BOT+1.05}, BUS_W=2.2;
 new THREE.TextureLoader().load('assets/village/bus_cloud.webp',t=>{
   t.colorSpace=THREE.SRGBColorSpace;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));
@@ -488,10 +467,8 @@ new THREE.TextureLoader().load('assets/village/bus_cloud.webp',t=>{
   sp.position.set(BUS.x,0,BUS.z); scene.add(sp);
 });
 [-0.7,0,0.7].forEach(dx=>OBST.push({x:BUS.x+dx,z:BUS.z,r:0.5}));   // 버스 자리는 피해서 걷기
-// 가로등(순환길 네 귀퉁이 + 변 가운데)
-(LB?[[-12.2,-10.0],[12.2,-10.0],[-12.2,11.6],[12.2,11.6],[-12.2,0.9],[12.2,0.9],[0,-10.0]].map(([x,z])=>[x,z,1])
-   :[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[-1,0],[1,0]]).forEach(([a,b,abs])=>{
-  const x=abs?a:a*(RING-0.85), z=abs?b:b*(RING-0.85);
+// 가로등(바깥 길 네 귀퉁이 + 옆길 가운데 + 윗길 가운데)
+[[-12.2,-10.0],[12.2,-10.0],[-12.2,11.6],[12.2,11.6],[-12.2,0.9],[12.2,0.9],[0,-10.0]].forEach(([x,z])=>{
   const p=box(0.08,1.2,0.08,mat.woodD); p.position.set(x,0.6,z); scene.add(p);
   const lm=new THREE.MeshStandardMaterial({color:'#fff1cf',emissive:'#ffc874',emissiveIntensity:0.15});
   glowMats.push(lm);
@@ -506,8 +483,7 @@ const TREES=OBST;
     const a=new THREE.Mesh(tg,mat.leaf);a.scale.setScalar(0.55*s);a.position.y=0.85*s+0.1;a.castShadow=true;g.add(a);
     const b=new THREE.Mesh(tg,mat.leaf2);b.scale.setScalar(0.38*s);b.position.set(0.25*s,1.15*s+0.1,0.1);b.castShadow=true;g.add(b);
     g.position.set(x,0,z);scene.add(g);TREES.push({x,z,r:0.45*s})};
-  if(LB){for(const a of[-1,1]){put(a*10.9,-12.5,1.15);put(a*11.9,-12.0,0.8);put(a*10.6,10.6,1.0)}}
-  else for(const a of[-1,1])for(const b of[-1,1]){put(a*C(9)+a*-0.2,b*C(9)+b*-0.2,1.15);put(a*C(9)-a*0.5,b*C(9)-b*-0.9,0.8)}
+  for(const a of[-1,1]){put(a*10.9,-12.5,1.15);put(a*11.9,-12.0,0.8);put(a*10.6,10.6,1.0)}
   const fg=new THREE.SphereGeometry(0.07,6,5);
   const fc=['#f2b8c6','#fff3c4','#c9b6e8','#f7c59f'].map(c=>M(c));
   const rnd=mulberry(3);
