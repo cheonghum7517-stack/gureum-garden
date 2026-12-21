@@ -332,12 +332,18 @@ function makeHouse(h){
   g.traverse(o=>{if(o.isMesh){o.userData.place={kind:'house',no:h.no};pickables.push(o)}});
   scene.add(g); h.obj=g;
 }
+const plotTex=new THREE.TextureLoader().load('assets/village/plot_felt.webp',t=>{t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true});
+plotTex.colorSpace=THREE.SRGBColorSpace;
 function makePlot(h){
   const mine=h.no===MY_HOUSE; const g=new THREE.Group();
   const frame=box(1.8,0.14,1.8,mat.wood); frame.position.y=0.07; g.add(frame);
   const soil=box(1.6,0.16,1.6,mat.soil); soil.position.y=0.09; g.add(soil);
   for(let k=-1;k<=1;k++){const f=box(1.5,0.05,0.12,mat.soilD);f.position.set(0,0.18,k*0.48);g.add(f)}
-  if(mine){ h.soil=soil; h.cropGroup=new THREE.Group(); g.add(h.cropGroup); }   // 내 텃밭: 심은 것·자란 만큼 그림(아래 '텃밭')
+  // 펠트 텃밭 그림(12-21, 위에서 본 그림 한 장)을 윗면에 깖. 상자 모형은 클릭·그림자용으로 남기고 안 보이게
+  const topM=new THREE.MeshStandardMaterial({map:plotTex,transparent:true,roughness:1});
+  const top=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.9),topM); top.rotation.x=-Math.PI/2; top.position.y=0.185; top.receiveShadow=true; g.add(top);
+  [frame,soil,...g.children.filter(o=>o!==top&&o!==frame&&o!==soil)].forEach(o=>{o.material=Object.assign(o.material.clone(),{colorWrite:false,depthWrite:false})});
+  if(mine){ h.soil=soil; h.plotTop=topM; h.cropGroup=new THREE.Group(); g.add(h.cropGroup); }   // 내 텃밭: 심은 것·자란 만큼 그림(아래 '텃밭')
   g.position.set(h.px,0,h.pz);
   g.traverse(o=>{if(o.isMesh){o.userData.place={kind:'plot',no:h.no};pickables.push(o)}});
   scene.add(g);
@@ -638,11 +644,11 @@ function paintFarm(){
   const h=houseOf(MY_HOUSE); if(!h||!h.cropGroup)return;
   const g=h.cropGroup; while(g.children.length)g.remove(g.children[0]);
   const f=farmState();
-  h.soil.material=(f.wateredToday)?mat.soilD:mat.soil;               // 오늘 물 준 흙은 짙게
+  h.plotTop.color.set(f.wateredToday?'#9c8a7a':'#ffffff');           // 오늘 물 준 흙은 짙게
   if(f.st==='empty')return;
   const leafM=M(f.c.leaf), fruitM=M(f.c.col), sg=new THREE.SphereGeometry(1,10,8), cg=new THREE.ConeGeometry(1,1,6);
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
-    const x=a*0.48, z=b*0.48+0.12;
+    const x=a*0.48, z=b*0.46-0.07;                                    // 펠트 밭 그림의 고랑 3줄 위
     if(f.st==='growing'&&f.n===0){const s=new THREE.Mesh(sg,mat.soilD);s.scale.set(.07,.04,.07);s.position.set(x,0.19,z);g.add(s);continue}  // 막 심은 씨앗
     const k=f.st==='ready'?1:0.35+0.5*f.grow;                          // 자란 만큼 잎 키우기
     for(const r of[-0.5,0.5]){const l=new THREE.Mesh(cg,leafM);l.scale.set(.07*k,.3*k,.07*k);l.rotation.z=r;l.position.set(x+r*0.08,0.18+0.13*k,z);l.castShadow=true;g.add(l)}
