@@ -120,9 +120,9 @@
   #bagList .empty{grid-column:1/-1;font-size:12.5px;color:var(--ink2);padding:10px 2px}
 
   #toast{position:fixed;left:50%;top:calc(120px + env(safe-area-inset-top));transform:translate(-50%,0);
-    background:rgba(255,252,246,.95);border:1px solid #e6d5b4;border-radius:999px;padding:7px 14px;
-    font-size:12px;font-weight:700;color:#7a5f42;opacity:0;transition:opacity .3s;pointer-events:none;
-    white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+    background:rgba(255,252,246,.95);border:1px solid #e6d5b4;border-radius:16px;padding:7px 14px;
+    font-size:12px;font-weight:700;line-height:1.45;color:#7a5f42;opacity:0;transition:opacity .3s;pointer-events:none;
+    width:max-content;max-width:min(92vw,440px);text-align:center;word-break:keep-all;overflow-wrap:anywhere}   /* 긴 안내(분양 선물 등)는 잘리지 않고 두 줄로 */
   #toast.on{opacity:1}
   #fishBtn{position:fixed;left:50%;transform:translate(-50%,8px);bottom:calc(102px + env(safe-area-inset-bottom));
     min-height:40px;padding:0 18px;border-radius:999px;border:1px solid #9cc3cc;background:#e4f1f4;font-weight:800;
