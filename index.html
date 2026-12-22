@@ -143,6 +143,7 @@
   #load.off{opacity:0;pointer-events:none}
 </style>
 <script src="/assets/shared/paw-wallet.js?v=20261222"></script>
+<script src="/assets/shared/dog-look.js?v=20261223"></script>
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -625,11 +626,26 @@ function standCard(footY){const g=new THREE.PlaneGeometry(1,1);g.translate(0,0.5
 const avatar=standCard(0.012); scene.add(avatar);
 const avSh=new THREE.Mesh(new THREE.CircleGeometry(0.26,20),mat.shadow); avSh.rotation.x=-Math.PI/2; avSh.scale.set(1.2,0.7,1); scene.add(avSh);
 function avSize(t){const h=CHARS[charKey].h;const im=t&&t.image;return[im?h*im.width/im.height:h*0.47,h]}
-const dogTex=[], dogTexR=[]; let dogIdle=null, dogIdleR=null;   // R: 오른쪽으로 갈 때 쓰는 그림(왼쪽 그림을 좌우로 뒤집어 저장한 파일, assets/village/dog_pome_*_r)
+const dogTex=[], dogTexR=[]; let dogIdle=null, dogIdleR=null;   // R: 오른쪽으로 갈 때 쓰는 그림(loadDogLook에서 왼쪽 그림을 뒤집어 만듦)
 const dog=standCard(0.04); const DOG_H=0.58; dog.scale.set(DOG_H*284/250,DOG_H*STAND_K,1); scene.add(dog);
 const dogSh=new THREE.Mesh(new THREE.CircleGeometry(0.25,20),mat.shadow); dogSh.rotation.x=-Math.PI/2; dogSh.scale.set(1.2,0.7,1); scene.add(dogSh);
 const loader=new THREE.TextureLoader();
 const loadT=u=>new Promise(r=>loader.load(u,t=>{t.colorSpace=THREE.SRGBColorSpace;r(t)},undefined,()=>r(null)));
+/* 마을 강아지 = 방에서 고른 우리 아이(견종 몸 + 털색, assets/shared/dog-look.js). 12-22 전엔 늘 크림 포메였음.
+   오른쪽으로 갈 때 그림은 왼쪽 그림을 캔버스에서 좌우로 뒤집어 만든다. */
+async function loadDogLook(){
+  const G=window.GureumDog, look=G.readLook(), body=G.bodyOf(look.breed), dir=G.BODIES[body].dir;
+  const img=u=>new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=u});
+  const tex=cv=>{const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t};
+  const paint=(im,flip)=>{const src=G.recolorCanvas(im,look.coat,body);if(!flip)return tex(src);
+    const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d');
+    g.translate(c.width,0);g.scale(-1,1);g.drawImage(src,0,0);return tex(c)};
+  const walk=await Promise.all([1,2,3,4,5,6,7,8].map(i=>img(dir+'pome_walk_f'+i+'.webp')));
+  const idle=await img(dir+(body==='pome'?'mot_idle1.webp':'mot_idle_l01.webp'));
+  walk.forEach(im=>{if(im){dogTex.push(paint(im,false));dogTexR.push(paint(im,true))}});
+  if(idle){dogIdle=paint(idle,false);dogIdleR=paint(idle,true)}
+  window.__villageDog={breed:look.breed,body,coat:look.coat,frames:dogTex.length};
+}
 
 const me={x:0,z:0,path:null,onArrive:null,face:1};
 const pup={x:0,z:0,face:-1,frame:0,ft:0,moving:false};
@@ -1079,12 +1095,7 @@ function tick(now){
 
 /* ---------- 15. 시작 ---------- */
 (async()=>{
-  const fr=await Promise.all([1,2,3,4,5,6,7,8].map(i=>loadT('assets/room3d/pome_walk_f'+i+'.webp')));
-  fr.forEach(t=>t&&dogTex.push(t));
-  dogIdle=await loadT('assets/room3d/mot_idle1.webp');
-  const frR=await Promise.all([1,2,3,4,5,6,7,8].map(i=>loadT('assets/village/dog_pome_walk_r'+i+'.webp')));
-  frR.forEach(t=>t&&dogTexR.push(t));
-  dogIdleR=await loadT('assets/village/dog_pome_idle_r.webp');
+  await loadDogLook();
   await Promise.all(['f','m'].flatMap(k=>DIRS.map(async d=>{const t=await Promise.all([1,2,3,4,5,6,7,8].map(i=>loadT('assets/village/avatar_'+k+'_'+d+i+'.webp')));t.forEach(x=>x&&avTex[k][d].push(x))})));
   const start=owner?houseOf(MY_HOUSE).door:STOP;                    // 처음 온 게스트·손님은 구름 정류장(마을)에서 시작
   computeView(); placeAt(start.x,start.z+(owner?0.2:0)); paintCoin(); if(owner)paintFarm();

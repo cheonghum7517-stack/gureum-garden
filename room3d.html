@@ -259,6 +259,7 @@
   .onbSw button{width:30px;height:30px;border-radius:50%;border:2px solid #fff;padding:0;
     box-shadow:0 0 0 1px rgba(150,120,85,.5)}
   .onbSw button.on{box-shadow:0 0 0 2.5px var(--accent)}
+  .onbSw button.orig{background:#fffaf1;color:var(--ink2);font:800 9.5px/1 inherit;letter-spacing:-.04em;border:2px dashed rgba(160,130,95,.55)}   /* 원래 색(털색 안 입힘) */
   .onbF{display:flex;flex-direction:column;gap:4px;text-align:left;font-size:11px;font-weight:700;
     color:var(--ink2);margin-bottom:10px}
   body.night .onbF{color:#a9b4d4}
@@ -531,7 +532,7 @@
   @keyframes memPulse{0%{box-shadow:0 0 0 0 rgba(201,166,112,.9)}100%{box-shadow:0 0 0 14px rgba(201,166,112,0)}}
   .pulse{animation:memPulse .7s ease-out}
 
-  /* ── 2단계 · 미니 상태창 (배고픔 · 목마름 · 행복도) ── */
+  /* ── 2단계 · 미니 상태창 (배부름 · 목마름 · 행복도) — 막대가 찰수록 좋다(12-22: '배고픔 0'이 헷갈려 배부름으로) ── */
   #flowerTabs{display:none !important}   /* 추모하기 = 헌화 전용(소품은 8칸 자리 탭으로) */
   #stat{position:absolute;left:50%;transform:translate(-50%,0);top:calc(54px + env(safe-area-inset-top));
     display:flex;gap:8px;align-items:stretch;padding:6px 9px 7px;border-radius:15px;z-index:6;
@@ -717,6 +718,7 @@
   #guestNb.on{display:block}
 </style>
 <script src="/assets/shared/paw-wallet.js?v=20261222"></script>
+<script src="/assets/shared/dog-look.js?v=20261223"></script>
 </head>
 <body>
 <div id="stage">
@@ -744,7 +746,7 @@
 
   <div id="stat" role="status" aria-label="아이 상태">
     <div class="st" id="stHunger">
-      <span class="hd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 11.6h17.2c0 3.8-3.9 6.6-8.6 6.6s-8.6-2.8-8.6-6.6z"/><path d="M7.6 8.4c.5-1.4 1.7-2.3 3.1-2.3M14 8.4c.4-1 1.2-1.8 2.4-2"/></svg><em>배고픔</em><b>78</b></span>
+      <span class="hd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 11.6h17.2c0 3.8-3.9 6.6-8.6 6.6s-8.6-2.8-8.6-6.6z"/><path d="M7.6 8.4c.5-1.4 1.7-2.3 3.1-2.3M14 8.4c.4-1 1.2-1.8 2.4-2"/></svg><em>배부름</em><b>78</b></span>
       <span class="tr"><i></i></span>
     </div>
     <div class="st" id="stThirst">
@@ -3559,99 +3561,16 @@ let bFollowEl=null;
 function syncCamRight(){ camRight.setFromMatrixColumn(viewCam.matrixWorld,0); }
 
 /* ---------- 우리 아이 강아지 모습(견종 몸 + 털색) ----------
-   털색: 포메 인형 원본의 털(밝고 채도 있는 부분)만 사진에서 뽑은 색으로 바꾼다.
-   눈·코·그림자처럼 어둡거나 채도가 없는 부분은 그대로 둔다. 브라우저에서 처리(서버·비용 없음).
-   견종 몸: 그림 폴더가 있는 몸(BODIES)만 쓴다. 아직 그림이 없는 견종은 가장 가까운 몸(BREEDS[].body)에
-   털색만 입힌다. 새 견종 그림이 생기면 BODIES에 폴더를 넣고 BREEDS[].body를 바꾸면 된다.
-   폴더 안 파일 이름은 포메와 같다(pome_walk_f1~8, mot_*). */
-const DOG_KEY='gureum_room3d_dog_v1';
-const BODIES={
-  pome:{dir:'assets/room3d/',tint:'warm'},                       // 크림 포메 인형(원본)
-  maltese:{dir:'assets/room3d/breeds/maltese/',tint:'light'},     // 흰 말티즈 인형(귀 처진 몸)
-  poodle:{dir:'assets/room3d/breeds/poodle/',tint:'warm',baseL:0.57},  // 살구색 토이푸들 인형(곱슬 털, baseL = 털 밝기 중앙값 실측)
-  chihuahua:{dir:'assets/room3d/breeds/chihuahua/',tint:'warm',baseL:0.67},  // 크림 치와와 인형(큰 귀, 가슴 흰 털은 채도가 낮아 거의 그대로)
-  shihtzu:{dir:'assets/room3d/breeds/shihtzu/',tint:'warm',baseL:0.735},  // 흰+황갈 시츄 인형(황갈 얼룩만 털색이 바뀐다)
-  jindo:{dir:'assets/room3d/breeds/jindo/',tint:'light'},                 // 흰 진돗개 인형(선 귀, 말린 꼬리)
-  yorkie:{dir:'assets/room3d/breeds/yorkie/',tint:'warm',baseL:0.58},      // 황갈+회청 요크셔 인형(황갈 털만 털색이 바뀐다)
-  bichon:{dir:'assets/room3d/breeds/bichon/',tint:'light'},               // 흰 비숑 인형(동그란 솜뭉치 머리, 곱슬 털)
-  corgi:{dir:'assets/room3d/breeds/corgi/',tint:'warm',baseL:0.63},       // 황갈+흰 웰시코기 인형(큰 선 귀, 황갈 털만 털색이 바뀐다)
-  golden:{dir:'assets/room3d/breeds/golden/',tint:'warm',baseL:0.64},     // 금빛 골든리트리버 인형(처진 귀)
-  beagle:{dir:'assets/room3d/breeds/beagle/',tint:'warm',baseL:0.58}      // 검정·황갈·흰 비글 인형(황갈 털만 털색이 바뀐다)
-};
-const BREEDS=[
-  {id:'pome',label:'포메라니안',body:'pome'},{id:'maltese',label:'말티즈',body:'maltese'},
-  {id:'bichon',label:'비숑',body:'bichon'},{id:'poodle',label:'푸들',body:'poodle'},
-  {id:'shih',label:'시츄',body:'shihtzu'},{id:'jindo',label:'진돗개',body:'jindo'},{id:'yorkie',label:'요크셔테리어',body:'yorkie'},{id:'chihuahua',label:'치와와',body:'chihuahua'},{id:'corgi',label:'웰시코기',body:'corgi'},
-  {id:'golden',label:'골든리트리버',body:'golden'},{id:'beagle',label:'비글',body:'beagle'},
-  {id:'mix',label:'믹스·기타',body:'pome'}
-];
-function bodyOf(breed){
-  const b=BREEDS.find(x=>x.id===breed);
-  return (b&&BODIES[b.body])?b.body:'pome';
-}
+   견종 몸(BODIES)·견종 목록(BREEDS)·털색 칠하기는 마을과 같이 쓰려고 assets/shared/dog-look.js에 있다. */
+const {DOG_KEY,BODIES,BREEDS,bodyOf,validCoat}=window.GureumDog;
 let dogBody='pome', dogBodyWant='pome';                 // 화면에 올라간 몸 / 받고 있는 몸(loadDog 때 정해진다)
-const COAT_BASE=[235,210,176];                         // 포메 인형 원본 털 중앙값(실측)
-const COAT_BASE_L=(0.299*COAT_BASE[0]+0.587*COAT_BASE[1]+0.114*COAT_BASE[2])/255;
-function validCoat(c){
-  return (Array.isArray(c)&&c.length===3&&c.every(v=>Number.isFinite(v)&&v>=0&&v<=255))?c.map(v=>Math.round(v)):null;
-}
-function loadDogLook(){
-  try{
-    const o=JSON.parse(localStorage.getItem(DOG_KEY)||'null');
-    if(o&&typeof o==='object'){
-      const b=BREEDS.some(x=>x.id===o.breed)?o.breed:'pome';
-      return {breed:b,coat:validCoat(o.coat)};
-    }
-  }catch(e){}
-  return {breed:'pome',coat:null};
-}
+const loadDogLook=window.GureumDog.readLook;
 let dogLook=loadDogLook();
 function saveDogLook(){
   try{ localStorage.setItem(DOG_KEY,JSON.stringify({v:1,breed:dogLook.breed,coat:dogLook.coat,at:Date.now()})); cloudDirty(); return true; }
   catch(e){ return false; }
 }
-const COAT_LIGHT_L=0.88;                                // 흰 말티즈 인형 털 밝기 중앙값(실측)
-function recolorCanvas(img,coat,body){
-  const w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
-  const c=CV(w,h), g=c.getContext('2d',{willReadFrequently:true});
-  g.drawImage(img,0,0);
-  if(!coat) return c;
-  const d=g.getImageData(0,0,w,h), p=d.data;
-  const tr=coat[0], tg=coat[1], tb=coat[2];
-  if((BODIES[body||dogBody]||BODIES.pome).tint==='light'){
-    /* 흰 몸: 채도가 거의 없는 밝은 털만 바꾼다. 눈·코(어둡다)·혀·발바닥(분홍·갈색, 채도 있다)은 그대로 */
-    for(let i=0;i<p.length;i+=4){
-      if(p[i+3]===0) continue;
-      const r=p[i], gg=p[i+1], b=p[i+2];
-      const mx=Math.max(r,gg,b), mn=Math.min(r,gg,b);
-      const sat=(mx-mn)/(mx+0.001);
-      const L=(0.299*r+0.587*gg+0.114*b)/255;
-      let w1=(L-0.42)/0.18;   w1=w1<0?0:(w1>1?1:w1);
-      let w2=(0.30-sat)/0.12; w2=w2<0?0:(w2>1?1:w2);
-      const wt=w1*w2; if(wt<=0) continue;
-      const k=Math.min(1.12,L/COAT_LIGHT_L);
-      const nr=Math.min(255,tr*k), ng=Math.min(255,tg*k), nb=Math.min(255,tb*k);
-      p[i]=r+(nr-r)*wt; p[i+1]=gg+(ng-gg)*wt; p[i+2]=b+(nb-b)*wt;
-    }
-    g.putImageData(d,0,0);
-    return c;
-  }
-  for(let i=0;i<p.length;i+=4){
-    if(p[i+3]===0) continue;
-    const r=p[i], gg=p[i+1], b=p[i+2];
-    const mx=Math.max(r,gg,b), mn=Math.min(r,gg,b);
-    const sat=(mx-mn)/(mx+0.001);
-    const L=(0.299*r+0.587*gg+0.114*b)/255;
-    let w1=(sat-0.06)/0.12; w1=w1<0?0:(w1>1?1:w1);
-    let w2=(L-0.18)/0.15;   w2=w2<0?0:(w2>1?1:w2);
-    const wt=w1*w2; if(wt<=0) continue;
-    const k=L/((BODIES[body||dogBody]||BODIES.pome).baseL||COAT_BASE_L);
-    const nr=Math.min(255,tr*k), ng=Math.min(255,tg*k), nb=Math.min(255,tb*k);
-    p[i]=r+(nr-r)*wt; p[i+1]=gg+(ng-gg)*wt; p[i+2]=b+(nb-b)*wt;
-  }
-  g.putImageData(d,0,0);
-  return c;
-}
+function recolorCanvas(img,coat,body){ return window.GureumDog.recolorCanvas(img,coat,body||dogBody); }
 /* 강아지 텍스처 — 원본 이미지를 들고 있다가 털색이 바뀌면 다시 칠한다 */
 function dogTexFromImg(img){
   const t=new THREE.Texture(dogLook.coat?recolorCanvas(img,dogLook.coat):img);
@@ -8173,6 +8092,11 @@ function onbDrawDog(cv,coat,breed){
 }
 function onbRenderSw(){
   onbSwEl.innerHTML='';
+  /* 맨 앞 = 원래 색(털색을 안 입힌 인형 그대로). 여러 색 견종은 견종을 고르면 이걸로 돌아간다 */
+  const o=document.createElement('button'); o.type='button'; o.className='orig'+(onbCoat?'':' on');
+  o.textContent='원래'; o.setAttribute('aria-label','원래 색');
+  o.onclick=()=>{ onbSetCoat(null,null); };
+  onbSwEl.appendChild(o);
   const list=(onbAutoCoat?[onbAutoCoat]:[]).concat(ONB_SWATCH);
   list.forEach((c,i)=>{
     const b=document.createElement('button'); b.type='button';
@@ -8185,7 +8109,7 @@ function onbRenderSw(){
 }
 function onbSetCoat(c,pin){
   onbCoat=validCoat(c);
-  if(pin){ onbPinEl.style.display='block'; onbPinEl.style.left=pin[0]+'%'; onbPinEl.style.top=pin[1]+'%';
+  if(pin&&onbCoat){ onbPinEl.style.display='block'; onbPinEl.style.left=pin[0]+'%'; onbPinEl.style.top=pin[1]+'%';
     onbPinEl.style.background='rgb('+onbCoat.join(',')+')'; }
   else onbPinEl.style.display='none';
   onbRenderSw(); onbDrawDog(onbDogCv,onbCoat,onbBreed);
@@ -8195,7 +8119,12 @@ function onbRenderBreeds(){
   for(const b of BREEDS){
     const el=document.createElement('button'); el.type='button';
     el.textContent=b.label; if(b.id===onbBreed) el.className='on';
-    el.onclick=()=>{ onbBreed=b.id; onbRenderBreeds(); onbDrawDog(onbDogCv,onbCoat,onbBreed); };
+    el.onclick=()=>{
+      onbBreed=b.id; onbRenderBreeds();
+      /* 여러 색 견종(시츄·요크셔·코기·비글)은 털색을 입히면 황갈 무늬만 바뀌어 어색하다 → 원래 색으로 */
+      if(BODIES[bodyOf(onbBreed)].multi) onbSetCoat(null,null);
+      else onbDrawDog(onbDogCv,onbCoat,onbBreed);
+    };
     onbBreedsEl.appendChild(el);
   }
 }
@@ -8268,7 +8197,7 @@ onbFileEl.addEventListener('change',()=>{
     im.onload=()=>{
       onbFile=f;
       onbAutoCoat=onbDrawPhoto(im);
-      onbShowStep(2); onbRenderBreeds(); onbSetCoat(onbAutoCoat,null);
+      onbShowStep(2); onbRenderBreeds(); onbSetCoat(BODIES[bodyOf(onbBreed)].multi?null:onbAutoCoat,null);
     };
     im.src=fr.result;
   };
