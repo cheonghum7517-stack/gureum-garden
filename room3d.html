@@ -3569,12 +3569,15 @@ const BODIES={
   pome:{dir:'assets/room3d/',tint:'warm'},                       // 크림 포메 인형(원본)
   maltese:{dir:'assets/room3d/breeds/maltese/',tint:'light'},     // 흰 말티즈 인형(귀 처진 몸)
   poodle:{dir:'assets/room3d/breeds/poodle/',tint:'warm',baseL:0.57},  // 살구색 토이푸들 인형(곱슬 털, baseL = 털 밝기 중앙값 실측)
-  chihuahua:{dir:'assets/room3d/breeds/chihuahua/',tint:'warm',baseL:0.67}  // 크림 치와와 인형(큰 귀, 가슴 흰 털은 채도가 낮아 거의 그대로)
+  chihuahua:{dir:'assets/room3d/breeds/chihuahua/',tint:'warm',baseL:0.67},  // 크림 치와와 인형(큰 귀, 가슴 흰 털은 채도가 낮아 거의 그대로)
+  shihtzu:{dir:'assets/room3d/breeds/shihtzu/',tint:'warm',baseL:0.735},  // 흰+황갈 시츄 인형(황갈 얼룩만 털색이 바뀐다)
+  jindo:{dir:'assets/room3d/breeds/jindo/',tint:'light'},                 // 흰 진돗개 인형(선 귀, 말린 꼬리)
+  yorkie:{dir:'assets/room3d/breeds/yorkie/',tint:'warm',baseL:0.58}       // 황갈+회청 요크셔 인형(황갈 털만 털색이 바뀐다)
 };
 const BREEDS=[
   {id:'pome',label:'포메라니안',body:'pome'},{id:'maltese',label:'말티즈',body:'maltese'},
   {id:'bichon',label:'비숑',body:'maltese'},{id:'poodle',label:'푸들',body:'poodle'},
-  {id:'shih',label:'시츄',body:'maltese'},{id:'chihuahua',label:'치와와',body:'chihuahua'},{id:'corgi',label:'웰시코기',body:'pome'},
+  {id:'shih',label:'시츄',body:'shihtzu'},{id:'jindo',label:'진돗개',body:'jindo'},{id:'yorkie',label:'요크셔테리어',body:'yorkie'},{id:'chihuahua',label:'치와와',body:'chihuahua'},{id:'corgi',label:'웰시코기',body:'pome'},
   {id:'golden',label:'골든리트리버',body:'maltese'},{id:'beagle',label:'비글',body:'maltese'},
   {id:'mix',label:'믹스·기타',body:'pome'}
 ];
@@ -6496,7 +6499,7 @@ let activeSnack=null;   // {id, mesh, t, eat}
 /* 간식(px,pz)을 먹을 때 아이가 설 자리. 입은 간식보다 살짝 뒤(카메라 반대쪽)에 맞춰,
    간식이 아이 머리보다 앞에 그려지게 한다 — 같은 깊이면 숙인 머리에 가려 안 보였다 */
 /* 간식 2컷(고개 숙여 입 벌려 집기)에서 입 자리(캔버스 비율) — 간식이 바로 이 입 앞에 놓인다 */
-const SNACK_MOUTH={pome:{u:0.34,v:0.85}, maltese:{u:0.27,v:0.90}, poodle:{u:0.34,v:0.85}, chihuahua:{u:0.37,v:0.83}};   // 몸(포메·말티즈·푸들·치와와)마다 그림 속 입 자리가 다르다
+const SNACK_MOUTH={pome:{u:0.34,v:0.85}, maltese:{u:0.27,v:0.90}, poodle:{u:0.34,v:0.85}, chihuahua:{u:0.37,v:0.83}, shihtzu:{u:0.29,v:0.60}, jindo:{u:0.23,v:0.60}, yorkie:{u:0.26,v:0.62}};   // 몸마다 그림 속 입 자리가 다르다
 function snackSpot(px,pz){
   const y0=groundAt(px,pz), fx=camFwdX(), fz=camFwdZ();
   return dogSpotForCanvasPoint('snack',(SNACK_MOUTH[dogBody]||SNACK_MOUTH.pome).u,(SNACK_MOUTH[dogBody]||SNACK_MOUTH.pome).v,new THREE.Vector3(px-fx*0.10,y0+0.035,pz-fz*0.10),'left',y0);

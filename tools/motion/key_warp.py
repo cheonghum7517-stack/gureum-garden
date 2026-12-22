@@ -40,6 +40,7 @@ def find_head(pre, name):
     lab, k = label(dark)
     sizes = np.bincount(lab.ravel())[1:]
     idx = np.argsort(-sizes)[:2] + 1
+    if len(idx) < 2: idx = np.array([idx[0], idx[0]])   # 고개 숙인 컷은 눈·코가 한 덩어리로만 잡힐 때가 있다
     (y1, x1), (y2, x2) = [center_of_mass(dark, lab, i) for i in idx]
     d = max(30.0, math.hypot(x2 - x1, y2 - y1))
     return ((x1 + x2) / 2, (y1 + y2) / 2 + 0.15 * d, d)
