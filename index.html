@@ -53,6 +53,10 @@
   .chip{background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:3px 10px;
     font-size:11.5px;font-weight:700;white-space:nowrap}
   body.night .chip{background:rgba(34,42,70,.9);border-color:rgba(160,175,215,.35)}
+  @media (max-width:430px){                 /* 폰: 칩 4개가 한 줄에 들어가게(발도장이 두 자리를 넘으면 '가방'이 둘째 줄로 밀렸음, 12-22) */
+    .chips{gap:4px;flex-wrap:nowrap}
+    .chip,#cChar,#cBag{padding:3px 7px;font-size:11px}
+  }
   #guestBar{display:none;margin:6px auto 0;max-width:340px;background:#fff1d6;border:1px solid var(--accent);
     border-radius:12px;padding:6px 10px;font-size:12px;font-weight:700;pointer-events:none}
   body.guest #guestBar{display:block}
