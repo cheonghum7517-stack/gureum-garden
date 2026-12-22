@@ -464,7 +464,7 @@ function flat(sh,m,y){const g=new THREE.ShapeGeometry(sh,1);g.rotateX(Math.PI/2)
   { const g=new THREE.Group();                         // 가운데 정자(쉼터)
     const fl=box(PLAT*2,0.12,PLAT*2,deckM); fl.position.y=BOARD_Y-0.06; g.add(fl);
     for(const a of[-1,1])for(const b of[-1,1]){const p=box(0.1,1.1,0.1,railM);p.position.set(a*(PLAT-0.12),BOARD_Y+0.55,b*(PLAT-0.12));g.add(p)}
-    const rf=new THREE.Mesh(new THREE.ConeGeometry(PLAT*1.45,0.6,4),M('#8f6a4e'));rf.rotation.y=Math.PI/4;rf.position.y=BOARD_Y+1.38;rf.castShadow=true;g.add(rf);
+    // 지붕은 뺌(12-22 사용자): 정자 위에 서면 사람 머리가 지붕 밖으로 튀어나와 보였음
     scene.add(g); tag(g); }
   // 작은 나룻배
   const boat=new THREE.Group();
