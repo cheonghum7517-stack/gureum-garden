@@ -19,7 +19,7 @@
 <meta property="og:site_name" content="구름별 정원">
 <meta property="og:title" content="구름별 정원 — 떠난 아이와 다시 만나는 구름마을">
 <meta property="og:description" content="내 아이 방을 꾸미고, 텃밭을 가꾸고, 이웃 집에 놀러 가는 반려동물 추모 마을.">
-<meta property="og:image" content="https://gureum-garden.pages.dev/og-cover.png">
+<meta property="og:image" content="https://gureum-garden.pages.dev/og-cover.jpg?v=20261223">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://gureum-garden.pages.dev/">
@@ -27,7 +27,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="구름별 정원 — 떠난 아이와 다시 만나는 구름마을">
 <meta name="twitter:description" content="내 아이 방을 꾸미고, 텃밭을 가꾸고, 이웃 집에 놀러 가는 반려동물 추모 마을.">
-<meta name="twitter:image" content="https://gureum-garden.pages.dev/og-cover.png">
+<meta name="twitter:image" content="https://gureum-garden.pages.dev/og-cover.jpg?v=20261223">
 <style>
   :root{
     --ink:#5a4432; --ink2:#8d7455; --line:rgba(160,130,95,.38);
@@ -666,7 +666,18 @@ const avatarB=standCard(0.012); avatarB.visible=false; avatarB.renderOrder=-1; s
 const avSh=new THREE.Mesh(new THREE.CircleGeometry(0.26,20),mat.shadow); avSh.rotation.x=-Math.PI/2; avSh.scale.set(1.2,0.7,1); scene.add(avSh);
 function avSize(t){const h=CHARS[charKey].h;const im=t&&t.image;return[im?h*im.width/im.height:h*0.47,h]}
 const dogTex=[], dogTexR=[]; let dogIdle=null, dogIdleR=null;   // R: 오른쪽으로 갈 때 쓰는 그림(loadDogLook에서 왼쪽 그림을 뒤집어 만듦)
-const dog=standCard(0.04); const DOG_H=0.58; dog.scale.set(DOG_H*284/250,DOG_H*STAND_K,1); scene.add(dog);
+const dog=standCard(0); const DOG_H=0.58; dog.scale.set(DOG_H*284/250,DOG_H*STAND_K,1); scene.add(dog);
+/* 강아지 그림마다 캔버스 크기·발 아래 여백이 달라서(걷기 284×250, 서기 301×248 …) 캔버스 비율로 늘리면 서 있을 때 작아 보였음(12-23 사용자 제보).
+   방(room3d)과 같은 표로 '픽셀 1개 = 같은 크기'에 맞추고, 모션별 체구 배율(MOT_SCALE)도 방과 같게 쓴다. 걷기 크기는 예전 그대로. */
+const DOG_GRP={walk:{d:[284,250,0],ms:0.96},stand:{d:[301,248,7],ms:1.05},idleq:{d:[301,248,7],ms:1.176},snk:{d:[301,248,7],ms:1.05},belly:{d:[345,220,7],ms:1.071}};
+const DOG_SINK=0.04*DOG_H*STAND_K;                    // 발이 그림자에 살짝 묻히게(예전과 같은 깊이)
+function dogFrame(tex,g,y0,hop){
+  const G=DOG_GRP[g], k=DOG_H/250*G.ms/0.96;
+  if(dog.material.map!==tex){dog.material.map=tex;dog.material.needsUpdate=true}
+  dog.scale.set(G.d[0]*k,G.d[1]*k*STAND_K,1);
+  dog.position.y=y0-DOG_SINK-G.d[2]*k*STAND_K+(hop||0);
+}
+const dogAct={idleq:[],idleqR:[],snk:[],snkR:[],belly:[],bellyR:[]};   // 신나는 반응 그림(방과 같은 견종 그림)
 const dogSh=new THREE.Mesh(new THREE.CircleGeometry(0.25,20),mat.shadow); dogSh.rotation.x=-Math.PI/2; dogSh.scale.set(1.2,0.7,1); scene.add(dogSh);
 const loader=new THREE.TextureLoader();
 const loadT=u=>new Promise(r=>loader.load(u,t=>{t.colorSpace=THREE.SRGBColorSpace;r(t)},undefined,()=>r(null)));
@@ -684,6 +695,27 @@ async function loadDogLook(){
   walk.forEach(im=>{if(im){dogTex.push(paint(im,false));dogTexR.push(paint(im,true))}});
   if(idle){dogIdle=paint(idle,false);dogIdleR=paint(idle,true)}
   window.__villageDog={breed:look.breed,body,coat:look.coat,frames:dogTex.length};
+  // 반응 그림은 뒤에서 천천히 불러 둔다(처음 반응 때 비어 있지 않게)
+  setTimeout(async()=>{
+    const pad=i=>String(i).padStart(2,'0');
+    const sets=[['idleq',12,i=>'mot_idleq_s'+pad(i)],['snk',5,i=>'mot_snk'+i],['belly',12,i=>'mot_belly_s'+pad(i)]];
+    for(const [g,n,f] of sets){const ims=await Promise.all(Array.from({length:n},(_,i)=>img(dir+f(i+1)+'.webp')));
+      ims.forEach(im=>{if(im){dogAct[g].push(paint(im,false));dogAct[g+'R'].push(paint(im,true))}})}
+    window.__villageDog.act={idleq:dogAct.idleq.length,snk:dogAct.snk.length,belly:dogAct.belly.length};
+  },1200);
+}
+/* 뭔가 얻었을 때 아이도 같이 신나 하기(12-23 사용자: 낚시 성공·수확·발도장·교환 등). 같은 반응이 연달아 나오지 않게 돌려 쓴다.
+   hop: 제자리 콩콩(서기 루프+통통) · wag: 혀 내밀고 좋아하기(간식 조르기 컷) · roll: 배 보이며 뒹굴기(큰 일에만) */
+const CHEER={catch:['hop','wag'],big:['roll','hop'],harvest:['hop','wag'],coin:['wag','hop'],buy:['wag'],plant:['wag']};
+let lastCheer='', lastCheerAt=0;
+function dogCheer(kind){
+  const list=CHEER[kind]||['hop'];
+  let pick=list[0];
+  if(pick===lastCheer&&performance.now()-lastCheerAt<25000&&list.length>1)pick=list[1];
+  const g=pick==='roll'?'belly':pick==='wag'?'snk':'idleq';
+  if(!dogAct[g].length)return;
+  lastCheer=pick;lastCheerAt=performance.now();
+  pup.react={pick,g,t:0,dur:pick==='roll'?2.2:pick==='wag'?1.6:1.5};
 }
 
 const me={x:0,z:0,path:null,onArrive:null,face:1};
@@ -931,7 +963,7 @@ function plant(id){
   w.kk-=c.price; if(!saveWallet(w)){toast('저장이 안 돼서 심지 못했어요');return}
   if(PW)PW.send('buy_seed',id);
   farm={crop:id,planted:todayKST(),water:[]}; saveFarm(); paintFarm(); paintCoin();
-  $('seedSheet').classList.remove('on'); toast(c.name+' 씨앗을 심었어요 · 발도장 '+c.price+'개'); farmCard();
+  $('seedSheet').classList.remove('on'); toast(c.name+' 씨앗을 심었어요 · 발도장 '+c.price+'개'); farmCard(); dogCheer('plant');
 }
 function water(){
   const f=farmState(); if(f.st!=='growing'||f.wateredToday)return;
@@ -944,7 +976,7 @@ function harvest(){
   if(!saveWallet(w)){toast('저장이 안 돼서 거두지 못했어요');return}
   if(PW)PW.send('give',key,f.c.yield);
   farm=null; saveFarm(); paintFarm();
-  toast(f.c.name+' '+f.c.yield+'개를 거뒀어요 · 상점에서 간식으로 바꿀 수 있어요',3200); farmCard();
+  toast(f.c.name+' '+f.c.yield+'개를 거뒀어요 · 상점에서 간식으로 바꿀 수 있어요',3200); farmCard(); dogCheer('harvest');
 }
 $('seedX').onclick=closeSheets;
 /* ---------- 10-2. 낚시 (12-22·23 사용자 확정) ----------
@@ -1046,13 +1078,13 @@ function openFish(mode){
 }
 let fishBusy=false;
 async function buyBait(){if(fishBusy)return;fishBusy=true;const r=await fishAct('buy_bait');fishBusy=false;
-  if(!r.ok){toast(fishWhy(r.why),3000);return}paintCoin();toast('지렁이 미끼를 샀어요 · 발도장 '+BAIT_PRICE+'개');openFish()}
+  if(!r.ok){toast(fishWhy(r.why),3000);return}paintCoin();toast('지렁이 미끼를 샀어요 · 발도장 '+BAIT_PRICE+'개');openFish();dogCheer('buy')}
 async function tradeBait(){if(fishBusy)return;const v=fishView(),c=v.pumpkin?'pumpkin':v.blueberry?'blueberry':null;
   if(!c){toast('단호박이나 블루베리가 있어야 해요 · 텃밭에서 길러요',3000);return}
   fishBusy=true;const r=await fishAct('trade_bait',c);fishBusy=false;
-  if(!r.ok){toast(fishWhy(r.why),3000);return}toast((c==='pumpkin'?'단호박':'블루베리')+' 1개로 떡밥 경단을 만들었어요');openFish()}
+  if(!r.ok){toast(fishWhy(r.why),3000);return}toast((c==='pumpkin'?'단호박':'블루베리')+' 1개로 떡밥 경단을 만들었어요');openFish();dogCheer('buy')}
 async function sellFish(id,n,stay){if(fishBusy)return;fishBusy=true;const r=await fishAct('sell_fish',id,n);fishBusy=false;
-  if(!r.ok){toast(fishWhy(r.why),3000);return}paintCoin();toast(FISH_BY[id].n+' '+n+'마리를 팔았어요 · 발도장 +'+FISH_PRICE[FISH_BY[id].r]*n);if(!stay)openFish('sell')}
+  if(!r.ok){toast(fishWhy(r.why),3000);return}paintCoin();toast(FISH_BY[id].n+' '+n+'마리를 팔았어요 · 발도장 +'+FISH_PRICE[FISH_BY[id].r]*n);if(!stay)openFish('sell');dogCheer('coin')}
 $('fishX').onclick=closeSheets;
 /* 던지기 */
 const WATER_Y=0.07;
@@ -1099,6 +1131,7 @@ async function finishCast(){                                       // 입질이 
   if(!fs.hooked){stopFishing();toast('놓쳤어요… 찌가 잠기면 바로 당겨요 · 미끼는 물고기가 먹었어요',3200);return}
   fs.got=r.got;fs.first=!(fs.dexBefore||[]).includes(r.got);
   fs.phase='catch';fs.t=0;bobber.visible=false;fishLine.visible=false;
+  dogCheer(fs.first||FISH_BY[r.got].r>=2?'big':'catch');
   const tex=await loadT(fishImg(r.got));
   if(tex){if(!catchSp){catchSp=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));catchSp.renderOrder=4;scene.add(catchSp)}
     catchSp.material.map=tex;catchSp.material.needsUpdate=true;catchSp.userData.ar=tex.image.width/tex.image.height;catchSp.visible=true}
@@ -1325,21 +1358,32 @@ function tick(now){
     const [w,h]=avSize(t);avatar.scale.set(w,h*STAND_K,1)}}
   // 아이 따라오기: 발자국을 0.9m 뒤에서 따라감, 멈추면 옆에 앉듯 서기
   let gx,gz;
-  {let acc=0,pt=null;for(let i=trail.length-1;i>0;i--){acc+=Math.hypot(trail[i].x-trail[i-1].x,trail[i].z-trail[i-1].z);if(acc>0.9){pt=trail[i-1];break}}
+  {let acc=0,pt=null;for(let i=trail.length-1;i>0;i--){acc+=Math.hypot(trail[i].x-trail[i-1].x,trail[i].z-trail[i-1].z);if(acc>0.7){pt=trail[i-1];break}}
    if(moving&&pt){gx=pt.x;gz=pt.z}
    else{ // 멈추면 사람 옆 빈자리(데크 위처럼 좁으면 앞·뒤)에 선다
      const c=[[-0.6*me.face,0.12],[0.6*me.face,0.12],[0,0.55],[0,-0.55]].find(([ox,oz])=>free(toCell(me.x+ox),toCell(me.z+oz)))||[0,0.3];
      gx=me.x+c[0];gz=me.z+c[1]}}
-  {const dx=gx-pup.x,dz=gz-pup.z,d=Math.hypot(dx,dz);
-   pup.moving=d>0.06;
-   if(pup.moving){const sp=Math.min(d,(d>1.4?4.2:2.9)*dt);pup.x+=dx/d*sp;pup.z+=dz/d*sp;if(Math.abs(dx)>0.02)pup.face=dx>0?1:-1}}
+  /* 12-23 사용자: 강아지 속도는 사람의 0.8배. 멀어진 만큼만 부드럽게 따라잡고, 다 와 가면 천천히 멈춘다(멈췄다 튀지 않게 속도를 이어서 바꿈) */
+  {const dx=gx-pup.x,dz=gz-pup.z,d=Math.hypot(dx,dz), base=2.7*0.8;
+   let want=d<0.03?0:base*Math.min(1,d/0.35)*(d>0.3?Math.min(1.7,1+(d-0.3)*0.8):1);
+   if(pup.react&&d<1.6)want=0;                                       // 신나 하는 중엔 제자리(너무 멀어지면 따라감)
+   pup.v=(pup.v||0)+(want-(pup.v||0))*Math.min(1,dt*5);
+   const step=Math.min(d,pup.v*dt); if(d>1e-4&&step>0){pup.x+=dx/d*step;pup.z+=dz/d*step}
+   pup.moving=pup.v>0.22;
+   if(Math.abs(dx)>0.18||(pup.moving&&Math.abs(dx)>0.04&&Math.abs(dx)>Math.abs(dz)*0.6))pup.face=dx>0?1:-1;   // 방향이 자잘하게 뒤집히지 않게
+   if(pup.moving){pup.dist=(pup.dist||0)+step;if(pup.dist>0.07){pup.dist=0;pup.frame=(pup.frame+1)%8}}}
+  const dh=heightAt(pup.x,pup.z); dog.position.x=pup.x; dog.position.z=pup.z;
   if(dogTex.length){
-    const R=pup.face>0&&dogTexR.length===dogTex.length, W=R?dogTexR:dogTex;
-    if(pup.moving){pup.ft+=dt;if(pup.ft>1/12){pup.ft=0;pup.frame=(pup.frame+1)%W.length}dog.material.map=W[pup.frame]}
-    else dog.material.map=(R?dogIdleR:dogIdle)||W[0];
-    dog.material.needsUpdate=true;
+    const R=pup.face>0&&dogTexR.length===dogTex.length, W=R?dogTexR:dogTex, y0=dh+FOOT;
+    if(pup.react&&!pup.moving){const r=pup.react;r.t+=dt;const L=dogAct[R?r.g+'R':r.g];
+      if(r.t>=r.dur||!L.length)pup.react=null;
+      else{const fps=r.pick==='hop'?16:r.pick==='wag'?7:8, n=L.length, i=r.pick==='wag'?Math.min(n-1,Math.floor(r.t*fps)%n):Math.floor(r.t*fps)%n;
+        const hop=r.pick==='hop'?Math.abs(Math.sin(r.t*Math.PI*2.6))*0.12*Math.max(0,1-r.t/r.dur*0.6):0;
+        dogFrame(L[i],r.g,y0,hop)}}
+    if(!pup.react||pup.moving){if(pup.moving&&pup.react)pup.react=null;
+      if(pup.moving)dogFrame(W[pup.frame%W.length],'walk',y0);
+      else dogFrame((R?dogIdleR:dogIdle)||W[0],dogIdle?'stand':'walk',y0)}
   }
-  const dh=heightAt(pup.x,pup.z); dog.position.set(pup.x,dh+FOOT,pup.z);
   dogSh.position.set(pup.x,dh+FOOT-0.005,pup.z);
   if(fs){if(me.path)stopFishing();else fishTick(dt,ah)}
   fishBtn.classList.toggle('on',FISHING&&!me.path&&(fs?['bait','cast1','cast2','wait','bite'].includes(fs.phase):nearWater(me.x,me.z)));
