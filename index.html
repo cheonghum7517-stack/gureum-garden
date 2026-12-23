@@ -1024,7 +1024,7 @@ function openFish(mode){
     list.className='';
     const left=FISH_DAY_MAX-v.used;
     row(BAIT.basic.img,'지렁이 미끼','가진 것 '+v.basic+'개 · 발도장 '+BAIT_PRICE+'개에 하나',[['사기',buyBait],['던지기',()=>startCast('basic'),true,!v.basic||left<1]]);
-    row(BAIT.good.img,'떡밥 경단','가진 것 '+v.good+'개 · 희귀·전설이 3배 잘 나와요 · 단호박이나 블루베리 1개와 바꿔요',[['바꾸기',tradeBait],['던지기',()=>startCast('good'),true,!v.good||left<1]]);
+    row(BAIT.good.img,'떡밥 경단','가진 것 '+v.good+'개 · 희귀·전설 3배 · 단호박·블루베리 1개로 바꿔요',[['바꾸기',tradeBait],['던지기',()=>startCast('good'),true,!v.good||left<1]]);
     $('fishHelp').textContent='오늘 남은 낚시 '+Math.max(0,left)+'/'+FISH_DAY_MAX+'번 · 발도장 '+v.kk+'개';
     $('fishB').innerHTML='';
     const s=document.createElement('button');s.textContent='물고기 팔기'+(v.fish.length?' ('+v.fish.reduce((a,x)=>a+x[1],0)+')':'');s.onclick=()=>openFish('sell');
