@@ -1816,13 +1816,13 @@ const workBar=(()=>{const el=document.createElement('div');el.id='workBar';el.in
 function startWork(label,secs,onDone,kind){
   if(work||fs){toast('하던 걸 먼저 마쳐요');return}
   if(me.path){toast('멈춘 다음에 해요');return}
-  closeSheets(); work={label,t:0,dur:secs,done:onDone,kind}; workBar.querySelector('b').textContent=label; workBar.classList.add('on');
+  closeSheets(); work={label,t:0,t0:performance.now(),dur:secs,done:onDone,kind}; workBar.querySelector('b').textContent=label; workBar.classList.add('on');
   NET.act({a:'farm',w:kind,d:+secs.toFixed(1)});
 }
 function stopWork(msg){if(!work)return;work=null;workBar.classList.remove('on');avatar.rotation.z=0;if(msg)toast(msg)}
 function workTick(dt,ah){
   if(!work)return; if(me.path){stopWork('하던 걸 멈췄어요');return}
-  work.t+=dt; const u=Math.min(1,work.t/work.dur);
+  work.t=(performance.now()-work.t0)/1000; const u=Math.min(1,work.t/work.dur);   // 실제 시간 기준(화면이 느려도 제때 끝남)
   workBar.querySelector('s').style.width=(u*100)+'%';
   const v=new THREE.Vector3(me.x,ah+FOOT+CHARS[charKey].h*1.42,me.z).project(cam);
   workBar.style.left=((v.x+1)/2*innerWidth)+'px'; workBar.style.top=((1-v.y)/2*innerHeight)+'px';
@@ -2005,7 +2005,7 @@ function tick(now){
   paintLevel(); setTimeout(paintHouseNames,2500);                    // 레벨 칩·내 이름표, 집 위 별명(10-5)                                  // 함께 있는 마을(10-3) — 화면이 뜬 뒤에 붙음
   requestAnimationFrame(t=>{last=t;tick(t)});
 })();
-window.__village={HOUSES,me,pup,findPath,walkTo,goPlace,cam,NET,BOARD_UI,get view(){return viewMode}};
+window.__village={HOUSES,me,pup,findPath,walkTo,goPlace,cam,NET,BOARD_UI,get work(){return work},get view(){return viewMode}};
 </script>
 </body>
 </html>
