@@ -124,6 +124,30 @@
   #bagList .slot.pic span{position:absolute;right:6px;top:5px;margin:0;font-weight:800;font-size:12px;color:#7a5f42;background:rgba(255,250,240,.9);border-radius:999px;padding:0 6px}
   #seedList .ic{width:40px;height:40px;object-fit:contain;flex:0 0 40px}
 
+  /* 건의함·꼬순내 게시판(12-23) */
+  .sheet textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:9px 10px;font:inherit;font-size:13px;resize:none;background:rgba(255,255,255,.8);color:inherit}
+  body.night .sheet textarea{background:rgba(38,46,76,.7)}
+  .sheet .cnt{font-size:11.5px;color:var(--ink2);align-self:center;flex:0 0 auto;padding:0 4px}
+  #boardSheet{max-height:min(78vh,720px);overflow:auto;bottom:calc(14px + env(safe-area-inset-bottom))}
+  #boardWrite{border:1px dashed var(--line);border-radius:14px;padding:9px;margin:0 0 10px;display:flex;flex-direction:column;gap:7px}
+  #boardWrite .prev{display:none;max-height:150px;border-radius:10px;object-fit:cover;width:100%}
+  #boardList{display:flex;flex-direction:column;gap:10px}
+  .post{border:1px solid var(--line);border-radius:14px;padding:9px 10px;background:rgba(255,255,255,.55)}
+  body.night .post{background:rgba(38,46,76,.55)}
+  .post .who{font-weight:800;font-size:12.5px}.post .who span{font-weight:600;color:var(--ink2);margin-left:6px;font-size:11.5px}
+  .post img.ph{display:block;width:100%;max-height:300px;object-fit:cover;border-radius:10px;margin:7px 0 4px}
+  .post .tx{font-size:13px;white-space:pre-wrap;word-break:break-word;margin:5px 0}
+  .post .acts{display:flex;gap:6px;align-items:center}
+  .post .acts button{flex:0 0 auto;min-height:32px;padding:0 12px;font-size:12.5px;border-radius:999px}
+  .post .acts button.liked{background:#f8d3dc;border-color:#e9a3b5}
+  .post .acts .sp{flex:1}
+  .post .acts button.lite{border:0;background:none;box-shadow:none;color:var(--ink2);padding:0 6px;font-size:11.5px}
+  .post .cms{margin-top:7px;display:none;flex-direction:column;gap:5px}.post.open .cms{display:flex}
+  .post .cm{font-size:12.5px;display:flex;gap:6px;align-items:baseline}.post .cm b{flex:0 0 auto}.post .cm .t{flex:1;word-break:break-word}
+  .post .cm button{flex:0 0 auto;min-height:0;border:0;background:none;box-shadow:none;color:var(--ink2);font-size:11px;padding:0 2px}
+  .post .cmw{display:flex;gap:6px}.post .cmw input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit;font-size:12.5px;background:rgba(255,255,255,.8);color:inherit}
+  .post .cmw button{flex:0 0 auto;min-height:34px;padding:0 12px}
+  #boardList .empty{font-size:12.5px;color:var(--ink2);padding:8px 2px}
   #toast{position:fixed;left:50%;top:calc(120px + env(safe-area-inset-top));transform:translate(-50%,0);
     background:rgba(255,252,246,.95);border:1px solid #e6d5b4;border-radius:16px;padding:7px 14px;
     font-size:12px;font-weight:700;line-height:1.45;color:#7a5f42;opacity:0;transition:opacity .3s;pointer-events:none;
@@ -207,6 +231,29 @@
   <p id="fishHelp"></p>
   <div id="fishList"></div>
   <div class="row" id="fishB"></div>
+</div>
+
+<div class="sheet" id="sugSheet">
+  <button class="x" id="sugX" aria-label="닫기">×</button>
+  <h2>마을 건의함</h2>
+  <p id="sugHelp">마을에 바라는 점이나 불편한 점을 남겨 주세요. 운영자가 하나씩 읽어요.</p>
+  <div id="sugForm"><textarea id="sugText" maxlength="500" rows="4" placeholder="예: 연못에 오리가 있으면 좋겠어요"></textarea>
+  <div class="row" style="margin-top:8px"><span class="cnt" id="sugCnt">0/500</span><button class="pri" id="sugSend">보내기</button></div></div>
+  <div class="row" id="sugLogin" style="display:none"><button class="pri" id="sugLoginB">로그인하고 남기기</button></div>
+</div>
+
+<div class="sheet" id="boardSheet">
+  <button class="x" id="boardX" aria-label="닫기">×</button>
+  <h2>꼬순내 게시판</h2>
+  <p id="boardHelp">우리 아이 사진과 이야기를 나눠요. 좋아요 하나마다 글쓴이에게 발도장 1개가 가요.</p>
+  <div id="boardWrite">
+    <textarea id="boardText" maxlength="500" rows="3" placeholder="오늘 우리 아이 이야기를 들려주세요"></textarea>
+    <img class="prev" id="boardPrev" alt="">
+    <div class="row"><button id="boardPic">사진 고르기</button><span class="cnt" id="boardCnt">0/500</span><button class="pri" id="boardSend">올리기</button></div>
+    <input type="file" id="boardFile" accept="image/*" hidden>
+  </div>
+  <div class="row" id="boardLogin" style="display:none;margin-bottom:10px"><button class="pri" id="boardLoginB">로그인하고 글 쓰기</button></div>
+  <div id="boardList"></div>
 </div>
 
 <div class="sheet" id="loginSheet">
@@ -557,6 +604,35 @@ SHOP.door={x:SHOP.x,z:SHOP.z+SHOP.d/2+0.55};
     sp.position.set(SHOP.x,0,SHOP.z+SHOP.d/2); scene.add(sp);
   });
 }
+// 건의함·꼬순내 게시판(12-23): 연못 아래 오른쪽 빈 잔디(상점 맞은편). 펠트 그림이 오기 전까지 마을 소품처럼 만든 모형
+const SUG={x:2.05,z:5.75}, BOARD={x:3.75,z:5.95};
+{
+  const g=new THREE.Group(), red=M('#d9786b'), redD=M('#b85f55'), cream=M('#fbf1dd');
+  const foot=box(0.42,0.08,0.36,mat.woodD); foot.position.y=0.04; g.add(foot);
+  const body=box(0.4,0.62,0.34,red); body.position.y=0.39; g.add(body);
+  const top=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.4,16,1,false,0,Math.PI),red); top.rotation.z=Math.PI/2; top.rotation.y=Math.PI/2; top.position.y=0.7; top.scale.set(1,1,1.0); top.castShadow=true; g.add(top);
+  const slot=box(0.24,0.035,0.02,M('#5a3a2c')); slot.position.set(0,0.6,0.175); g.add(slot);
+  const plate=box(0.26,0.16,0.02,cream); plate.position.set(0,0.4,0.175); g.add(plate);
+  const band=box(0.41,0.04,0.35,redD); band.position.y=0.2; g.add(band);
+  g.position.set(SUG.x,0,SUG.z); scene.add(g);
+  g.traverse(o=>{if(o.isMesh){o.userData.place={kind:'suggest'};pickables.push(o)}});
+  OBST.push({x:SUG.x,z:SUG.z,r:0.3});
+}
+{
+  const g=new THREE.Group(), cork=M('#e7c79a'), frameM=mat.woodD;
+  for(const s of[-1,1]){const p=box(0.08,1.25,0.08,frameM);p.position.set(s*0.72,0.62,0);g.add(p)}
+  const panel=box(1.36,0.78,0.06,cork); panel.position.y=0.88; g.add(panel);
+  const rim=box(1.46,0.06,0.09,frameM); rim.position.y=1.29; g.add(rim);
+  const roof=box(1.6,0.07,0.34,M('#c98b6b')); roof.position.set(0,1.36,0.04); roof.rotation.x=-0.18; g.add(roof);
+  const cards=[['#fffaf0','#f2b8c6'],['#fffaf0','#a9cbe8'],['#fffaf0','#f3d27a'],['#fffaf0','#b9dca3']];
+  cards.forEach(([f,c],i)=>{const x=-0.45+i*0.3, y=0.9+(i%2?0.08:-0.06);
+    const fr=box(0.22,0.26,0.012,M(f)); fr.position.set(x,y,0.036); fr.rotation.z=(i%2?-1:1)*0.07; g.add(fr);
+    const ph=box(0.17,0.15,0.014,M(c)); ph.position.set(x,y+0.03,0.037); ph.rotation.z=fr.rotation.z; g.add(ph);
+    const pin=new THREE.Mesh(new THREE.SphereGeometry(0.018,8,6),M('#d9786b')); pin.position.set(x,y+0.12,0.05); g.add(pin)});
+  g.position.set(BOARD.x,0,BOARD.z); scene.add(g);
+  g.traverse(o=>{if(o.isMesh){o.userData.place={kind:'board'};pickables.push(o)}});
+  OBST.push({x:BOARD.x-0.5,z:BOARD.z,r:0.28},{x:BOARD.x,z:BOARD.z,r:0.28},{x:BOARD.x+0.5,z:BOARD.z,r:0.28});
+}
 // 구름 버스(12-21, 장식): 정류장 오른쪽에 서 있는 펠트 구름 버스 그림 한 장(Gemini). 누르는 기능은 아직 없음
 const BUS={x:10.95,z:ROAD_BOT+1.05}, BUS_W=2.2;
 new THREE.TextureLoader().load('assets/village/bus_cloud.webp',t=>{
@@ -751,13 +827,14 @@ HOUSES.forEach(h=>{
 });
 tag('연못',0,2.35,0,'place');
 tag('구름 정류장',BUS.x,1.95,BUS.z,'place');            // 버스 위(정류장 자리에 서면 이름표가 사람 머리를 덮어서 옮김, 12-21 점검)
-tag('상점',SHOP.x,2.45,SHOP.z+SHOP.d/2,'place');   // 펠트 가게 그림 지붕 위
+tag('상점',SHOP.x,2.45,SHOP.z+SHOP.d/2,'place');
+tag('건의함',SUG.x,1.12,SUG.z,'place'); tag('꼬순내 게시판',BOARD.x,1.75,BOARD.z,'place');   // 펠트 가게 그림 지붕 위
 if(owner){const h=HOUSES.find(h=>h.no===MY_HOUSE);tag('내 텃밭',h.px,0.75,h.pz,'place')}
 
 /* ---------- 10. 장소 카드·바로 이동 ---------- */
 const $=id=>document.getElementById(id);
 function toast(t,ms=2200){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms)}
-function closeSheets(){['card','goSheet','seedSheet','bagSheet','loginSheet','fishSheet'].forEach(id=>$(id).classList.remove('on'))}
+function closeSheets(){['card','goSheet','seedSheet','bagSheet','loginSheet','fishSheet','sugSheet','boardSheet'].forEach(id=>$(id).classList.remove('on'))}
 function card(title,desc,buttons){
   ['goSheet','seedSheet','bagSheet','loginSheet','fishSheet'].forEach(id=>$(id).classList.remove('on'));
   $('cardT').textContent=title;$('cardD').textContent=desc;$('cardImg').style.display='none';
@@ -1227,6 +1304,8 @@ function fishTick(dt,ah){
 addEventListener('storage',e=>{if(e.key===WALLET_KEY)paintCoin()});
 function shareLink(no){return location.origin+location.pathname+'?visit='+no}
 function placeInfo(p){
+  if(p.kind==='suggest')return{at:{x:SUG.x,z:SUG.z+0.6},show:()=>BOARD_UI.openSug()};
+  if(p.kind==='board')return{at:{x:BOARD.x,z:BOARD.z+0.65},show:()=>BOARD_UI.openBoard()};
   if(p.kind==='house'){
     const h=houseOf(p.no);
     if(owner&&p.no===MY_HOUSE)return{at:h.door,show:()=>card('우리 집 ('+MY_HOUSE+'호)','내 아이 방으로 들어가요. 링크를 보내면 다른 사람이 놀러 올 수 있어요.',[
@@ -1496,6 +1575,121 @@ const NET=(()=>{
     get count(){return peers.size},get live(){return live},peers};
 })();
 
+/* ---------- 10-4. 건의함·꼬순내 게시판(12-23) ----------
+   · 건의함: 로그인한 사람만 한마디(2~500자, 하루 3번). 서버 suggest() 로만 들어가고, 읽는 건 운영자만(대시보드).
+   · 게시판: 누구나 구경. 글·사진·좋아요·댓글·신고는 로그인한 사람만, 전부 서버 함수(board_*)로. 좋아요 1개 = 글쓴이 발도장 +1.
+     사진은 이 화면에서 긴 변 1080px webp로 줄여 'board' 저장소의 내 폴더에 올린 뒤 글에 경로만 붙인다. */
+const BOARD_UI=(()=>{
+  const whyMsg={login:'로그인하면 할 수 있어요',length:'글자 수를 확인해 주세요',max:'오늘은 더 남길 수 없어요 · 내일 다시 해 주세요',empty:'글이나 사진을 넣어 주세요',
+    photo:'사진을 올리지 못했어요',own:'내 글에는 좋아요를 누를 수 없어요',already:'이미 눌렀어요',gone:'지워졌거나 숨겨진 글이에요','not mine':'내 것만 지울 수 있어요'};
+  const say=r=>toast(r&&r.why?(whyMsg[r.why]||'잠시 후 다시 해 주세요'):'잠시 후 다시 해 주세요',2600);
+  const notReady=e=>e&&/does not exist|schema cache|not find/i.test(e.message||'');
+  async function rpc(fn,args){const c=await authClient();if(!c)return{ok:false,why:'net'};
+    const r=await c.rpc(fn,args);if(r.error)return{ok:false,why:notReady(r.error)?'ready':'net'};return r.data}
+  function askLogin(what){closeSheets();$('loginT').textContent='로그인하고 '+what;$('loginD').textContent='로그인하면 '+what+' 수 있어요. 구경은 로그인 없이 할 수 있어요.';
+    $('loginSheet').classList.add('on');loginOpenAt=performance.now()}
+  /* 건의함 */
+  async function openSug(){
+    const u=await authUser(); $('sugForm').style.display=u?'':'none'; $('sugLogin').style.display=u?'none':'';
+    $('sugHelp').textContent=u?'마을에 바라는 점이나 불편한 점을 남겨 주세요. 운영자가 하나씩 읽어요. 하루 3번까지예요.':'마을에 바라는 점을 남기려면 로그인이 필요해요.';
+    $('sugSheet').classList.add('on');
+  }
+  $('sugText').oninput=()=>{$('sugCnt').textContent=$('sugText').value.length+'/500'};
+  $('sugX').onclick=closeSheets; $('sugLoginB').onclick=()=>askLogin('건의함에 남기기');
+  $('sugSend').onclick=async()=>{const t=$('sugText').value.trim();if(t.length<2){toast('두 글자 이상 적어 주세요');return}
+    $('sugSend').disabled=true;const r=await rpc('suggest',{msg:t});$('sugSend').disabled=false;
+    if(r&&r.ok){$('sugText').value='';$('sugCnt').textContent='0/500';closeSheets();toast('건의함에 넣었어요 · 고마워요',2600)}
+    else if(r&&r.why==='ready')toast('건의함을 여는 중이에요 · 곧 열려요',2600);else say(r)};
+  /* 게시판 */
+  let photoBlob=null, posts=[], liked=new Set(), me=null;
+  const ago=t=>{const s=(Date.now()-new Date(t).getTime())/1000;return s<60?'방금':s<3600?Math.floor(s/60)+'분 전':s<86400?Math.floor(s/3600)+'시간 전':Math.floor(s/86400)+'일 전'};
+  const nameOf=p=>p.house_no?p.house_no+'호':'이웃';
+  async function photoURL(path){const c=await authClient();return c?c.storage.from('board').getPublicUrl(path).data.publicUrl:''}
+  async function load(){
+    const c=await authClient(), list=$('boardList');
+    if(!c){list.innerHTML='<div class="empty">게시판을 불러오지 못했어요 · 잠시 후 다시 열어 주세요</div>';return}
+    const r=await c.from('board_posts').select('id,user_id,house_no,body,photo,like_n,comment_n,created_at').order('created_at',{ascending:false}).limit(40);
+    if(r.error){list.innerHTML='<div class="empty">'+(notReady(r.error)?'게시판을 여는 중이에요 · 곧 열려요':'게시판을 불러오지 못했어요 · 잠시 후 다시 열어 주세요')+'</div>';return}
+    posts=r.data||[]; liked=new Set();
+    if(me&&posts.length){const l=await c.from('board_likes').select('post_id').in('post_id',posts.map(p=>p.id));if(!l.error)(l.data||[]).forEach(x=>liked.add(x.post_id))}
+    render();
+  }
+  async function render(){
+    const list=$('boardList'); list.innerHTML='';
+    if(!posts.length){list.innerHTML='<div class="empty">아직 글이 없어요 · 첫 이야기를 올려 주세요</div>';return}
+    for(const p of posts){
+      const el=document.createElement('div');el.className='post';
+      const who=document.createElement('div');who.className='who';who.textContent=nameOf(p);const tm=document.createElement('span');tm.textContent=ago(p.created_at);who.appendChild(tm);el.appendChild(who);
+      if(p.photo){const im=document.createElement('img');im.className='ph';im.alt='';im.loading='lazy';im.src=p.photoURL||await photoURL(p.photo);el.appendChild(im)}
+      if(p.body){const tx=document.createElement('div');tx.className='tx';tx.textContent=p.body;el.appendChild(tx)}
+      const acts=document.createElement('div');acts.className='acts';
+      const lk=document.createElement('button');lk.textContent='♡ 좋아요 '+p.like_n;if(liked.has(p.id)){lk.classList.add('liked');lk.textContent='♥ 좋아요 '+p.like_n}
+      lk.onclick=async()=>{if(!me)return askLogin('좋아요 누르기');if(p.user_id===me.id)return toast(whyMsg.own);if(liked.has(p.id))return toast(whyMsg.already);
+        lk.disabled=true;const r=await rpc('board_like',{pid:p.id});lk.disabled=false;
+        if(r&&r.ok){liked.add(p.id);p.like_n=r.like_n;lk.classList.add('liked');lk.textContent='♥ 좋아요 '+p.like_n;toast('좋아요 · 글쓴이에게 발도장 1개가 갔어요')}else say(r)};
+      const cm=document.createElement('button');cm.textContent='댓글 '+p.comment_n;cm.onclick=()=>{el.classList.toggle('open');if(el.classList.contains('open'))loadComments(p,el)};
+      const sp=document.createElement('span');sp.className='sp';
+      acts.append(lk,cm,sp);
+      if(me&&p.user_id===me.id){const d=document.createElement('button');d.className='lite';d.textContent='지우기';d.onclick=()=>delPost(p);acts.appendChild(d)}
+      else{const rp=document.createElement('button');rp.className='lite';rp.textContent='신고';rp.onclick=async()=>{if(!me)return askLogin('신고하기');
+        if(!confirm('이 글을 신고할까요? 신고가 3번 쌓이면 글이 숨겨져요.'))return;const r=await rpc('board_report',{pid:p.id});r&&r.ok?toast('신고했어요 · 살펴볼게요'):say(r)};acts.appendChild(rp)}
+      el.appendChild(acts);
+      const cms=document.createElement('div');cms.className='cms';el.appendChild(cms);
+      list.appendChild(el);
+    }
+  }
+  async function loadComments(p,el){
+    const box=el.querySelector('.cms'); box.innerHTML='<div class="cm"><span class="t">불러오는 중…</span></div>';
+    const c=await authClient(); const r=c?await c.from('board_comments').select('id,user_id,house_no,body,created_at').eq('post_id',p.id).order('created_at').limit(100):{error:1};
+    box.innerHTML='';
+    (r.data||[]).forEach(x=>{const row=document.createElement('div');row.className='cm';const b=document.createElement('b');b.textContent=nameOf(x);const t=document.createElement('span');t.className='t';t.textContent=x.body;row.append(b,t);
+      if(me&&(x.user_id===me.id||p.user_id===me.id)){const d=document.createElement('button');d.textContent='지우기';d.onclick=async()=>{const q=await rpc('board_del_comment',{cid:x.id});if(q&&q.ok){p.comment_n=Math.max(0,p.comment_n-1);loadComments(p,el);el.querySelector('.acts button:nth-child(2)').textContent='댓글 '+p.comment_n}else say(q)};row.appendChild(d)}
+      box.appendChild(row)});
+    const w=document.createElement('div');w.className='cmw';const inp=document.createElement('input');inp.maxLength=300;inp.placeholder=me?'따뜻한 한마디':'로그인하면 댓글을 달 수 있어요';
+    const sb=document.createElement('button');sb.textContent='달기';sb.className='pri';
+    sb.onclick=async()=>{if(!me)return askLogin('댓글 달기');const t=inp.value.trim();if(!t)return;sb.disabled=true;const q=await rpc('board_comment',{pid:p.id,msg:t});sb.disabled=false;
+      if(q&&q.ok){p.comment_n++;el.querySelector('.acts button:nth-child(2)').textContent='댓글 '+p.comment_n;loadComments(p,el)}else say(q)};
+    w.append(inp,sb);box.appendChild(w);
+  }
+  async function delPost(p){if(!confirm('이 글을 지울까요? 받은 좋아요 발도장은 그대로 남아요.'))return;
+    const r=await rpc('board_del_post',{pid:p.id});
+    if(r&&r.ok){if(r.photo){const c=await authClient();c&&c.storage.from('board').remove([r.photo]).catch(()=>{})}posts=posts.filter(x=>x!==p);render();toast('지웠어요')}else say(r)}
+  async function shrink(file){                                     // 긴 변 1080px webp, 400KB 넘으면 더 줄임
+    const bmp=await createImageBitmap(file).catch(()=>null); if(!bmp)return null;
+    for(const [L,q] of [[1080,0.82],[1080,0.7],[860,0.7],[720,0.62]]){
+      const s=Math.min(1,L/Math.max(bmp.width,bmp.height)),cv=document.createElement('canvas');cv.width=Math.round(bmp.width*s);cv.height=Math.round(bmp.height*s);
+      cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
+      const b=await new Promise(r=>cv.toBlob(r,'image/webp',q)); if(b&&b.size<=400*1024&&b.type==='image/webp')return b;
+      if(b&&b.type!=='image/webp'){const j=await new Promise(r=>cv.toBlob(r,'image/jpeg',q));if(j&&j.size<=400*1024)return j}
+    }
+    return null;
+  }
+  $('boardPic').onclick=()=>$('boardFile').click();
+  $('boardFile').onchange=async()=>{const f=$('boardFile').files[0];$('boardFile').value='';if(!f)return;
+    photoBlob=await shrink(f); if(!photoBlob){toast('이 사진은 올릴 수 없어요 · 다른 사진을 골라 주세요',2800);return}
+    const pv=$('boardPrev');pv.src=URL.createObjectURL(photoBlob);pv.style.display='block';$('boardPic').textContent='사진 바꾸기'};
+  $('boardText').oninput=()=>{$('boardCnt').textContent=$('boardText').value.length+'/500'};
+  $('boardX').onclick=closeSheets; $('boardLoginB').onclick=()=>askLogin('글 쓰기');
+  $('boardSend').onclick=async()=>{
+    const t=$('boardText').value.trim(); if(!t&&!photoBlob){toast(whyMsg.empty);return}
+    $('boardSend').disabled=true; let path=null;
+    try{
+      if(photoBlob){const c=await authClient();const ext=photoBlob.type==='image/jpeg'?'jpg':'webp';
+        path=me.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+        const up=await c.storage.from('board').upload(path,photoBlob,{contentType:photoBlob.type,upsert:false});
+        if(up.error){toast(notReady(up.error)||/bucket/i.test(up.error.message||'')?'게시판을 여는 중이에요 · 곧 열려요':whyMsg.photo,2800);return}}
+      const r=await rpc('board_post',{msg:t,pic:path});
+      if(r&&r.ok){$('boardText').value='';$('boardCnt').textContent='0/500';photoBlob=null;$('boardPrev').style.display='none';$('boardPic').textContent='사진 고르기';toast('올렸어요');load()}
+      else if(r&&r.why==='ready')toast('게시판을 여는 중이에요 · 곧 열려요',2600);else say(r);
+    }finally{$('boardSend').disabled=false}
+  };
+  async function openBoard(){
+    me=await authUser(); $('boardWrite').style.display=me?'':'none'; $('boardLogin').style.display=me?'none':'';
+    $('boardList').innerHTML='<div class="empty">불러오는 중…</div>'; $('boardSheet').classList.add('on'); load();
+  }
+  return{openSug,openBoard,demo:(list,meId)=>{me=meId?{id:meId}:null;posts=list;liked=new Set(list.filter(p=>p.liked).map(p=>p.id));$('boardWrite').style.display=me?'':'none';$('boardLogin').style.display=me?'none':'';$('boardSheet').classList.add('on');render()}};
+})();
+
 /* ---------- 11. 낮/밤·보기 버튼 ---------- */
 $('bDay').onclick=()=>{nightGoal=nightGoal?0:1;$('bDay').textContent=nightGoal?'밤':'낮';$('bDay').classList.toggle('on',!!nightGoal);document.body.classList.toggle('night',!!nightGoal)};
 $('bView').onclick=()=>{viewMode=viewMode==='all'?'follow':'all';$('bView').textContent=viewMode==='all'?'따라가기':'마을 전체';$('bView').classList.toggle('on',viewMode==='follow');computeView()};
@@ -1656,7 +1850,7 @@ function tick(now){
   setTimeout(()=>NET.start(),1500);                                  // 함께 있는 마을(10-3) — 화면이 뜬 뒤에 붙음
   requestAnimationFrame(t=>{last=t;tick(t)});
 })();
-window.__village={HOUSES,me,pup,findPath,walkTo,goPlace,cam,NET,get view(){return viewMode}};
+window.__village={HOUSES,me,pup,findPath,walkTo,goPlace,cam,NET,BOARD_UI,get view(){return viewMode}};
 </script>
 </body>
 </html>
