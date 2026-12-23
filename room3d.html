@@ -406,6 +406,9 @@
   body.night .slotGrid button{background:rgba(52,62,98,.8);border-color:rgba(160,175,215,.3)}
   .slotGrid button .ic{width:22px;height:22px;display:block;color:var(--ink2)}
   .slotGrid button .ic svg{width:22px;height:22px}
+  .slotGrid button .ic:has(img),.slot .slotGrid button .ic:has(img){width:44px;height:44px} .slotGrid button .ic img{width:44px;height:44px;object-fit:contain;display:block}
+  .slotGrid button .pr{font-size:9.5px;font-weight:700;color:var(--ink2)}
+  .slotPickRow button .pic img{width:22px;height:22px;object-fit:contain;display:block}
   body.night .slotGrid button .ic{color:#b9c5e0}
   .slotGrid button .lb{font-size:10.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .slotGrid button.on{background:var(--glassOn);border-color:var(--accent);box-shadow:0 0 0 2px #ecd9b6 inset}
@@ -427,6 +430,7 @@
   .slotMap button .no{position:absolute;left:5px;top:4px;font-size:10px;font-weight:800;color:var(--ink2)}
   .slotMap button .ic{width:18px;height:18px;display:block;color:var(--ink2)}
   .slotMap button .ic svg{width:18px;height:18px}
+  .slotMap button .ic:has(img){width:30px;height:30px} .slotMap button .ic img{width:30px;height:30px;object-fit:contain;display:block}
   .slotMap button .lb{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:700}
   .slotMap button.empty .lb{color:rgba(141,116,85,.7)}
   .slotMap button.empty .ic{opacity:.35}
@@ -5220,6 +5224,8 @@ const slotMapEl=document.getElementById('slotMap');
 const slotCurEl=document.getElementById('slotCur');
 const slotTipEl=document.getElementById('slotTip');
 let slotSheetOpen=false, slotTipT=0;
+/* 소품 그림 — 추억 도감 카드와 같은 3D 모형 사진(12-23 사용자: 소품 넣기도 글자 말고 그림으로). 못 그리면 선 그림 */
+function itemPic(id){ let u=null; try{ u=dexModelImg('i:'+id); }catch(e){} return u?'<img src="'+u+'" alt="">':itemIcon(id); }
 function itemIcon(id){
   const S='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
   if(id==='candle') return S+'<path d="M12 3.4c1.8 2 2.8 3.5 2.8 5a2.8 2.8 0 0 1-5.6 0c0-1.5 1-3 2.8-5z"/><rect x="9" y="11" width="6" height="8.4" rx="1.4"/><path d="M10.4 21h3.2"/></svg>';
@@ -5278,7 +5284,7 @@ function renderSlotSheet(){
     b.style.gridColumn=(k<4?(k*2+1):((k-4)*2+2))+' / span 2';
     b.setAttribute('aria-pressed',k===slotTarget?'true':'false');
     b.setAttribute('aria-label',(k+1)+'번 자리 · '+(kind?ITEM_LABEL[kind]:'빈칸'));
-    b.innerHTML='<span class="no">'+(k+1)+'</span><span class="ic">'+(kind?itemIcon(kind):'')+'</span>'+
+    b.innerHTML='<span class="no">'+(k+1)+'</span><span class="ic">'+(kind?itemPic(kind):'')+'</span>'+
       '<span class="lb">'+(kind?ITEM_LABEL[kind]:'빈칸')+'</span>';
     b.onclick=()=>selectSlot(k);
     slotMapEl.appendChild(b);
@@ -5292,17 +5298,17 @@ function renderSlotSheet(){
     const b=document.createElement('button');
     b.type='button'; b.className='it'+(cur===it.id?' on':'');
     const own=memItemOwned(it.id);
-    const pr=(cur===it.id)?'놓여 있음':free?'첫 소품 공짜':own>0?('가진 것 '+own):('발도장 '+MEM_ITEM_PRICE);
-    b.innerHTML='<span class="ic">'+itemIcon(it.id)+'</span><span class="lb">'+it.label+'</span><span class="pr">'+pr+'</span>';
+    const pr=(cur===it.id)?'놓여 있음':free?'첫 소품 공짜':own>0?('가방에 '+own+'개'):('발도장 '+MEM_ITEM_PRICE);
+    b.innerHTML='<span class="ic">'+itemPic(it.id)+'</span><span class="lb">'+it.label+'</span><span class="pr">'+pr+'</span>';
     b.onclick=()=>{
       const k=slotTarget;
       if(cur===it.id) return;
       const how=memItemTake(uiTier,it.id);
       if(!how){ slotTip('발도장이 모자라요 · '+josa(it.label,'은','는')+' 발도장 '+MEM_ITEM_PRICE+'개예요'); return; }
-      if(cur) memItemGive(cur);                 // 바꾼 소품은 가진 것으로 돌아온다
+      if(cur) memItemGive(cur);                 // 바꾼 소품은 가방으로 돌아온다
       setSlot(uiTier,k,it.id);
       renderSlotSheet();
-      slotTip((k+1)+'번 자리에 '+it.label+' · '+(how==='free'?'첫 소품이라 공짜예요':how==='bag'?'가진 것에서 꺼냈어요':'발도장 '+MEM_ITEM_PRICE+'개로 샀어요'));
+      slotTip((k+1)+'번 자리에 '+it.label+' · '+(how==='free'?'첫 소품이라 공짜예요':how==='bag'?'가방에서 꺼냈어요':'발도장 '+MEM_ITEM_PRICE+'개로 샀어요'));
     };
     slotGridEl.appendChild(b);
   }
@@ -5315,7 +5321,7 @@ function renderSlotSheet(){
       memItemGive(cur);
       setSlot(uiTier,k,null);
       renderSlotSheet();
-      slotTip((k+1)+'번 자리를 비웠어요 · '+josa(ITEM_LABEL[cur],'은','는')+' 가진 것으로 돌아왔어요');
+      slotTip((k+1)+'번 자리를 비웠어요 · '+josa(ITEM_LABEL[cur],'은','는')+' 가방으로 돌아왔어요');
     };
     slotGridEl.appendChild(b);
   }
@@ -5611,26 +5617,33 @@ function renderSlotPane(){
     const b=document.createElement('button'); b.type='button';
     const cur=p.slots[k];
     b.className=(k===flowerSlot?'on ':'')+(cur?'has':'');
-    b.innerHTML='<span class="dot"></span><span>'+(k+1)+'</span><span class="lb">'+(cur?ITEM_LABEL[cur]:'빈칸')+'</span>';
+    b.innerHTML=(cur?'<span class="pic">'+itemPic(cur)+'</span>':'<span class="dot"></span>')+'<span>'+(k+1)+'</span><span class="lb">'+(cur?ITEM_LABEL[cur]:'빈칸')+'</span>';
     b.onclick=()=>{ flowerSlot=Math.max(0,Math.min(7,k)); renderSlotPane(); };
     slotPickRowEl.appendChild(b);
   }
   flowerSlotGridEl.innerHTML='';
-  const curSlot=p.slots[flowerSlot];
+  const curSlot=p.slots[flowerSlot], free=memItemFree(flowerTier);
   for(const it of ITEMS){
     const b=document.createElement('button'); b.type='button'; b.className='it'+(curSlot===it.id?' on':'');
-    b.innerHTML='<span class="ic">'+itemIcon(it.id)+'</span><span class="lb">'+it.label+'</span>';
+    const own=memItemOwned(it.id);
+    const pr=(curSlot===it.id)?'놓여 있음':free?'첫 소품 공짜':own>0?('가방에 '+own+'개'):('발도장 '+MEM_ITEM_PRICE);
+    b.innerHTML='<span class="ic">'+itemPic(it.id)+'</span><span class="lb">'+it.label+'</span><span class="pr">'+pr+'</span>';
     b.onclick=()=>{
+      if(curSlot===it.id) return;
+      /* 12-23: 이 창도 가방에서 꺼내 쓴다(예전엔 공짜로 놓였다) — 추모함 소품 창과 같은 규칙 */
+      const how=memItemTake(flowerTier,it.id);
+      if(!how){ hwaSlotTip('발도장이 모자라요 · '+josa(it.label,'은','는')+' 발도장 '+MEM_ITEM_PRICE+'개예요'); return; }
+      if(curSlot) memItemGive(curSlot);
       setSlot(flowerTier,flowerSlot,it.id);
       renderSlotPane(); renderFlower();
-      hwaSlotTip(josa(it.label,'을','를')+' '+(flowerSlot+1)+'번 자리에 놓았어요');
+      hwaSlotTip((flowerSlot+1)+'번 자리에 '+it.label+' · '+(how==='free'?'첫 소품이라 공짜예요':how==='bag'?'가방에서 꺼냈어요':'발도장 '+MEM_ITEM_PRICE+'개로 샀어요'));
     };
     flowerSlotGridEl.appendChild(b);
   }
   if(curSlot){
     const b=document.createElement('button'); b.type='button'; b.className='it clear';
     b.innerHTML='<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span><span class="lb">비우기</span>';
-    b.onclick=()=>{ setSlot(flowerTier,flowerSlot,null); renderSlotPane(); renderFlower(); hwaSlotTip('자리를 비웠어요'); };
+    b.onclick=()=>{ memItemGive(curSlot); setSlot(flowerTier,flowerSlot,null); renderSlotPane(); renderFlower(); hwaSlotTip('자리를 비웠어요 · '+josa(ITEM_LABEL[curSlot],'은','는')+' 가방으로 돌아왔어요'); };
     flowerSlotGridEl.appendChild(b);
   }
 }
