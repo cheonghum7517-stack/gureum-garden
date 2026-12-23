@@ -728,6 +728,7 @@ function dogCheer(kind){
   if(!dogAct[g].length)return;
   lastCheer=pick;lastCheerAt=performance.now();
   pup.react={pick,g,t:0,dur:pick==='roll'?2.2:pick==='wag'?1.6:1.5};
+  NET.act({a:'cheer',p:pick});
 }
 
 const me={x:0,z:0,path:null,onArrive:null,face:1};
@@ -765,7 +766,7 @@ function card(title,desc,buttons){
   $('card').classList.add('on');
 }
 const setChar=k=>{charKey=k;$('cChar').textContent='캐릭터: '+CHARS[k].name;try{localStorage.setItem('gureum_village_char',k)}catch(e){}};
-setChar(charKey); $('cChar').onclick=()=>{setChar(charKey==='f'?'m':'f');toast(CHARS[charKey].name+' 캐릭터로 바꿨어요')};
+setChar(charKey); $('cChar').onclick=()=>{setChar(charKey==='f'?'m':'f');toast(CHARS[charKey].name+' 캐릭터로 바꿨어요');NET.meta()};
 /* 가방(12-21 시안): 방(room3d)과 같은 지갑의 bag을 칸별로 보여 줌. 키 규칙 — 간식: 간식 id, 추모함 소품: 'mem:'+id,
    수확물: 'crop:'+작물 id, 씨앗: 'seed:'+작물 id(지금은 텃밭에서 사자마자 심어서 비어 있음), 방 장식: 'deco:'+id(방에서 산 가구, 가방에 있으면 1·방에 놓으면 0).
    간식·소품 이름은 room3d.html의 SNACKS·ITEMS와 같게 맞춤(그쪽 이름이 바뀌면 여기도) */
@@ -975,12 +976,12 @@ function plant(id){
   w.kk-=c.price; if(!saveWallet(w)){toast('저장이 안 돼서 심지 못했어요');return}
   if(PW)PW.send('buy_seed',id);
   farm={crop:id,planted:todayKST(),water:[]}; saveFarm(); paintFarm(); paintCoin();
-  $('seedSheet').classList.remove('on'); toast(c.name+' 씨앗을 심었어요 · 발도장 '+c.price+'개'); farmCard(); dogCheer('plant');
+  $('seedSheet').classList.remove('on'); toast(c.name+' 씨앗을 심었어요 · 발도장 '+c.price+'개'); farmCard(); dogCheer('plant'); NET.act({a:'farm',w:'plant'});
 }
 function water(){
   const f=farmState(); if(f.st!=='growing'||f.wateredToday)return;
   farm.water=(farm.water||[]).concat(todayKST()); saveFarm(); paintFarm();
-  toast('물을 줬어요 · 물 준 날 '+farm.water.length+'/'+f.c.days+'일'); farmCard();
+  toast('물을 줬어요 · 물 준 날 '+farm.water.length+'/'+f.c.days+'일'); farmCard(); NET.act({a:'farm',w:'water'});
 }
 function harvest(){
   const f=farmState(); if(f.st!=='ready')return;
@@ -988,7 +989,7 @@ function harvest(){
   if(!saveWallet(w)){toast('저장이 안 돼서 거두지 못했어요');return}
   if(PW)PW.send('give',key,f.c.yield);
   farm=null; saveFarm(); paintFarm();
-  toast(f.c.name+' '+f.c.yield+'개를 거뒀어요 · 상점에서 간식으로 바꿀 수 있어요',3200); farmCard(); dogCheer('harvest');
+  toast(f.c.name+' '+f.c.yield+'개를 거뒀어요 · 상점에서 간식으로 바꿀 수 있어요',3200); farmCard(); dogCheer('harvest'); NET.act({a:'farm',w:'harvest'});
 }
 $('seedX').onclick=closeSheets;
 /* ---------- 10-2. 낚시 (12-22·23 사용자 확정) ----------
@@ -1128,8 +1129,9 @@ async function startCast(kind){
   closeSheets(); await loadFishTex();
   fs={phase:'bait',t:0,kind,face:tg.face,tx:tg.x,tz:tg.z,wait:2.4+Math.random()*3.6,hooked:false,bx:0,by:0,bz:0};
   fishBtn.textContent='낚시 그만하기';
+  NET.act({a:'cast',k:kind,face:tg.face,tx:+tg.x.toFixed(2),tz:+tg.z.toFixed(2)});
 }
-function stopFishing(msg){if(!fs)return;fs=null;avatar.material.opacity=1;avatar.rotation.z=0;avatarB.visible=false;bobber.visible=false;fishLine.visible=false;if(catchSp)catchSp.visible=false;fishBtn.textContent='낚시하기';fishBtn.classList.remove('bite');if(msg)toast(msg)}
+function stopFishing(msg){if(!fs)return;fs=null;NET.act({a:'end'});avatar.material.opacity=1;avatar.rotation.z=0;avatarB.visible=false;bobber.visible=false;fishLine.visible=false;if(catchSp)catchSp.visible=false;fishBtn.textContent='낚시하기';fishBtn.classList.remove('bite');if(msg)toast(msg)}
 fishBtn.onclick=()=>{
   if(!fs){openFish();return}
   if(fs.phase==='bite'){fs.hooked=true;return}
@@ -1144,6 +1146,7 @@ async function finishCast(){                                       // 입질이 
   fs.got=r.got;fs.first=!(fs.dexBefore||[]).includes(r.got);
   fs.phase='catch';fs.t=0;bobber.visible=false;fishLine.visible=false;
   dogCheer(fs.first||FISH_BY[r.got].r>=2?'big':'catch');
+  NET.act({a:'catch',g:r.got});
   const tex=await loadT(fishImg(r.got));
   if(tex){if(!catchSp){catchSp=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));catchSp.renderOrder=4;scene.add(catchSp)}
     catchSp.material.map=tex;catchSp.material.needsUpdate=true;catchSp.userData.ar=tex.image.width/tex.image.height;catchSp.visible=true}
@@ -1165,7 +1168,7 @@ function fishTick(dt,ah){
   if(P==='bait'&&fs.t>1.1){fs.phase='cast1';fs.t=0;fs.dexBefore=fishView().dex.map(f=>f.id)}
   else if(P==='cast1'&&fs.t>0.5){fs.phase='cast2';fs.t=0}
   else if(P==='cast2'&&fs.t>0.8){fs.phase='wait';fs.t=0}
-  else if(P==='wait'&&fs.t>fs.wait){fs.phase='bite';fs.t=0;ripple(fs.tx,fs.tz,1);fishBtn.textContent='지금 당겨요!';fishBtn.classList.add('bite')}
+  else if(P==='wait'&&fs.t>fs.wait){fs.phase='bite';fs.t=0;ripple(fs.tx,fs.tz,1);fishBtn.textContent='지금 당겨요!';fishBtn.classList.add('bite');NET.act({a:'bite'})}
   else if(P==='bite'&&(fs.hooked||fs.t>2.0)){finishCast();}
   else if(P==='catch'&&fs.t>1.7){showCatch();return}
   if(!fs)return;
@@ -1279,12 +1282,218 @@ function goPlace(p,jump){
     setTimeout(()=>{placeAt(info.at.x,info.at.z);f.classList.remove('on');info.show()},300);
   }else walkTo(info.at.x,info.at.z,info.show);
 }
-function placeAt(x,z){me.x=x;me.z=z;me.path=null;pup.x=x-0.55;pup.z=z+0.15;trail.length=0;snapCam()}
+function placeAt(x,z){me.x=x;me.z=z;me.path=null;pup.x=x-0.55;pup.z=z+0.15;trail.length=0;snapCam();if(typeof NET!=='undefined')NET.mv()}
 function walkTo(x,z,onArrive){
   const p=findPath(me.x,me.z,x,z);
   if(!p){toast('거기까지 갈 길이 없어요');return}
   me.path=p;me.onArrive=onArrive||null;
+  NET.mv();                                   // 다른 사람 화면에도 같은 곳으로 걸어감
 }
+
+/* ---------- 10-3. 함께 있는 마을(12-23 사용자: "온라인게임처럼", 게스트도 보이게, 인원 제한 없음) ----------
+   · Supabase Realtime 채널 하나(village-main)에 들어온 사람끼리 주고받는다. 서버 표는 안 씀(지나가는 메시지만).
+   · 보내는 것: 걸어갈 목적지(누를 때 + 걷는 동안 2.5초마다), 하는 일(낚시 단계·밭일·강아지 반응), 겉모습(캐릭터·강아지 견종·털색·집 번호).
+     계정 id·이름은 안 보낸다. 손님·게스트는 보이기만 하고 집·밭·방명록 권한은 그대로 없음.
+   · 동시 연결 한도(무료 200)를 넘거나 연결이 끊기면 혼자 노는 화면으로 조용히 돌아가고, 1분마다 다시 붙어 본다.
+   · 강아지끼리: 둘 다 아무것도 안 달고 있을 때(tether 'free')만 자석처럼 다가가 킁킁. 목줄·유모차(나중) 상태면 1.2m 안에서만 제자리 킁킁. */
+const NET=(()=>{
+  const myId=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).slice(0,12);
+  const peers=new Map();            // id → 사람
+  let ch=null, live=false, retry=null, hideT=null, moveT=0;
+  const myTether='free';            // 나중에 목줄('leash')·유모차('stroller')
+  const meta=()=>{const L=window.__villageDog||{};return{id:myId,char:charKey,house:owner?MY_HOUSE:0,visit:guest?visitNo:0,
+    dog:(MY_HOUSE>0&&L.breed)?{b:L.breed,c:L.coat||null}:null,tether:myTether}};
+  const send=(event,payload)=>{if(live&&ch)ch.send({type:'broadcast',event,payload:Object.assign({id:myId},payload)}).catch(()=>{})};
+  const mvPayload=()=>{const t=me.path&&me.path.length?me.path[me.path.length-1]:null;return{x:+me.x.toFixed(2),z:+me.z.toFixed(2),tx:t?+t.x.toFixed(2):null,tz:t?+t.z.toFixed(2):null}};
+  function fishState(){return fs?{a:'state',fish:{ph:fs.phase,k:fs.kind,face:fs.face,tx:+fs.tx.toFixed(2),tz:+fs.tz.toFixed(2),got:fs.got||null}}:null}
+  async function start(){
+    if(ch)return;
+    const c=await authClient(); if(!c){scheduleRetry();return}
+    try{
+      ch=c.channel('village-main',{config:{broadcast:{self:false},presence:{key:myId}}});
+      ch.on('broadcast',{event:'mv'},({payload:p})=>onMv(p))
+        .on('broadcast',{event:'act'},({payload:p})=>onAct(p))
+        .on('presence',{event:'sync'},()=>syncPresence())
+        .on('presence',{event:'join'},({key})=>{if(key!==myId)setTimeout(()=>{send('mv',mvPayload());const s=fishState();if(s)send('act',s)},150+Math.random()*400)})
+        .on('presence',{event:'leave'},({key})=>removePeer(key));
+      ch.subscribe(st=>{
+        if(st==='SUBSCRIBED'){live=true;ch.track(meta()).catch(()=>{});send('mv',mvPayload())}
+        else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){goSolo();scheduleRetry()}
+      });
+    }catch(e){goSolo();scheduleRetry()}
+  }
+  function goSolo(){live=false;if(ch){try{auth.client&&auth.client.removeChannel(ch)}catch(e){}ch=null}peers.forEach((p,id)=>removePeer(id));paintCount()}
+  function scheduleRetry(){if(retry)return;retry=setTimeout(()=>{retry=null;if(!document.hidden)start()},60000)}
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){clearTimeout(hideT);hideT=setTimeout(()=>goSolo(),30000)}      // 30초 넘게 안 보면 연결을 놓아 줌(자리 아끼기)
+    else{clearTimeout(hideT);if(!ch)start()}
+  });
+  function syncPresence(){
+    const st=ch?ch.presenceState():{}; const ids=new Set();
+    for(const k in st){if(k===myId)continue;const m=(st[k]&&st[k][0])||{};ids.add(k);let p=peers.get(k);if(!p)p=addPeer(k,m);else applyMeta(p,m)}
+    peers.forEach((p,k)=>{if(!ids.has(k))removePeer(k)}); paintCount();
+  }
+  /* --- 다른 사람 --- */
+  function addPeer(id,m){
+    const av=standCard(0.012); scene.add(av);
+    const avSh=new THREE.Mesh(new THREE.CircleGeometry(0.26,20),mat.shadow); avSh.rotation.x=-Math.PI/2; avSh.scale.set(1.2,0.7,1); scene.add(avSh);
+    const dg=standCard(0); scene.add(dg); dg.visible=false;
+    const dgSh=new THREE.Mesh(new THREE.CircleGeometry(0.25,20),mat.shadow); dgSh.rotation.x=-Math.PI/2; dgSh.scale.set(1.2,0.7,1); scene.add(dgSh); dgSh.visible=false;
+    const tg=tag('',0,0,0,'small peer');
+    const p={id,char:'f',house:0,visit:0,dog:null,tether:'free',x:STOP.x,z:STOP.z,path:null,face:-1,dir:'front',fi:0,ft:0,moving:false,trail:[],
+      av,avSh,dg,dgSh,tg,pup:{x:STOP.x-0.5,z:STOP.z,v:0,face:-1,frame:0,dist:0,react:null,meet:null,tether:'free'},set:null,setKey:'',fish:null,bubble:'',bubbleUntil:0,seen:false};
+    peers.set(id,p); applyMeta(p,m); return p;
+  }
+  function applyMeta(p,m){
+    p.char=m.char==='m'?'m':'f'; p.house=m.house|0; p.visit=m.visit|0; p.tether=m.tether||'free'; p.pup.tether=p.tether;
+    const dk=m.dog&&m.dog.b?m.dog.b+'|'+JSON.stringify(m.dog.c||null):'';
+    if(dk!==p.setKey){p.setKey=dk;p.dog=m.dog||null;p.set=null;if(dk)dogSetFor(m.dog.b,m.dog.c).then(s=>{if(p.setKey===dk)p.set=s})}
+    paintTag(p);
+  }
+  function paintTag(p){const nm=p.house?p.house+'호':'손님';p.tg.el.textContent=p.bubbleUntil>performance.now()?nm+' · '+p.bubble:nm}
+  function removePeer(id){const p=peers.get(id);if(!p)return;[p.av,p.avSh,p.dg,p.dgSh].forEach(o=>scene.remove(o));
+    if(p.fishObj){scene.remove(p.fishObj.bob);scene.remove(p.fishObj.line);if(p.fishObj.sp)scene.remove(p.fishObj.sp)}
+    p.tg.el.remove();const i=TAGS.indexOf(p.tg);if(i>=0)TAGS.splice(i,1);peers.delete(id);paintCount()}
+  function onMv(m){
+    let p=peers.get(m.id); if(!p)p=addPeer(m.id,{});
+    if(!p.seen||Math.hypot(p.x-m.x,p.z-m.z)>1.6){p.x=m.x;p.z=m.z;if(!p.seen){p.pup.x=m.x-0.5;p.pup.z=m.z+0.1}p.trail.length=0}
+    p.seen=true;
+    p.path=(m.tx!=null)?findPath(p.x,p.z,m.tx,m.tz):null;
+    if(p.path&&p.fish)p.fish=null;
+  }
+  function onAct(m){
+    let p=peers.get(m.id); if(!p)return;
+    const a=m.a, now=performance.now();
+    if(a==='cast'){loadFishTex();p.fish={ph:'bait',t:0,k:m.k,face:m.face,tx:m.tx,tz:m.tz,got:null};p.path=null}
+    else if(a==='bite'&&p.fish){p.fish.ph='bite';p.fish.t=0}
+    else if(a==='catch'&&p.fish){p.fish.ph='catch';p.fish.t=0;p.fish.got=m.g;loadT(fishImg(m.g)).then(t=>{if(p.fish)p.fish.tex=t});p.bubble=FISH_BY[m.g]?FISH_BY[m.g].n+' 낚음!':'낚음!';p.bubbleUntil=now+3500;paintTag(p)}
+    else if(a==='end'){if(p.fish&&p.fish.ph==='catch')p.fish.endAt=1.7;else p.fish=null}
+    else if(a==='state'&&m.fish){loadFishTex();p.fish={ph:m.fish.ph==='catch'||m.fish.ph==='reel'?'wait':m.fish.ph,t:2,k:m.fish.k,face:m.fish.face,tx:m.fish.tx,tz:m.fish.tz}}
+    else if(a==='farm'){p.bubble={plant:'씨앗 심는 중',water:'물 주는 중',harvest:'수확했어요'}[m.w]||'밭일 중';p.bubbleUntil=now+2600;paintTag(p)}
+    else if(a==='cheer'&&p.set){const g=m.p==='roll'?'belly':m.p==='wag'?'snk':'idleq';if(p.set[g]&&p.set[g].length)p.pup.react={pick:m.p,g,t:0,dur:m.p==='roll'?2.2:m.p==='wag'?1.6:1.5}}
+  }
+  function paintCount(){let el=$('cPeers');if(!el){el=document.createElement('span');el.className='chip';el.id='cPeers';const c=document.querySelector('#top .chips');if(c)c.appendChild(el)}
+    const n=peers.size;el.textContent='마을에 '+(n+1)+'명';el.style.display=live&&n>0?'':'none'}
+  /* --- 다른 집 강아지 그림(견종·털색마다 한 번 만들어 둠) --- */
+  const SETS=new Map();
+  function dogSetFor(breed,coat){
+    const key=breed+'|'+JSON.stringify(coat||null); if(SETS.has(key))return SETS.get(key);
+    const pr=(async()=>{
+      const G=window.GureumDog, body=G.bodyOf(breed), dir=G.BODIES[body].dir;
+      const img=u=>new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=u});
+      const tex=cv=>{const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t};
+      const paint=(im,flip)=>{const src=G.recolorCanvas(im,coat||null,body);if(!flip)return tex(src);const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d');g.translate(c.width,0);g.scale(-1,1);g.drawImage(src,0,0);return tex(c)};
+      const pad=i=>String(i).padStart(2,'0'); const s={walk:[],walkR:[],idle:null,idleR:null,idleq:[],idleqR:[],snk:[],snkR:[],belly:[],bellyR:[]};
+      const lists=[['walk',8,i=>'pome_walk_f'+i],['idleq',12,i=>'mot_idleq_s'+pad(i)],['snk',5,i=>'mot_snk'+i],['belly',12,i=>'mot_belly_s'+pad(i)]];
+      for(const [g,n,f] of lists){const ims=await Promise.all(Array.from({length:n},(_,i)=>img(dir+f(i+1)+'.webp')));ims.forEach(im=>{if(im){s[g].push(paint(im,false));s[g+'R'].push(paint(im,true))}})}
+      const idle=await img(dir+(body==='pome'?'mot_idle1.webp':'mot_idle_l01.webp')); if(idle){s.idle=paint(idle,false);s.idleR=paint(idle,true)}
+      return s;
+    })();
+    SETS.set(key,pr); return pr;
+  }
+  /* --- 강아지 한 마리 따라가기(내 강아지와 같은 규칙: 사람의 0.8배, 멀어지면 부드럽게 따라붙기) --- */
+  function stepDog(q,ox,oz,omoving,oface,trail,dt){
+    let acc=0,pt=null;for(let i=trail.length-1;i>0;i--){acc+=Math.hypot(trail[i].x-trail[i-1].x,trail[i].z-trail[i-1].z);if(acc>0.7){pt=trail[i-1];break}}
+    let gx,gz;
+    if(q.meet&&performance.now()<q.meet.until){gx=q.meet.x;gz=q.meet.z}
+    else{q.meet=null;if(omoving&&pt){gx=pt.x;gz=pt.z}else{const c=[[-0.6*oface,0.12],[0.6*oface,0.12],[0,0.55],[0,-0.55]].find(([a,b])=>free(toCell(ox+a),toCell(oz+b)))||[0,0.3];gx=ox+c[0];gz=oz+c[1]}}
+    const dx=gx-q.x,dz=gz-q.z,d=Math.hypot(dx,dz),base=2.7*0.8;
+    let want=d<0.03?0:base*Math.min(1,d/0.35)*(d>0.3?Math.min(1.7,1+(d-0.3)*0.8):1);
+    if(q.react&&d<1.6)want=0;
+    q.v=(q.v||0)+(want-(q.v||0))*Math.min(1,dt*5);
+    const step=Math.min(d,q.v*dt);if(d>1e-4&&step>0){q.x+=dx/d*step;q.z+=dz/d*step}
+    q.moving=q.v>0.22;
+    if(Math.abs(dx)>0.18||(q.moving&&Math.abs(dx)>0.04&&Math.abs(dx)>Math.abs(dz)*0.6))q.face=dx>0?1:-1;
+    if(q.moving){q.dist=(q.dist||0)+step;if(q.dist>0.07){q.dist=0;q.frame=(q.frame+1)%8}}
+    if(q.meet&&d<0.1&&!q.react){q.face=q.meet.face;q.react={pick:'wag',g:'snk',t:0,dur:2.8,sniff:true}}
+  }
+  function drawDog(mesh,sh,q,set,dt){
+    if(!set||!set.walk.length){mesh.visible=sh.visible=false;return}
+    mesh.visible=sh.visible=true;
+    const R=q.face>0, y0=heightAt(q.x,q.z)+FOOT; mesh.position.x=q.x; mesh.position.z=q.z;
+    const put=(tex,g,hop)=>{const G=DOG_GRP[g],k=DOG_H/250*G.ms/0.96;if(mesh.material.map!==tex){mesh.material.map=tex;mesh.material.needsUpdate=true}
+      mesh.scale.set(G.d[0]*k,G.d[1]*k*STAND_K,1);mesh.position.y=y0-DOG_SINK-G.d[2]*k*STAND_K+(hop||0)};
+    if(q.react&&!q.moving){const r=q.react;r.t+=dt;const L=set[R?r.g+'R':r.g];
+      if(r.t>=r.dur||!L.length)q.react=null;
+      else{const fps=r.pick==='hop'?16:r.pick==='wag'?7:8,n=L.length,i=r.pick==='wag'?Math.floor(r.t*fps)%n:Math.floor(r.t*fps)%n;
+        put(L[i],r.g,r.pick==='hop'?Math.abs(Math.sin(r.t*Math.PI*2.6))*0.12*Math.max(0,1-r.t/r.dur*0.6):0)}}
+    if(!q.react||q.moving){if(q.moving)q.react=null;
+      if(q.moving)put((R?set.walkR:set.walk)[q.frame%8],'walk');else put((R?set.idleR:set.idle)||set.walk[0],set.idle?'stand':'walk')}
+    sh.position.set(q.x,y0-0.005,q.z);
+  }
+  /* --- 다른 사람 낚시 모습(단계는 받은 대로, 사이 시간은 이 화면에서) --- */
+  function peerFish(p,dt,ah){
+    const f=p.fish; f.t+=dt;
+    if(f.ph==='bait'&&f.t>1.1){f.ph='cast1';f.t=0}else if(f.ph==='cast1'&&f.t>0.5){f.ph='cast2';f.t=0}else if(f.ph==='cast2'&&f.t>0.8){f.ph='wait';f.t=0}
+    else if(f.ph==='bite'&&f.t>2.6){f.ph='reel';f.t=0}
+    else if(f.ph==='catch'&&f.t>(f.endAt||6)){p.fish=null;hideFishObj(p);return}
+    const fr=f.ph==='wait'?(Math.floor(f.t/0.7)%2?'wait2':'wait1'):f.ph, key=p.char+'_'+fr, M=FMETA[key], R=f.face>0, t=(R?fishTexR:fishTex)[key];
+    if(!t||!M)return;
+    const H=CHARS[p.char].h*M[5]/FPH, W=H*M[4]/M[5], s=R?-1:1;
+    if(p.av.material.map!==t){p.av.material.map=t;p.av.material.needsUpdate=true}
+    p.av.scale.set(W,H*STAND_K,1); const ax=p.x+(0.5-M[0])*W*s; p.av.position.x=ax;
+    const tipX=ax+(M[2]-0.5)*W*s, tipY=ah+FOOT+((1-M[3])-0.012)*H*STAND_K, tipZ=p.z+0.01;
+    const o=p.fishObj||(p.fishObj=(()=>{const bob=bobber.clone();scene.add(bob);
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(6),3));
+      const line=new THREE.Line(g,fishLine.material);line.frustumCulled=false;scene.add(line);return{bob,line,sp:null}})());
+    let bx=f.tx,by=WATER_Y+0.012,bz=f.tz,show=false;
+    if(f.ph==='cast2'){const u=Math.min(1,Math.max(0,(f.t-0.1)/0.55));bx=tipX+(f.tx-tipX)*u;bz=tipZ+(f.tz-tipZ)*u;by=tipY+(WATER_Y-tipY)*u+Math.sin(Math.PI*u)*0.75;show=true}
+    else if(f.ph==='wait'){by+=Math.sin(f.t*3.2)*0.008;show=true}
+    else if(f.ph==='bite'){by-=Math.min(1,f.t/0.25)*0.13;show=true}
+    o.bob.visible=show;o.bob.position.set(bx,by,bz);
+    o.line.visible=show||f.ph==='bite';
+    if(o.line.visible){const a=o.line.geometry.attributes.position;a.setXYZ(0,tipX,tipY,tipZ);a.setXYZ(1,bx,Math.max(by,WATER_Y)+0.04,bz);a.needsUpdate=true}
+    if(f.ph==='catch'&&f.tex){if(!o.sp){o.sp=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));scene.add(o.sp)}
+      if(o.sp.material.map!==f.tex){o.sp.material.map=f.tex;o.sp.material.needsUpdate=true}
+      const ar=f.tex.image.width/f.tex.image.height;o.sp.visible=true;o.sp.scale.set(0.62,0.62/ar*(1+Math.sin(f.t*22)*0.08),1);o.sp.material.rotation=Math.sin(f.t*22)*0.3;
+      o.sp.position.set(p.x-0.48*s,ah+FOOT+H*1.08,p.z+0.05)}else if(o.sp)o.sp.visible=false;
+  }
+  function hideFishObj(p){if(p.fishObj){p.fishObj.bob.visible=false;p.fishObj.line.visible=false;if(p.fishObj.sp)p.fishObj.sp.visible=false}}
+  /* --- 강아지끼리 만나기 --- */
+  const meetCool=new Map();
+  function dogsMeet(){
+    const L=[];
+    if(MY_HOUSE>0&&dog.visible&&dogTex.length)L.push({key:myId,q:pup,ox:me.x,oz:me.z,idle:!me.path&&!fs,tether:myTether});
+    peers.forEach(p=>{if(p.set&&p.seen)L.push({key:p.id,q:p.pup,ox:p.x,oz:p.z,idle:!p.path&&!p.fish,tether:p.tether})});
+    const now=performance.now();
+    for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
+      const A=L[i],B=L[j], d=Math.hypot(A.q.x-B.q.x,A.q.z-B.q.z), k=A.key<B.key?A.key+'|'+B.key:B.key+'|'+A.key;
+      if((meetCool.get(k)||0)>now||A.q.meet||B.q.meet||A.q.react||B.q.react)continue;
+      const free2=A.tether==='free'&&B.tether==='free';
+      if(!(A.idle&&B.idle))continue;
+      if(free2?d>2.4:d>1.2)continue;                                    // 아무것도 안 달았으면 자석처럼 2.4m 안에서 달려감, 아니면 가까울 때만
+      const mx=(A.q.x+B.q.x)/2, mz=(A.q.z+B.q.z)/2, ux=(B.q.x-A.q.x)/(d||1), uz=(B.q.z-A.q.z)/(d||1), gap=0.24;
+      const until=now+6000;
+      if(free2){A.q.meet={x:mx-ux*gap,z:mz-uz*gap,face:ux>=0?1:-1,until};B.q.meet={x:mx+ux*gap,z:mz+uz*gap,face:ux>=0?-1:1,until}}
+      else{A.q.meet={x:A.q.x,z:A.q.z,face:ux>=0?1:-1,until};B.q.meet={x:B.q.x,z:B.q.z,face:ux>=0?-1:1,until}}
+      meetCool.set(k,now+30000);
+    }
+  }
+  /* --- 매 프레임 --- */
+  function tick(dt){
+    if(live&&me.path&&(moveT+=dt)>2.5){moveT=0;send('mv',mvPayload())}
+    peers.forEach(p=>{
+      let moving=false;
+      if(p.path&&p.path.length){const t=p.path[0],dx=t.x-p.x,dz=t.z-p.z,d=Math.hypot(dx,dz),sp=2.7*dt;
+        if(d<=sp){p.x=t.x;p.z=t.z;p.path.shift();if(!p.path.length)p.path=null}
+        else{p.x+=dx/d*sp;p.z+=dz/d*sp;moving=true;if(Math.abs(dx)>0.01)p.face=Math.sign(dx);p.dir=Math.abs(dz)>Math.abs(dx)*1.2?(dz>0?'front':'back'):'side'}}
+      if(moving){const l=p.trail[p.trail.length-1];if(!l||Math.hypot(l.x-p.x,l.z-p.z)>0.08)p.trail.push({x:p.x,z:p.z});if(p.trail.length>200)p.trail.shift()}
+      const ah=heightAt(p.x,p.z); p.av.visible=p.avSh.visible=p.seen;
+      p.av.position.set(p.x,ah+FOOT,p.z); p.avSh.position.set(p.x,ah+FOOT-0.005,p.z);
+      if(p.fish)peerFish(p,dt,ah);
+      else{hideFishObj(p);const dir=p.dir==='side'&&p.face>0?'right':(p.dir||'front'),fr=avTex[p.char][dir];
+        if(fr.length){if(moving){p.ft+=dt;if(p.ft>0.1){p.ft=0;p.fi=(p.fi+1)%fr.length}}else p.fi=(dir==='side'||dir==='right')?2:0;
+          const t=fr[p.fi]||fr[0];if(p.av.material.map!==t){p.av.material.map=t;p.av.material.needsUpdate=true}
+          const h=CHARS[p.char].h,im=t.image;p.av.scale.set(im?h*im.width/im.height:h*0.47,h*STAND_K,1)}}
+      p.tg.p.set(p.x,ah+FOOT+CHARS[p.char].h*1.18,p.z); p.tg.el.style.visibility=p.seen?'':'hidden';
+      if(p.bubbleUntil&&p.bubbleUntil<performance.now()){p.bubbleUntil=0;paintTag(p)}
+      if(p.set){stepDog(p.pup,p.x,p.z,moving,p.face,p.trail,dt);drawDog(p.dg,p.dgSh,p.pup,p.set,dt)}else{p.dg.visible=p.dgSh.visible=false}
+    });
+    dogsMeet();
+  }
+  return{start,tick,mv:()=>{moveT=0;send('mv',mvPayload())},act:o=>send('act',o),meta:()=>{if(live&&ch)ch.track(meta()).catch(()=>{})},
+    get count(){return peers.size},get live(){return live},peers};
+})();
 
 /* ---------- 11. 낮/밤·보기 버튼 ---------- */
 $('bDay').onclick=()=>{nightGoal=nightGoal?0:1;$('bDay').textContent=nightGoal?'밤':'낮';$('bDay').classList.toggle('on',!!nightGoal);document.body.classList.toggle('night',!!nightGoal)};
@@ -1357,7 +1566,7 @@ function tick(now){
   let moving=false;
   if(me.path&&me.path.length){
     const t=me.path[0], dx=t.x-me.x, dz=t.z-me.z, d=Math.hypot(dx,dz), sp=2.7*dt;
-    if(d<=sp){me.x=t.x;me.z=t.z;me.path.shift();if(!me.path.length){me.path=null;const f=me.onArrive;me.onArrive=null;if(f)f()}}
+    if(d<=sp){me.x=t.x;me.z=t.z;me.path.shift();if(!me.path.length){me.path=null;NET.mv();const f=me.onArrive;me.onArrive=null;if(f)f()}}
     else{me.x+=dx/d*sp;me.z+=dz/d*sp;moving=true;if(Math.abs(dx)>0.01)me.face=Math.sign(dx);
       me.dir=Math.abs(dz)>Math.abs(dx)*1.2?(dz>0?'front':'back'):'side'}
   }
@@ -1371,8 +1580,9 @@ function tick(now){
   // 아이 따라오기: 발자국을 0.9m 뒤에서 따라감, 멈추면 옆에 앉듯 서기
   let gx,gz;
   {let acc=0,pt=null;for(let i=trail.length-1;i>0;i--){acc+=Math.hypot(trail[i].x-trail[i-1].x,trail[i].z-trail[i-1].z);if(acc>0.7){pt=trail[i-1];break}}
-   if(moving&&pt){gx=pt.x;gz=pt.z}
-   else{ // 멈추면 사람 옆 빈자리(데크 위처럼 좁으면 앞·뒤)에 선다
+   if(pup.meet&&performance.now()<pup.meet.until){gx=pup.meet.x;gz=pup.meet.z}   // 다른 집 강아지와 만나는 중(10-3)
+   else if(moving&&pt){pup.meet=null;gx=pt.x;gz=pt.z}
+   else{pup.meet=null; // 멈추면 사람 옆 빈자리(데크 위처럼 좁으면 앞·뒤)에 선다
      const c=[[-0.6*me.face,0.12],[0.6*me.face,0.12],[0,0.55],[0,-0.55]].find(([ox,oz])=>free(toCell(me.x+ox),toCell(me.z+oz)))||[0,0.3];
      gx=me.x+c[0];gz=me.z+c[1]}}
   /* 12-23 사용자: 강아지 속도는 사람의 0.8배. 멀어진 만큼만 부드럽게 따라잡고, 다 와 가면 천천히 멈춘다(멈췄다 튀지 않게 속도를 이어서 바꿈) */
@@ -1383,7 +1593,8 @@ function tick(now){
    const step=Math.min(d,pup.v*dt); if(d>1e-4&&step>0){pup.x+=dx/d*step;pup.z+=dz/d*step}
    pup.moving=pup.v>0.22;
    if(Math.abs(dx)>0.18||(pup.moving&&Math.abs(dx)>0.04&&Math.abs(dx)>Math.abs(dz)*0.6))pup.face=dx>0?1:-1;   // 방향이 자잘하게 뒤집히지 않게
-   if(pup.moving){pup.dist=(pup.dist||0)+step;if(pup.dist>0.07){pup.dist=0;pup.frame=(pup.frame+1)%8}}}
+   if(pup.moving){pup.dist=(pup.dist||0)+step;if(pup.dist>0.07){pup.dist=0;pup.frame=(pup.frame+1)%8}}
+   if(pup.meet&&d<0.1&&!pup.react&&dogAct.snk.length){pup.face=pup.meet.face;pup.react={pick:'wag',g:'snk',t:0,dur:2.8,sniff:true}}}   // 마주 보고 킁킁
   const dh=heightAt(pup.x,pup.z); dog.position.x=pup.x; dog.position.z=pup.z;
   if(dogTex.length){
     const R=pup.face>0&&dogTexR.length===dogTex.length, W=R?dogTexR:dogTex, y0=dh+FOOT;
@@ -1398,6 +1609,7 @@ function tick(now){
   }
   dogSh.position.set(pup.x,dh+FOOT-0.005,pup.z);
   if(fs){if(me.path)stopFishing();else fishTick(dt,ah)}
+  NET.tick(dt);
   fishBtn.classList.toggle('on',FISHING&&!me.path&&(fs?['bait','cast1','cast2','wait','bite'].includes(fs.phase):nearWater(me.x,me.z)));
   // 낮밤
   night+=(nightGoal-night)*Math.min(1,dt*3);
@@ -1440,9 +1652,10 @@ function tick(now){
     setTimeout(()=>toast(msg||(owner?'집이나 연못을 누르면 그 앞까지 걸어가요':'구름마을에 왔어요 · 빈 집을 눌러 분양받아 보세요'),3200),600);
   }
   authBoot();
+  setTimeout(()=>NET.start(),1500);                                  // 함께 있는 마을(10-3) — 화면이 뜬 뒤에 붙음
   requestAnimationFrame(t=>{last=t;tick(t)});
 })();
-window.__village={HOUSES,me,pup,findPath,walkTo,goPlace,cam,get view(){return viewMode}};
+window.__village={HOUSES,me,pup,findPath,walkTo,goPlace,cam,NET,get view(){return viewMode}};
 </script>
 </body>
 </html>
