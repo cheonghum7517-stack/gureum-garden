@@ -12,6 +12,12 @@
     sweetpotato:{n:'고구마 떡밥', esc:0.30,unc:2,rare:1,how:'고구마 1개 → 2개', fx:'귀한 물고기 2배'},
     good:       {n:'단호박 경단', esc:0.30,unc:1,rare:3,how:'단호박 1개 → 1개', fx:'희귀·전설 3배'},
     blueberry:  {n:'블루베리 경단',esc:0.20,unc:1,rare:5,how:'블루베리 1개 → 1개',fx:'희귀·전설 5배 · 놓칠 확률 20%'}};
+  // 효과 표시는 숫자에서 바로 만든다(12-23 사용자: "놓칠 확률 20%↓" 식으로). 지렁이(놓칠 확률 30%)가 기준.
+  Object.values(BAITS).forEach(b=>{const f=[];
+    if(b.esc<BAITS.basic.esc)f.push('놓칠 확률 '+Math.round((BAITS.basic.esc-b.esc)*100)+'%↓');
+    if(b.unc>1)f.push('귀한 물고기 확률 '+b.unc+'배↑');
+    if(b.rare>1)f.push('희귀·전설 확률 '+b.rare+'배↑');
+    b.fx=f.length?f.join(' · '):'효과 없음'});
   const TRADES={carrot:['carrot',2],sweetpotato:['sweetpotato',2],pumpkin:['good',1],blueberry:['blueberry',1]};
   const MAX_LV=101;
   const need=l=>Math.round(10*Math.pow(l,1.4));                       // l → l+1 에 필요한 경험치
