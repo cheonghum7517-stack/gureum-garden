@@ -1096,7 +1096,8 @@ async function finishCast(){                                       // 입질이 
 function showCatch(){
   const f=FISH_BY[fs.got],first=fs.first;stopFishing();
   const v=fishView(),left=FISH_DAY_MAX-v.used;
-  card(f.n+'을(를) 낚았어요!',FISH_RANK[f.r]+' · 팔면 발도장 '+FISH_PRICE[f.r]+(first?' · 처음 잡아서 도감에 남았어요':'')+' · 오늘 남은 낚시 '+Math.max(0,left)+'번',[
+  const jong=(f.n.charCodeAt(f.n.length-1)-0xAC00)%28>0;
+  card(f.n+(jong?'을':'를')+' 낚았어요!',FISH_RANK[f.r]+' · 팔면 발도장 '+FISH_PRICE[f.r]+(first?' · 처음 잡아서 도감에 남았어요':'')+' · 오늘 남은 낚시 '+Math.max(0,left)+'번',[
     ['바로 팔기',()=>{closeSheets();sellFish(f.id,1,true)}],
     [left>0?'한 번 더':'가방에 넣기',()=>{if(left>0)openFish();else closeSheets()},true]]);
   const im=$('cardImg');im.src=fishImg(f.id);im.className='fishPop r'+f.r;im.style.display='block';
@@ -1109,7 +1110,7 @@ function fishTick(dt,ah){
   else if(P==='cast1'&&fs.t>0.38){fs.phase='cast2';fs.t=0}
   else if(P==='cast2'&&fs.t>0.55){fs.phase='wait';fs.t=0;ripple(fs.tx,fs.tz,0)}
   else if(P==='wait'&&fs.t>fs.wait){fs.phase='bite';fs.t=0;ripple(fs.tx,fs.tz,1);fishBtn.textContent='지금 당겨요!';fishBtn.classList.add('bite')}
-  else if(P==='bite'&&(fs.hooked||fs.t>1.6)){finishCast();}
+  else if(P==='bite'&&(fs.hooked||fs.t>2.0)){finishCast();}
   else if(P==='catch'&&fs.t>1.7){showCatch();return}
   if(!fs)return;
   const ph=fs.phase;
@@ -1138,7 +1139,7 @@ function fishTick(dt,ah){
     if(ph==='catch'&&catchSp&&catchSp.visible){            // 잡은 물고기: 사람 앞 위에서 파닥파닥
       const fw=0.62, k=Math.min(1,fs.t/0.25), wig=Math.sin(fs.t*22)*0.35*(1-fs.t/2);
       catchSp.scale.set(fw*k,fw/catchSp.userData.ar*k*(1+Math.sin(fs.t*22)*0.08),1);catchSp.material.rotation=wig;
-      catchSp.position.set(me.x-0.38*s,ah+FOOT+H*0.95+Math.sin(fs.t*6)*0.04,me.z+0.05)}
+      catchSp.position.set(me.x-0.48*s,ah+FOOT+H*1.08+Math.sin(fs.t*6)*0.04,me.z+0.05)}
   }
   ripples.forEach(r=>{if(!r.visible)return;r.userData.t+=dt;const k=r.userData.t/1.1;if(k>=1){r.visible=false;return}
     r.scale.setScalar(1+k*4);r.material.opacity=0.65*(1-k)});
