@@ -281,7 +281,7 @@
   body.night #editDog{background:rgba(38,46,76,.86);color:#e8e2d6;border-color:rgba(160,175,215,.3)}
   body.editing #editDog{display:none}
   /* 폰(좁은 화면)에서는 글씨를 빼고 동그란 아이콘만 — 제목 '내 아이의 방'을 가리지 않게 (12-21 QA) */
-  @media (max-width:520px){ #editDog{padding:0;width:36px;height:36px;justify-content:center} #editDog .t{display:none} #editDog svg{width:16px;height:16px} }
+  @media (max-width:520px){ #editDog{padding:0 10px;height:34px;font-size:12px} #editDog svg{width:14px;height:14px} }   /* 12-23: 폰에서도 글자가 보이게(연필만 있어서 못 찾음) */
   /* 발도장(활동 화폐) — 상단 왼쪽 작은 버튼, 누르면 발도장 상점 */
   #kkBtn{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:21;
     display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;
@@ -333,6 +333,14 @@
   body.night #doorExit{background:rgba(96,84,64,.92);color:#f3e9d4;border-color:#c9a670}
   #onbCancel{display:none}
   #onb.edit #onbCancel{display:block}
+  /* 사진 없이 부르기(12-23 사용자: 건너뛰면 포메가 나오던 것 → 견종·털색·이름을 직접 고른다) */
+  .onbMain.onbSub{margin-top:8px;background:rgba(255,255,255,.55);border-color:var(--line)}
+  body.night .onbMain.onbSub{background:rgba(52,62,98,.8);border-color:rgba(160,175,215,.3)}
+  #onbToS1{display:none}
+  #onb.nophoto #onbToS1{display:block}
+  #onb.nophoto .onbPhoto,#onb.nophoto .onbArrow,#onb.nophoto #onbBack{display:none}
+  #onb.nophoto .onbDog{width:62%;max-width:240px}
+  .onbMain:disabled{opacity:.45;cursor:default}
   #memOnbBtn{margin-top:2px;width:100%;border:1px dashed rgba(180,150,110,.6);background:rgba(255,255,255,.5);
     border-radius:11px;padding:8px;font:700 11.5px/1 inherit;color:var(--ink2);font-family:inherit}
   body.night #memOnbBtn{background:rgba(52,62,98,.6);border-color:rgba(160,175,215,.35);color:#c6cfe6}
@@ -738,7 +746,7 @@
   <button id="kkBtn" type="button" aria-label="발도장 상점 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.2c-2.9 0-5.6 2.6-5.6 5.1 0 1.6 1.3 2.4 2.8 2.4 1.1 0 1.8-.5 2.8-.5s1.7.5 2.8.5c1.5 0 2.8-.8 2.8-2.4 0-2.5-2.7-5.1-5.6-5.1z"/><ellipse cx="6.2" cy="10.4" rx="1.9" ry="2.3"/><ellipse cx="9.9" cy="6.9" rx="1.9" ry="2.4"/><ellipse cx="14.1" cy="6.9" rx="1.9" ry="2.4"/><ellipse cx="17.8" cy="10.4" rx="1.9" ry="2.3"/></svg><span id="kkNum">0</span><span class="pop" id="kkPop"></span></button>
   <button id="dexBtn" type="button" aria-label="추억 도감 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.2c2.6-.9 5.2-.6 7.5 1.1v13.2c-2.3-1.7-4.9-2-7.5-1.1z"/><path d="M19.5 5.2c-2.6-.9-5.2-.6-7.5 1.1v13.2c2.3-1.7 4.9-2 7.5-1.1z"/><path d="M15.6 9.6c.5-.6 1.3-.6 1.7 0 .4.6.1 1.3-1.7 2.4-1.8-1.1-2.1-1.8-1.7-2.4.4-.6 1.2-.6 1.7 0z" fill="currentColor" stroke="none"/></svg><span class="lb">도감</span><i class="dot"></i></button>
   <button id="trickBtn" type="button" aria-label="재롱 배우기 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13.4c-2.6 0-5 2.3-5 4.5 0 1.4 1.1 2.1 2.5 2.1 1 0 1.6-.4 2.5-.4s1.5.4 2.5.4c1.4 0 2.5-.7 2.5-2.1 0-2.2-2.4-4.5-5-4.5z"/><ellipse cx="6.8" cy="11.8" rx="1.7" ry="2.1"/><ellipse cx="10.1" cy="8.7" rx="1.7" ry="2.2"/><ellipse cx="13.9" cy="8.7" rx="1.7" ry="2.2"/><ellipse cx="17.2" cy="11.8" rx="1.7" ry="2.1"/><path d="M18.6 2.6l.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z"/></svg><span class="lb">재롱</span><i class="dot"></i></button>
-  <button id="editDog" type="button" aria-label="우리 아이 강아지 고치기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span class="t">강아지 고치기</span></button>
+  <button id="editDog" type="button" aria-label="우리 아이 강아지 고치기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span class="t">우리 아이 고치기</span></button>
   <div id="hint">바닥을 누르면 강아지가 걸어가요 · 문을 누르면 정원으로 나가요</div>
 
   <div id="say"></div>
@@ -833,10 +841,10 @@
     <div id="onbSheet" role="dialog" aria-modal="true" aria-label="우리 아이 방 만들기">
       <div id="onbS1">
         <canvas class="onbHero" id="onbHero" width="301" height="248"></canvas>
-        <h2>사진 한 장이면 돼요</h2>
-        <p class="lead">우리 아이 사진을 고르면<br>털색을 닮은 인형 강아지가 방에 들어와요.</p>
+        <h2>우리 아이를 불러요</h2>
+        <p class="lead">사진을 고르면 털색을 닮은 인형 강아지가 와요.<br>사진이 없으면 견종과 털색을 직접 골라도 돼요.</p>
         <button id="onbPick" class="onbMain" type="button">사진 고르기</button>
-        <button id="onbSkip" class="onbLink" type="button">나중에 할게요</button>
+        <button id="onbNoPhoto" class="onbMain onbSub" type="button">사진 없이 부르기</button>
       </div>
       <div id="onbS2" hidden>
         <h2 id="onbS2Title">이 아이가 맞나요?</h2>
@@ -845,12 +853,13 @@
           <span class="onbArrow" aria-hidden="true">→</span>
           <div class="onbDog"><canvas id="onbDog" width="301" height="248"></canvas></div>
         </div>
-        <p class="onbTip">사진에서 털을 콕 누르면 그 색으로 바뀌어요</p>
+        <p class="onbTip" id="onbTip">사진에서 털을 콕 누르면 그 색으로 바뀌어요</p>
         <div class="onbSw" id="onbSw"></div>
         <label class="onbF">아이 이름<input id="onbName" maxlength="12" placeholder="이름을 적어요" autocomplete="off"></label>
         <div class="onbF">견종<div class="onbBreeds" id="onbBreeds"></div></div>
         <button id="onbGo" class="onbMain" type="button">우리 방으로</button>
         <button id="onbBack" class="onbLink" type="button">사진 다시 고르기</button>
+        <button id="onbToS1" class="onbLink" type="button">처음으로</button>
         <button id="onbCancel" class="onbLink" type="button">고치지 않고 닫기</button>
       </div>
     </div>
@@ -8092,7 +8101,7 @@ const onbHeroCv=document.getElementById('onbHero');
 const onbPinEl=document.getElementById('onbPin'), onbSwEl=document.getElementById('onbSw');
 const onbNameEl=document.getElementById('onbName'), onbBreedsEl=document.getElementById('onbBreeds');
 const ONB_SWATCH=[[250,246,238],[236,208,160],[214,160,96],[150,96,58],[170,168,165],[58,52,50]];
-let onbOpen=false, onbFile=null, onbCoat=null, onbAutoCoat=null, onbBreed='pome', onbEdit=false;
+let onbOpen=false, onbFile=null, onbCoat=null, onbAutoCoat=null, onbBreed='pome', onbEdit=false, onbNoPhoto=false;
 const onbGoEl=document.getElementById('onbGo'), onbBackEl=document.getElementById('onbBack');
 const onbS2TitleEl=document.getElementById('onbS2Title');
 const onbPreviewImg={};                                   // 몸별 미리보기 그림
@@ -8139,7 +8148,7 @@ function onbRenderBreeds(){
     const el=document.createElement('button'); el.type='button';
     el.textContent=b.label; if(b.id===onbBreed) el.className='on';
     el.onclick=()=>{
-      onbBreed=b.id; onbRenderBreeds();
+      onbBreed=b.id; onbRenderBreeds(); onbGoState();
       /* 여러 색 견종(시츄·요크셔·코기·비글)은 털색을 입히면 황갈 무늬만 바뀌어 어색하다 → 원래 색으로 */
       if(BODIES[bodyOf(onbBreed)].multi) onbSetCoat(null,null);
       else onbDrawDog(onbDogCv,onbCoat,onbBreed);
@@ -8154,6 +8163,13 @@ function onbAutoPick(g,S){
   for(let i=0;i<d.length;i+=16){ R.push(d[i]); G.push(d[i+1]); B.push(d[i+2]); }
   const med=v=>{ v.sort((x,y)=>x-y); return v[v.length>>1]; };
   return [med(R),med(G),med(B)];
+}
+/* 처음 만들 때는 견종을 미리 정해 두지 않는다 — 골라야 「우리 방으로」가 눌린다 */
+function onbGoState(){ onbGoEl.disabled=!onbBreed; }
+function onbSetNoPhoto(on){
+  onbNoPhoto=!!on; onbEl.classList.toggle('nophoto',onbNoPhoto);
+  document.getElementById('onbTip').textContent=onbNoPhoto?'털색과 견종을 고르면 인형이 바로 바뀌어요':'사진에서 털을 콕 누르면 그 색으로 바뀌어요';
+  if(!onbEdit) onbS2TitleEl.textContent=onbNoPhoto?'우리 아이 모습 고르기':'이 아이가 맞나요?';
 }
 function onbShowStep(n){
   onbS1.hidden=(n!==1); onbS2.hidden=(n!==2);
@@ -8179,14 +8195,15 @@ function openOnb(opts){
   if(visitNope('')) return;
   onbOpen=true; markUiOpen();
   onbEl.classList.add('on'); onbEl.setAttribute('aria-hidden','false');
-  onbFile=null; onbBreed=dogLook.breed||'pome';
+  onbFile=null; onbSetNoPhoto(false);
+  onbBreed=hasDogMade()?(dogLook.breed||'pome'):null;
   const p=shelfState.tiers[0];
   onbNameEl.value=(p&&p.filled&&p.name&&p.name!=='포메')?p.name:'';
   onbSetMode(opts&&opts.edit);
   if(!onbEdit){ onbShowStep(1); return; }
   /* 고치기: 사진 고르기를 건너뛰고 지금 모습(저장된 사진·털색·견종·이름)으로 바로 연다 */
   onbAutoCoat=null; onbDrawPhoto(null);
-  onbShowStep(2); onbRenderBreeds(); onbSetCoat(dogLook.coat,null);
+  onbShowStep(2); onbRenderBreeds(); onbSetCoat(dogLook.coat,null); onbGoState();
   if(p&&p.photo){
     const im=new Image();
     im.onload=()=>{ if(!onbOpen||!onbEdit||onbFile) return; onbAutoCoat=onbDrawPhoto(im); onbRenderSw(); };
@@ -8194,17 +8211,18 @@ function openOnb(opts){
   }
 }
 function closeOnb(){
-  onbOpen=false; onbSetMode(false);
+  onbOpen=false; onbSetMode(false); onbSetNoPhoto(false);
   onbEl.classList.remove('on'); onbEl.setAttribute('aria-hidden','true');
 }
 document.getElementById('editDog').onclick=()=>{ if(onbOpen) return; if(memOpen) closeMem(); openOnb({edit:true}); };
 document.getElementById('onbCancel').onclick=()=>{ closeOnb(); };
 document.getElementById('onbPick').onclick=()=>{ markUiOpen(); onbFileEl.value=''; onbFileEl.click(); };
 document.getElementById('onbBack').onclick=()=>{ markUiOpen(); onbFileEl.value=''; onbFileEl.click(); };
-document.getElementById('onbSkip').onclick=()=>{
-  if(FIRST_VISIT&&!localStorage.getItem(DOG_KEY)) saveDogLook();   // 다시 묻지 않게(모습은 기본 그대로)
-  closeOnb();
+document.getElementById('onbNoPhoto').onclick=()=>{
+  onbFile=null; onbAutoCoat=null; onbSetNoPhoto(true);
+  onbShowStep(2); onbRenderBreeds(); onbSetCoat(null,null); onbGoState();
 };
+document.getElementById('onbToS1').onclick=()=>{ onbSetNoPhoto(false); onbShowStep(1); };
 onbFileEl.addEventListener('change',()=>{
   const f=onbFileEl.files&&onbFileEl.files[0];
   if(!f) return;
@@ -8214,9 +8232,9 @@ onbFileEl.addEventListener('change',()=>{
     const im=new Image();
     im.onerror=()=>showChip('사진을 읽지 못했어요');
     im.onload=()=>{
-      onbFile=f;
+      onbFile=f; onbSetNoPhoto(false);
       onbAutoCoat=onbDrawPhoto(im);
-      onbShowStep(2); onbRenderBreeds(); onbSetCoat(BODIES[bodyOf(onbBreed)].multi?null:onbAutoCoat,null);
+      onbShowStep(2); onbRenderBreeds(); onbSetCoat((onbBreed&&BODIES[bodyOf(onbBreed)].multi)?null:onbAutoCoat,null); onbGoState();
     };
     im.src=fr.result;
   };
@@ -8233,7 +8251,8 @@ document.getElementById('onbPhotoBox').addEventListener('pointerdown',ev=>{
   onbSetCoat([R/n,G/n,B/n],[fx*100,fy*100]);
 });
 onbGoEl.onclick=async()=>{
-  if(!onbFile&&!onbEdit) return;
+  if(!onbFile&&!onbEdit&&!onbNoPhoto) return;
+  if(!onbBreed) return;
   const wasEdit=onbEdit;
   let photo=null;
   if(onbFile){ try{ photo=await shrinkPhoto(onbFile); }catch(e){} }
@@ -8621,7 +8640,7 @@ async function ownerCheers(){
 cloudReady.then(()=>ownerCheers()).catch(()=>{});
 window.__visit=()=>({visit:VISIT,room:!!visitRoom,hasRoom:!!(visitRoom&&visitRoom.has_room),err:visitErr,uid:vb.uid,house:vb.house,cheers:vb.cheers,store:VISIT?'memory':'device'});
 
-loadDog().then(()=>{ window.__READY__=true; return cloudReady; }).then(r=>{ if(FIRST_VISIT&&!(r&&r.reloading)) openOnb(); }).catch(e=>{
+loadDog().then(()=>{ window.__READY__=true; return cloudReady; }).then(r=>{ if(r&&r.reloading) return; if(FIRST_VISIT) openOnb(); else if(/[?&]edit=1(&|#|$)/.test(location.search)&&!VISIT) openOnb({edit:hasDogMade()}); }).catch(e=>{
   console.error('dog load fail',e);
   showChip('강아지 그림을 불러오지 못했어요');
   window.__READY__=true;
