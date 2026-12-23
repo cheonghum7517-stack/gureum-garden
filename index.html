@@ -1440,7 +1440,8 @@ const NET=(()=>{
   const myId=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).slice(0,12);
   const peers=new Map();            // id → 사람
   let ch=null, live=false, retry=null, hideT=null, moveT=0;
-  const myTether='free';            // 나중에 목줄('leash')·유모차('stroller')
+  const myTether='free';
+  const NET_STATUS=[]; let lastMeta='', metaT=null;            // 나중에 목줄('leash')·유모차('stroller')
   const meta=()=>{const L=window.__villageDog||{};return{id:myId,char:charKey,house:owner?MY_HOUSE:0,visit:guest?visitNo:0,
     dog:(MY_HOUSE>0&&L.breed)?{b:L.breed,c:L.coat||null}:null,tether:myTether,nm:myNameplate().slice(0,40)}};
   const send=(event,payload)=>{if(live&&ch)ch.send({type:'broadcast',event,payload:Object.assign({id:myId},payload)}).catch(()=>{})};
@@ -1456,13 +1457,16 @@ const NET=(()=>{
         .on('presence',{event:'sync'},()=>syncPresence())
         .on('presence',{event:'join'},({key})=>{if(key!==myId)setTimeout(()=>{send('mv',mvPayload());const s=fishState();if(s)send('act',s)},150+Math.random()*400)})
         .on('presence',{event:'leave'},({key})=>removePeer(key));
+      const mine=ch; NET_STATUS.push(Date.now()%100000+':start');
       ch.subscribe(st=>{
-        if(st==='SUBSCRIBED'){live=true;ch.track(meta()).catch(()=>{});send('mv',mvPayload())}
+        if(ch!==mine)return;                                          // 이미 놓은 채널의 소식(놓을 때 CLOSED가 다시 옴)
+        NET_STATUS.push(Date.now()%100000+':'+st); if(NET_STATUS.length>20)NET_STATUS.shift();
+        if(st==='SUBSCRIBED'){live=true;lastMeta=JSON.stringify(meta());ch.track(meta()).catch(()=>{});send('mv',mvPayload())}
         else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){goSolo();scheduleRetry()}
       });
     }catch(e){goSolo();scheduleRetry()}
   }
-  function goSolo(){live=false;if(ch){try{auth.client&&auth.client.removeChannel(ch)}catch(e){}ch=null}peers.forEach((p,id)=>removePeer(id));paintCount()}
+  function goSolo(){live=false;if(ch){const c=ch;ch=null;try{auth.client&&auth.client.removeChannel(c)}catch(e){}}peers.forEach((p,id)=>removePeer(id));paintCount()}
   function scheduleRetry(){if(retry)return;retry=setTimeout(()=>{retry=null;if(!document.hidden)start()},60000)}
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){clearTimeout(hideT);hideT=setTimeout(()=>goSolo(),30000)}      // 30초 넘게 안 보면 연결을 놓아 줌(자리 아끼기)
@@ -1632,8 +1636,8 @@ const NET=(()=>{
     });
     dogsMeet();
   }
-  return{start,tick,mv:()=>{moveT=0;send('mv',mvPayload())},act:o=>send('act',o),meta:()=>{if(live&&ch)ch.track(meta()).catch(()=>{})},
-    get count(){return peers.size},get live(){return live},peers};
+  return{start,tick,mv:()=>{moveT=0;send('mv',mvPayload())},act:o=>send('act',o),meta:()=>{if(!(live&&ch))return;const m=meta(),k=JSON.stringify(m);if(k===lastMeta)return;lastMeta=k;clearTimeout(metaT);metaT=setTimeout(()=>{if(live&&ch)ch.track(m).catch(()=>{})},800)},   // 바뀔 때만(접속 정보는 30초에 5번까지)
+    get count(){return peers.size},get live(){return live},peers,status:NET_STATUS};
 })();
 
 /* ---------- 10-4. 건의함·꼬순내 게시판(12-23) ----------
