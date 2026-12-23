@@ -128,14 +128,15 @@
   .sheet textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:9px 10px;font:inherit;font-size:13px;resize:none;background:rgba(255,255,255,.8);color:inherit}
   body.night .sheet textarea{background:rgba(38,46,76,.7)}
   .sheet .cnt{font-size:11.5px;color:var(--ink2);align-self:center;flex:0 0 auto;padding:0 4px}
-  #boardSheet{max-height:min(78vh,720px);overflow:auto;bottom:calc(14px + env(safe-area-inset-bottom))}
+  #boardSheet{max-height:calc(100vh - 230px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto}
+  #boardWrite .row button{white-space:nowrap}#boardPic{flex:0 0 auto!important;padding:0 14px}
   #boardWrite{border:1px dashed var(--line);border-radius:14px;padding:9px;margin:0 0 10px;display:flex;flex-direction:column;gap:7px}
   #boardWrite .prev{display:none;max-height:150px;border-radius:10px;object-fit:cover;width:100%}
   #boardList{display:flex;flex-direction:column;gap:10px}
   .post{border:1px solid var(--line);border-radius:14px;padding:9px 10px;background:rgba(255,255,255,.55)}
   body.night .post{background:rgba(38,46,76,.55)}
   .post .who{font-weight:800;font-size:12.5px}.post .who span{font-weight:600;color:var(--ink2);margin-left:6px;font-size:11.5px}
-  .post img.ph{display:block;width:100%;max-height:300px;object-fit:cover;border-radius:10px;margin:7px 0 4px}
+  .post img.ph{display:block;width:100%;max-height:240px;object-fit:cover;border-radius:10px;margin:7px 0 4px}
   .post .tx{font-size:13px;white-space:pre-wrap;word-break:break-word;margin:5px 0}
   .post .acts{display:flex;gap:6px;align-items:center}
   .post .acts button{flex:0 0 auto;min-height:32px;padding:0 12px;font-size:12.5px;border-radius:999px}
