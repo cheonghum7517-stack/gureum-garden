@@ -747,7 +747,7 @@
   <button id="kkBtn" type="button" aria-label="발도장 상점 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.2c-2.9 0-5.6 2.6-5.6 5.1 0 1.6 1.3 2.4 2.8 2.4 1.1 0 1.8-.5 2.8-.5s1.7.5 2.8.5c1.5 0 2.8-.8 2.8-2.4 0-2.5-2.7-5.1-5.6-5.1z"/><ellipse cx="6.2" cy="10.4" rx="1.9" ry="2.3"/><ellipse cx="9.9" cy="6.9" rx="1.9" ry="2.4"/><ellipse cx="14.1" cy="6.9" rx="1.9" ry="2.4"/><ellipse cx="17.8" cy="10.4" rx="1.9" ry="2.3"/></svg><span id="kkNum">0</span><span class="pop" id="kkPop"></span></button>
   <button id="dexBtn" type="button" aria-label="추억 도감 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.2c2.6-.9 5.2-.6 7.5 1.1v13.2c-2.3-1.7-4.9-2-7.5-1.1z"/><path d="M19.5 5.2c-2.6-.9-5.2-.6-7.5 1.1v13.2c2.3-1.7 4.9-2 7.5-1.1z"/><path d="M15.6 9.6c.5-.6 1.3-.6 1.7 0 .4.6.1 1.3-1.7 2.4-1.8-1.1-2.1-1.8-1.7-2.4.4-.6 1.2-.6 1.7 0z" fill="currentColor" stroke="none"/></svg><span class="lb">도감</span><i class="dot"></i></button>
   <button id="trickBtn" type="button" aria-label="재롱 배우기 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13.4c-2.6 0-5 2.3-5 4.5 0 1.4 1.1 2.1 2.5 2.1 1 0 1.6-.4 2.5-.4s1.5.4 2.5.4c1.4 0 2.5-.7 2.5-2.1 0-2.2-2.4-4.5-5-4.5z"/><ellipse cx="6.8" cy="11.8" rx="1.7" ry="2.1"/><ellipse cx="10.1" cy="8.7" rx="1.7" ry="2.2"/><ellipse cx="13.9" cy="8.7" rx="1.7" ry="2.2"/><ellipse cx="17.2" cy="11.8" rx="1.7" ry="2.1"/><path d="M18.6 2.6l.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z"/></svg><span class="lb">재롱</span><i class="dot"></i></button>
-  <button id="editDog" type="button" aria-label="우리 아이 강아지 고치기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span class="t">우리 아이 고치기</span><span class="ts">아이 고치기</span></button>
+  <button id="editDog" type="button" aria-label="강아지 변경"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span class="t">강아지 변경</span><span class="ts">강아지 변경</span></button>
   <div id="hint">바닥을 누르면 강아지가 걸어가요 · 문을 누르면 정원으로 나가요</div>
 
   <div id="say"></div>
@@ -861,7 +861,7 @@
         <button id="onbGo" class="onbMain" type="button">우리 방으로</button>
         <button id="onbBack" class="onbLink" type="button">사진 다시 고르기</button>
         <button id="onbToS1" class="onbLink" type="button">처음으로</button>
-        <button id="onbCancel" class="onbLink" type="button">고치지 않고 닫기</button>
+        <button id="onbCancel" class="onbLink" type="button">바꾸지 않고 닫기</button>
       </div>
     </div>
   </div>
@@ -5136,7 +5136,7 @@ function renderMem(){
   memPassedEl.value=p.passed||'';
   if(memIntroEl.value!==(p.intro||'')) memIntroEl.value=p.intro||'';
   memClearEl.textContent='이 자리 비우기';
-  memOnbBtnEl.textContent=hasDogMade()?'우리 아이 강아지 고치기 (사진·털색·견종)':'사진으로 우리 아이 강아지 만들기';
+  memOnbBtnEl.textContent=hasDogMade()?'강아지 변경 (사진·털색·견종)':'사진으로 우리 아이 강아지 만들기';
 }
 function openMem(t){
   if(visitNope('추모함은 집주인만 꾸밀 수 있어요')) return;
@@ -8188,8 +8188,8 @@ function onbDrawPhoto(im){
 function onbSetMode(edit){
   onbEdit=!!edit;
   onbEl.classList.toggle('edit',onbEdit);
-  onbS2TitleEl.textContent=onbEdit?'우리 아이 고치기':'이 아이가 맞나요?';
-  onbGoEl.textContent=onbEdit?'고친 대로 저장':'우리 방으로';
+  onbS2TitleEl.textContent=onbEdit?'강아지 변경':'이 아이가 맞나요?';
+  onbGoEl.textContent=onbEdit?'바꾼 대로 저장':'우리 방으로';
   onbBackEl.textContent=onbEdit?'사진 바꾸기':'사진 다시 고르기';
 }
 function openOnb(opts){
@@ -8272,7 +8272,7 @@ onbGoEl.onclick=async()=>{
   reapplyDogLook();
   rebuildTier(0); updateSlotHints(); updateShelfBar(); report();
   closeOnb();
-  const msg=(okShelf&&okLook)?(wasEdit?'고친 대로 저장했어요':((p.name||'우리 아이')+'의 방이에요')):'사진이 커서 저장하지 못했어요';
+  const msg=(okShelf&&okLook)?(wasEdit?'바꾼 대로 저장했어요':((p.name||'우리 아이')+'의 방이에요')):'사진이 커서 저장하지 못했어요';
   const want=bodyOf(onbBreed);
   if(want===dogBody){ showChip(msg,2600); return; }
   showChip(msg+' · 새 모습으로 갈아입는 중',4000);
