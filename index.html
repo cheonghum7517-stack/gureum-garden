@@ -1356,7 +1356,7 @@ const NET=(()=>{
     p.tg.el.remove();const i=TAGS.indexOf(p.tg);if(i>=0)TAGS.splice(i,1);peers.delete(id);paintCount()}
   function onMv(m){
     let p=peers.get(m.id); if(!p)p=addPeer(m.id,{});
-    if(!p.seen||Math.hypot(p.x-m.x,p.z-m.z)>1.6){p.x=m.x;p.z=m.z;if(!p.seen){p.pup.x=m.x-0.5;p.pup.z=m.z+0.1}p.trail.length=0}
+    if(!p.seen||Math.hypot(p.x-m.x,p.z-m.z)>1.6){p.x=m.x;p.z=m.z;p.pup.x=m.x-0.5;p.pup.z=m.z+0.1;p.pup.v=0;p.pup.meet=null;p.trail.length=0}   // 순간이동이면 강아지도 같이(물 건너 달려가지 않게)
     p.seen=true;
     p.path=(m.tx!=null)?findPath(p.x,p.z,m.tx,m.tz):null;
     if(p.path&&p.fish)p.fish=null;
@@ -1463,6 +1463,7 @@ const NET=(()=>{
       if(!(A.idle&&B.idle))continue;
       if(free2?d>2.4:d>1.2)continue;                                    // 아무것도 안 달았으면 자석처럼 2.4m 안에서 달려감, 아니면 가까울 때만
       const mx=(A.q.x+B.q.x)/2, mz=(A.q.z+B.q.z)/2, ux=(B.q.x-A.q.x)/(d||1), uz=(B.q.z-A.q.z)/(d||1), gap=0.24;
+      if(!free(toCell(mx),toCell(mz)))continue;                         // 만날 자리가 물·건물 위면 안 만남
       const until=now+6000;
       if(free2){A.q.meet={x:mx-ux*gap,z:mz-uz*gap,face:ux>=0?1:-1,until};B.q.meet={x:mx+ux*gap,z:mz+uz*gap,face:ux>=0?-1:1,until}}
       else{A.q.meet={x:A.q.x,z:A.q.z,face:ux>=0?1:-1,until};B.q.meet={x:B.q.x,z:B.q.z,face:ux>=0?-1:1,until}}
