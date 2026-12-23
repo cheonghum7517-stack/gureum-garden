@@ -486,9 +486,11 @@ function flat(sh,m,y){const g=new THREE.ShapeGeometry(sh,1);g.rotateX(Math.PI/2)
   const nsLen=lakeR(-Math.PI/2)+lakeR(Math.PI/2)+1.0, nsZ=(lakeR(Math.PI/2)-lakeR(-Math.PI/2))/2;
   { const g=new THREE.Group();
     const d=box(0.9,0.1,nsLen,deckM); d.position.y=BOARD_Y-0.05; g.add(d);
-    for(let z=-nsLen/2+0.25;z<nsLen/2;z+=0.5){for(const sx of[-0.47,0.47]){const p=box(0.07,0.34,0.07,railM);p.position.set(sx,BOARD_Y+0.17,z);g.add(p)}
+    // 가운데 쉼터 바닥 위에는 난간을 두지 않음(12-23 사용자: 쉼터에 선 캐릭터와 겹침) — 데크 바닥은 그대로
+    const zIn=-PLAT-nsZ, zOut=PLAT-nsZ;
+    for(let z=-nsLen/2+0.25;z<nsLen/2;z+=0.5){if(z>zIn-0.04&&z<zOut+0.04)continue;for(const sx of[-0.47,0.47]){const p=box(0.07,0.34,0.07,railM);p.position.set(sx,BOARD_Y+0.17,z);g.add(p)}
       const pl=box(0.1,0.45,0.1,deckD);pl.position.set(0.3,-0.12,z);g.add(pl)}
-    for(const sx of[-0.47,0.47]){const r=box(0.06,0.05,nsLen,railM);r.position.set(sx,BOARD_Y+0.34,0);g.add(r)}
+    for(const sx of[-0.47,0.47])for(const [a,b] of[[-nsLen/2,zIn],[zOut,nsLen/2]]){const r=box(0.06,0.05,b-a,railM);r.position.set(sx,BOARD_Y+0.34,(a+b)/2);g.add(r)}
     g.position.set(0,0,nsZ); scene.add(g); tag(g); }
   const ewIn=PLAT, ewW=lakeR(Math.PI)+0.5, ewE=lakeR(0)+0.5;
   for(const side of[-1,1]){ const L=(side<0?ewW:ewE)-ewIn, N=24;
@@ -500,8 +502,8 @@ function flat(sh,m,y){const g=new THREE.ShapeGeometry(sh,1);g.rotateX(Math.PI/2)
     const mid=side*(ewIn+L/2);for(const sz of[-0.3,0.3]){const pl=box(0.12,0.6,0.12,deckD);pl.position.set(mid,0.1,sz);scene.add(pl)} }
   { const g=new THREE.Group();                         // 가운데 정자(쉼터)
     const fl=box(PLAT*2,0.12,PLAT*2,deckM); fl.position.y=BOARD_Y-0.06; g.add(fl);
-    for(const a of[-1,1])for(const b of[-1,1]){const p=box(0.1,1.1,0.1,railM);p.position.set(a*(PLAT-0.12),BOARD_Y+0.55,b*(PLAT-0.12));g.add(p)}
     // 지붕은 뺌(12-22 사용자): 정자 위에 서면 사람 머리가 지붕 밖으로 튀어나와 보였음
+    // 지붕을 받치던 네 귀퉁이 기둥도 뺌(12-23 사용자: 캐릭터와 겹침)
     scene.add(g); tag(g); }
   // 작은 나룻배
   const boat=new THREE.Group();
