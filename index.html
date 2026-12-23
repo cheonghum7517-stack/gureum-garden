@@ -48,16 +48,17 @@
   #top p{margin:2px 0 6px;font-size:11.5px;color:var(--ink2)}
   body.night #top p{color:#a9b4d4}
   .chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
-  #cChar,#cBag{pointer-events:auto;cursor:pointer;font:inherit;font-size:11.5px;font-weight:700;color:var(--ink)}
-  body.night #cChar,body.night #cBag{color:#e8e2d6}
+  #cChar,#cBag,#cLv{pointer-events:auto;cursor:pointer;font:inherit;font-size:11.5px;font-weight:700;color:var(--ink)}
+  body.night #cChar,body.night #cBag,body.night #cLv{color:#e8e2d6}
+  #cLv{background:#fff3d6;border-color:#e3c38c}
   .chip{background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:3px 10px;
     font-size:11.5px;font-weight:700;white-space:nowrap}
   body.night .chip{background:rgba(34,42,70,.9);border-color:rgba(160,175,215,.35)}
   @media (max-width:430px){                 /* 폰: 칩 4개가 한 줄에 들어가게(발도장이 두 자리를 넘으면 '가방'이 둘째 줄로 밀렸음, 12-22) */
-    .chips{gap:4px;flex-wrap:nowrap}
-    .chip,#cChar,#cBag{padding:3px 7px;font-size:11px}
+    .chips{gap:4px;flex-wrap:wrap;row-gap:4px}                       /* 12-23 레벨·마을 인원 칩이 늘어 두 줄 허용 */
+    .chip,#cChar,#cBag,#cLv{padding:3px 7px;font-size:11px}
   }
-  @media (max-width:375px){.chips{gap:3px}.chip,#cChar,#cBag{padding:3px 5px;font-size:10.5px}}   /* 360 폭 폰에서 발도장 네 자리까지 */
+  @media (max-width:375px){.chips{gap:3px}.chip,#cChar,#cBag,#cLv{padding:3px 5px;font-size:10.5px}}   /* 360 폭 폰에서 발도장 네 자리까지 */
   #guestBar{display:none;margin:6px auto 0;max-width:340px;background:#fff1d6;border:1px solid var(--accent);
     border-radius:12px;padding:6px 10px;font-size:12px;font-weight:700;pointer-events:none}
   body.guest #guestBar{display:block}
@@ -1770,7 +1771,7 @@ function paintLevel(){
   const p=myProf(),lv=GAME.levelOf(p.xp|0); let el=$('cLv');
   if(!el){el=document.createElement('button');el.className='chip';el.id='cLv';el.onclick=()=>openStats();$('cCoin').before(el)}
   const used=Object.values(p.pts||{}).reduce((a,b)=>a+(b|0),0), free=lv-1-used;
-  el.textContent='Lv.'+lv+(free>0?' · 포인트 '+free:'');
+  el.textContent='Lv.'+lv+(free>0?' · +'+free:'');
   meTag.el.textContent=myNameplate();
   if(paintLevel.lv&&lv>paintLevel.lv){toast('레벨이 올랐어요! Lv.'+lv+' · 스킬포인트 1개가 생겼어요',3200);dogCheer('big')}
   paintLevel.lv=lv;
