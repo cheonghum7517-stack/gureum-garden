@@ -2005,7 +2005,7 @@ function tick(now){
   paintLevel(); setTimeout(paintHouseNames,2500);                    // 레벨 칩·내 이름표, 집 위 별명(10-5)                                  // 함께 있는 마을(10-3) — 화면이 뜬 뒤에 붙음
   requestAnimationFrame(t=>{last=t;tick(t)});
 })();
-window.__village={HOUSES,me,pup,findPath,walkTo,goPlace,cam,NET,BOARD_UI,get work(){return work},get view(){return viewMode}};
+window.__village={HOUSES,me,pup,findPath,walkTo,goPlace,cam,NET,BOARD_UI,get work(){return work},get fs(){return fs},get view(){return viewMode}};
 </script>
 </body>
 </html>
