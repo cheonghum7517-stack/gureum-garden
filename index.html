@@ -118,6 +118,11 @@
   #bagList .slot b{display:block;font-size:12.5px}
   #bagList .slot span{display:block;font-size:11.5px;color:var(--ink2);margin-top:2px}
   #bagList .empty{grid-column:1/-1;font-size:12.5px;color:var(--ink2);padding:10px 2px}
+  #bagList .slot.pic{position:relative;padding:6px 4px 5px}
+  #bagList .slot.pic img{display:block;width:100%;height:52px;object-fit:contain}
+  #bagList .slot.pic b{font-size:11px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #bagList .slot.pic span{position:absolute;right:6px;top:5px;margin:0;font-weight:800;font-size:12px;color:#7a5f42;background:rgba(255,250,240,.9);border-radius:999px;padding:0 6px}
+  #seedList .ic{width:40px;height:40px;object-fit:contain;flex:0 0 40px}
 
   #toast{position:fixed;left:50%;top:calc(120px + env(safe-area-inset-top));transform:translate(-50%,0);
     background:rgba(255,252,246,.95);border:1px solid #e6d5b4;border-radius:16px;padding:7px 14px;
@@ -724,12 +729,12 @@ const BAG_SNACK={sweetpotato:'고구마 말랭이',jerky:'닭가슴살 육포',c
 const BAG_DECO={bed:'도넛 보울레 침대',rug:'뜨개 러그',ball:'공',bone:'개껌',lamp:'달빛 조명',plant:'화분',standlamp:'스탠드 조명',frame:'벽 액자',cloudcushion:'구름 쿠션',heartcushion:'하트 쿠션',toybasket:'장난감 바구니',starlights:'벽 별 전구',vase:'꽃병'};  // 방(room3d) 가구 id 이름표
 const BAG_MEM={candle:'촛불',flower:'국화꽃다발',snack:'간식',toy:'장난감',gift:'선물상자',letter:'편지봉투',ribbon:'리본'};
 const BAG_TABS=[
-  ['seed','씨앗',b=>CROPS.map(c=>[c.name+' 씨앗',b['seed:'+c.id]|0]),'씨앗은 텃밭에서 고르면 바로 사서 심어요.'],
-  ['crop','수확물',b=>CROPS.map(c=>[c.name,b['crop:'+c.id]|0]),'텃밭에서 거두면 여기로 와요. 상점에서 간식으로 바꿀 수 있게 할 거예요.'],
+  ['seed','씨앗',b=>CROPS.map(c=>[c.name+' 씨앗',b['seed:'+c.id]|0,'assets/village/crop_'+c.id+'_1.webp']),'씨앗은 텃밭에서 고르면 바로 사서 심어요.'],
+  ['crop','수확물',b=>CROPS.map(c=>[c.name,b['crop:'+c.id]|0,'assets/village/crop_'+c.id+'_3.webp']),'텃밭에서 거두면 여기로 와요. 상점에서 간식으로 바꿀 수 있게 할 거예요.'],
   ['snack','간식',b=>Object.keys(BAG_SNACK).map(k=>[BAG_SNACK[k],b[k]|0]),'방의 발도장 상점에서 산 간식이 여기 모여요.'],
   ['mem','추모함 소품',b=>Object.keys(BAG_MEM).map(k=>[BAG_MEM[k],b['mem:'+k]|0]),'추모함에 놓을 소품이에요.'],
-  ['fish','물고기',b=>FISH_LIST.map(f=>[f.n,b['fish:'+f.id]|0]),'연못에서 잡은 물고기예요. 낚시 창에서 팔 수 있어요.'],
-  ['bait','미끼',b=>[['지렁이 미끼',b['bait:basic']|0],['떡밥 경단',b['bait:good']|0]],'낚시 창에서 지렁이를 사거나 떡밥 경단으로 바꿔요.'],
+  ['fish','물고기',b=>FISH_LIST.map(f=>[f.n,b['fish:'+f.id]|0,fishImg(f.id)]),'연못에서 잡은 물고기예요. 낚시 창에서 팔 수 있어요.'],
+  ['bait','미끼',b=>[['지렁이 미끼',b['bait:basic']|0,BAIT.basic.img],['떡밥 경단',b['bait:good']|0,BAIT.good.img]],'낚시 창에서 지렁이를 사거나 떡밥 경단으로 바꿔요.'],
   ['deco','방 장식',b=>Object.keys(b).filter(k=>k.startsWith('deco:')).map(k=>[BAG_DECO[k.slice(5)]||k.slice(5),b[k]|0]),'방 상점에서 산 장식 중 방에 놓지 않은 것이 여기 모여요.']];
 let bagTab='crop';
 function openBag(tab){
@@ -737,7 +742,9 @@ function openBag(tab){
   const w=loadWallet(), tabs=$('bagTabs'), list=$('bagList'); tabs.innerHTML=''; list.innerHTML='';
   BAG_TABS.forEach(([id,nm])=>{const b=document.createElement('button');b.textContent=nm;if(id===bagTab)b.className='on';b.onclick=()=>openBag(id);tabs.appendChild(b)});
   const [,,rows,help]=BAG_TABS.find(t=>t[0]===bagTab), have=rows(w.bag).filter(r=>r[1]>0);
-  have.forEach(([nm,n])=>{const d=document.createElement('div');d.className='slot';const b=document.createElement('b');b.textContent=nm;const s=document.createElement('span');s.textContent=n+'개';d.append(b,s);list.appendChild(d)});
+  have.forEach(([nm,n,img])=>{const d=document.createElement('div');d.className='slot'+(img?' pic':'');   // 그림이 있는 칸은 그림 + 개수(12-23 사용자: 내용물은 글자 말고 그림으로)
+    if(img){const i=document.createElement('img');i.src=img;i.alt=nm;i.title=nm;d.appendChild(i)}
+    const b=document.createElement('b');b.textContent=nm;const s=document.createElement('span');s.textContent=(img?'×':'')+n+(img?'':'개');d.append(b,s);list.appendChild(d)});
   if(!have.length){const e=document.createElement('div');e.className='empty';e.textContent='아직 비어 있어요. '+help;list.appendChild(e)}
   $('bagHelp').textContent='발도장 '+w.kk+'개 · 방과 마을이 같은 가방을 써요.';
   ['card','goSheet','seedSheet'].forEach(id=>$(id).classList.remove('on'));$('bagSheet').classList.add('on');
@@ -908,6 +915,7 @@ function openSeeds(){
   const w=loadWallet(), list=$('seedList'); list.innerHTML='';
   CROPS.forEach(c=>{
     const it=document.createElement('div');it.className='it';
+    const im=document.createElement('img');im.src='assets/village/crop_'+c.id+'_3.webp';im.alt='';im.className='ic';it.appendChild(im);
     const n=document.createElement('div');n.className='nm';n.innerHTML='';n.append(c.name);
     const sub=document.createElement('span');sub.className='sub';sub.textContent='발도장 '+c.price+' · '+c.days+'일 · '+c.yield+'개';n.appendChild(sub);
     const b=document.createElement('button');b.className='pri';b.textContent='심기';b.onclick=()=>plant(c.id);
