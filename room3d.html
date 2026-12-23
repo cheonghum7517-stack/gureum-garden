@@ -3616,7 +3616,7 @@ async function swapDogBody(body){
   const dir=BODIES[body].dir, jobs=[];
   for(const [n,t] of Object.entries(SPR)){
     if(!t) continue;
-    const file=n.startsWith('pome_walk_f')?n+'.webp?v=1223w':'mot_'+n+'.webp';   // 12-23 걷기 다시 만듦(캐시 갱신)
+    const file=n.startsWith('pome_walk_f')?n+'.webp?v=1223s':'mot_'+n+'.webp';   // 12-23 걷기 다시 만듦(캐시 갱신)
     jobs.push(loadImg(dir+file).then(im=>[t,im]));
   }
   let got;
@@ -3633,7 +3633,7 @@ async function swapDogBody(body){
 async function loadDog(){
   dogBody=dogBodyWant=bodyOf(dogLook.breed);
   let walk;
-  const getWalk=b=>Promise.all([1,2,3,4,5,6,7,8].map(i=>loadImg(BODIES[b].dir+`pome_walk_f${i}.webp?v=1223w`)));
+  const getWalk=b=>Promise.all([1,2,3,4,5,6,7,8].map(i=>loadImg(BODIES[b].dir+`pome_walk_f${i}.webp?v=1223s`)));
   try{ walk=await getWalk(dogBody); }
   catch(e){
     if(dogBody==='pome') throw e;
