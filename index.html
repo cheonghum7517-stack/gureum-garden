@@ -1122,10 +1122,11 @@ function fishTick(dt,ah){
   if(t&&M){
     const H=CHARS[charKey].h*M[5]/FPH, W=H*M[4]/M[5], s=R?-1:1;
     if(fs.key!==key){                                       // 컷이 바뀌면 앞 컷을 0.16초 동안 겹쳐 흐리게(뚝 끊기지 않게)
-      avatarB.material.map=avatar.material.map;avatarB.material.needsUpdate=true;
-      avatarB.scale.copy(avatar.scale);avatarB.position.copy(avatar.position);avatarB.rotation.z=avatar.rotation.z;
-      avatarB.visible=!!avatar.material.map;fs.fade=0;fs.key=key;
-      avatar.material.map=t;avatar.material.needsUpdate=true}
+      avatarB.material.map=fs.cur||avatar.material.map;avatarB.material.needsUpdate=true;   // 첫 컷은 서 있던 걷기 그림에서 넘어감
+      if(fs.cur){avatarB.scale.copy(fs.curS);avatarB.position.copy(fs.curP);avatarB.rotation.z=fs.curR}
+      else{avatarB.scale.copy(avatar.scale);avatarB.position.copy(avatar.position);avatarB.rotation.z=0}
+      avatarB.visible=!!avatarB.material.map;fs.fade=0;fs.key=key;fs.cur=t}
+    if(avatar.material.map!==t){avatar.material.map=t;avatar.material.needsUpdate=true}   // 걷기 쪽이 매 프레임 바꿔 놓으니 다시 씌움
     fs.fade=Math.min(1,(fs.fade||0)+dt/0.16);
     const e=fs.fade*fs.fade*(3-2*fs.fade);
     avatar.material.opacity=0.25+0.75*e; avatarB.material.opacity=1-e; if(fs.fade>=1)avatarB.visible=false;
@@ -1140,6 +1141,7 @@ function fishTick(dt,ah){
     avatar.rotation.z=lean*s;
     avatar.scale.set(W,H*STAND_K*breathe,1);
     const ax=me.x+(0.5-M[0])*W*s; avatar.position.x=ax;
+    fs.curS=(fs.curS||new THREE.Vector3()).copy(avatar.scale);fs.curP=(fs.curP||new THREE.Vector3()).copy(avatar.position);fs.curR=avatar.rotation.z;
     // 낚싯대 끝(세상 좌표) — 그림판은 화면과 나란한 세로 판
     const tipX=ax+(M[2]-0.5)*W*s, tipY=ah+FOOT+((1-M[3])-0.012)*H*STAND_K, tipZ=me.z+0.01;
     // 찌 위치
