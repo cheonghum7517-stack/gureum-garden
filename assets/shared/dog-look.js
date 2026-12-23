@@ -9,7 +9,8 @@
 (function(){
   const DOG_KEY='gureum_room3d_dog_v1';
   const BODIES={
-    pome:{dir:'assets/room3d/',tint:'warm'},                       // 크림 포메 인형(원본)
+    pome:{dir:'assets/room3d/',tint:'warm'},
+    pomerig:{dir:'assets/room3d/breeds/pomerig/',tint:'warm'},   // 시안: 그림 1장 움직이기(?rig=1, 미리보기에서만)                       // 크림 포메 인형(원본)
     maltese:{dir:'assets/room3d/breeds/maltese/',tint:'light'},     // 흰 말티즈 인형(귀 처진 몸)
     poodle:{dir:'assets/room3d/breeds/poodle/',tint:'warm',baseL:0.57},  // 살구색 토이푸들 인형(곱슬 털, baseL = 털 밝기 중앙값 실측)
     chihuahua:{dir:'assets/room3d/breeds/chihuahua/',tint:'warm',baseL:0.67},  // 크림 치와와 인형(큰 귀, 가슴 흰 털은 채도가 낮아 거의 그대로)
@@ -28,9 +29,12 @@
     {id:'golden',label:'골든리트리버',body:'golden'},{id:'beagle',label:'비글',body:'beagle'},
     {id:'mix',label:'믹스·기타',body:'chihuahua'}   // 12-23: 믹스 전용 그림(흰 바탕+얼룩)이 오기 전까지 가장 가까운 치와와 몸(선 귀·날씬)
   ];
+  /* 시안(12-23): 포메 그림 1장을 조각내 코드로 움직인 몸. 미리보기 주소에 ?rig=1 을 붙일 때만, 라이브 주소에선 꺼짐 */
+  const RIG=(()=>{try{return /[?&]rig=1/.test(location.search)&&location.hostname!=='gureum-garden.pages.dev'}catch(e){return false}})();
   function bodyOf(breed){
     const b=BREEDS.find(x=>x.id===breed);
-    return (b&&BODIES[b.body])?b.body:'pome';
+    const body=(b&&BODIES[b.body])?b.body:'pome';
+    return (RIG&&body==='pome')?'pomerig':body;
   }
   const COAT_BASE=[235,210,176];                         // 포메 인형 원본 털 중앙값(실측)
   const COAT_BASE_L=(0.299*COAT_BASE[0]+0.587*COAT_BASE[1]+0.114*COAT_BASE[2])/255;
