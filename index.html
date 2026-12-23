@@ -1153,8 +1153,8 @@ const FISH_BY={}; FISH_LIST.forEach(f=>FISH_BY[f.id]=f);
 const GAME=window.GureumGame;                                        // 놀이 규칙(assets/shared/game-rules.js, 서버 paw_wallet 과 같은 숫자)
 const FISH_RANK=['흔함','귀함','희귀','전설'], FISH_PRICE=GAME.PRICE, BAIT_PRICE=GAME.BAIT_COST;
 const FDIR='assets/village/fishing/', fishImg=id=>FDIR+'fish_'+FISH_FILE[id]+'.webp';
-const BAIT_IDS=['basic','carrot','sweetpotato','good','blueberry'];   // 미끼 5종(12-23). 그림이 오기 전엔 당근·고구마·블루베리는 작물 그림으로
-const BAIT={basic:{img:FDIR+'bait_basic.webp'},carrot:{img:'assets/village/crop_carrot_3.webp'},sweetpotato:{img:'assets/village/crop_sweetpotato_3.webp'},good:{img:FDIR+'bait_good.webp'},blueberry:{img:'assets/village/crop_blueberry_3.webp'}};
+const BAIT_IDS=['basic','carrot','sweetpotato','good','blueberry'];   // 미끼 5종(12-23, 그림은 뮤즈)
+const BAIT={basic:{img:FDIR+'bait_basic.webp'},carrot:{img:FDIR+'bait_carrot.webp'},sweetpotato:{img:FDIR+'bait_sweetpotato.webp'},good:{img:FDIR+'bait_good.webp'},blueberry:{img:FDIR+'bait_blueberry.webp'}};
 BAIT_IDS.forEach(k=>BAIT[k].n=GAME.BAITS[k].n);
 /* 낚시 그림 8컷: [몸 가운데 x, 머리 위 y, 낚싯대 끝 x, 끝 y](그림 폭·높이 대비 비율) · 그림은 사람 키 300px로 맞춰 자름. 오른쪽을 볼 땐 좌우로 뒤집음 */
 const FRAMES=['bait','cast1','cast2','wait1','wait2','bite','reel','catch'];
@@ -1518,7 +1518,7 @@ const NET=(()=>{
     else if(a==='catch'&&p.fish){p.fish.ph='catch';p.fish.t=0;p.fish.got=m.g;loadT(fishImg(m.g)).then(t=>{if(p.fish)p.fish.tex=t});p.bubble=FISH_BY[m.g]?FISH_BY[m.g].n+' 낚음!':'낚음!';p.bubbleUntil=now+3500;paintTag(p)}
     else if(a==='end'){if(p.fish&&p.fish.ph==='catch')p.fish.endAt=1.7;else p.fish=null}
     else if(a==='state'&&m.fish){loadFishTex();p.fish={ph:m.fish.ph==='catch'||m.fish.ph==='reel'?'wait':m.fish.ph,t:2,k:m.fish.k,face:m.fish.face,tx:m.fish.tx,tz:m.fish.tz}}
-    else if(a==='farm'){p.bubble={plant:'씨앗 심는 중',water:'물 주는 중',harvest:'거두는 중',dig:'땅 파는 중'}[m.w]||'밭일 중';p.bubbleUntil=now+(m.d?Math.min(12,m.d)*1000:2600);p.workUntil=m.w==='dig'?p.bubbleUntil:0;paintTag(p)}
+    else if(a==='farm'){p.bubble={plant:'씨앗 심는 중',water:'물 주는 중',harvest:'거두는 중',dig:'땅 파는 중'}[m.w]||'밭일 중';p.bubbleUntil=now+(m.d?Math.min(12,m.d)*1000:2600);p.workUntil=m.w==='dig'?p.bubbleUntil:0;p.workFrom=now;if(m.w==='dig')loadDigTex();paintTag(p)}
     else if(a==='cheer'&&p.set){const g=m.p==='roll'?'belly':m.p==='wag'?'snk':'idleq';if(p.set[g]&&p.set[g].length)p.pup.react={pick:m.p,g,t:0,dur:m.p==='roll'?2.2:m.p==='wag'?1.6:1.5}}
   }
   function paintCount(){let el=$('cPeers');if(!el){el=document.createElement('span');el.className='chip';el.id='cPeers';const c=document.querySelector('#top .chips');if(c)c.appendChild(el)}
@@ -1631,6 +1631,7 @@ const NET=(()=>{
       const ah=heightAt(p.x,p.z); p.av.visible=p.avSh.visible=p.seen;
       p.av.position.set(p.x,ah+FOOT,p.z); p.avSh.position.set(p.x,ah+FOOT-0.005,p.z);
       if(p.fish)peerFish(p,dt,ah);
+      else if(p.workUntil&&p.workUntil>performance.now()&&!moving&&digFrame(p.av,p.char,(performance.now()-(p.workFrom||0))/1000,p.face,p.x,p.z,ah,p.workUntil-performance.now()<900)){hideFishObj(p)}
       else{hideFishObj(p);const dir=p.dir==='side'&&p.face>0?'right':(p.dir||'front'),fr=avTex[p.char][dir];
         if(fr.length){if(moving){p.ft+=dt;if(p.ft>0.1){p.ft=0;p.fi=(p.fi+1)%fr.length}}else p.fi=(dir==='side'||dir==='right')?2:0;
           const t=fr[p.fi]||fr[0];if(p.av.material.map!==t){p.av.material.map=t;p.av.material.needsUpdate=true}
@@ -1823,6 +1824,7 @@ let work=null;
 const workBar=(()=>{const el=document.createElement('div');el.id='workBar';el.innerHTML='<b></b><i><s></s></i>';document.body.appendChild(el);return el})();
 function startWork(label,secs,onDone,kind){
   if(work||fs){toast('하던 걸 먼저 마쳐요');return}
+  if(kind==='dig')loadDigTex();
   if(me.path){toast('멈춘 다음에 해요');return}
   closeSheets(); work={label,t:0,t0:performance.now(),dur:secs,done:onDone,kind}; workBar.querySelector('b').textContent=label; workBar.classList.add('on');
   NET.act({a:'farm',w:kind,d:+secs.toFixed(1)});
@@ -1834,8 +1836,18 @@ function workTick(dt,ah){
   workBar.querySelector('s').style.width=(u*100)+'%';
   const v=new THREE.Vector3(me.x,ah+FOOT+CHARS[charKey].h*1.42,me.z).project(cam);
   workBar.style.left=((v.x+1)/2*innerWidth)+'px'; workBar.style.top=((1-v.y)/2*innerHeight)+'px';
-  avatar.rotation.z=Math.sin(work.t*(work.kind==='dig'?9:5))*0.06;           // 땅 파는 그림이 오기 전까지 몸을 까딱이는 걸로
+  if(!(work.kind==='dig'&&digFrame(avatar,charKey,work.t,me.face,me.x,me.z,ah,work.dur-work.t<0.9)))avatar.rotation.z=Math.sin(work.t*5)*0.06;   // 땅파기는 그림, 밭일은 몸을 까딱이는 걸로
   if(u>=1){const f=work.done;stopWork();f&&f()}
+}
+/* 땅파기 그림(12-23 뮤즈): 남·여 4컷. [몸 기준 x 비율, 폭, 높이] — 사람 키 300px 기준으로 줄여 둠(낚시 그림과 같은 크기) */
+const DIG_META={"f_dig1":[0.607,184,292],"f_dig2":[0.594,183,289],"f_dig3":[0.668,193,301],"f_dig4":[0.649,221,297],"m_dig1":[0.577,140,306],"m_dig2":[0.612,171,311],"m_dig3":[0.594,171,298],"m_dig4":[0.543,175,260]};
+const digTex={},digTexR={}; let digTexReady=null;
+function loadDigTex(){if(!digTexReady)digTexReady=Promise.all(Object.keys(DIG_META).map(async k=>{const t=await loadT(FDIR+k+'.webp');if(t){digTex[k]=t;digTexR[k]=flipTex(t)}}));return digTexReady}
+function digFrame(plane,char,t,face,x,z,ah,ending){       // 파는 중엔 1→2→3 반복, 끝나기 전 0.9초는 지렁이 든 컷
+  const n=ending?4:1+Math.floor(t/0.38)%3, k=char+'_dig'+n, M=DIG_META[k], tex=(face>0?digTexR:digTex)[k]; if(!tex||!M)return false;
+  const H=CHARS[char].h*M[2]/FPH, W=H*M[1]/M[2], s=face>0?-1:1;
+  if(plane.material.map!==tex){plane.material.map=tex;plane.material.needsUpdate=true}
+  plane.scale.set(W,H*STAND_K,1); plane.position.x=x+(0.5-M[0])*W*s; return true;
 }
 const digBtn=$('digBtn');
 const canDig=(x,z)=>{const r=Math.hypot(x,z),L=lakeR(Math.atan2(z,x));return r>L+0.15&&r<L+1.7&&!(Math.abs(x)<0.9&&z>0&&r<L+2.5)};   // 물가 땅(데크·다리·물 위는 안 됨)
