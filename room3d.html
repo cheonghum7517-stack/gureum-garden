@@ -3616,7 +3616,7 @@ async function swapDogBody(body){
   const dir=BODIES[body].dir, jobs=[];
   for(const [n,t] of Object.entries(SPR)){
     if(!t) continue;
-    const file=n.startsWith('pome_walk_f')?n+'.webp?v=1223w3':'mot_'+n+'.webp?v=1223k4';   // 12-23 걷기 다시 만듦·전 동작 크기 맞춤(캐시 갱신)
+    const file=n.startsWith('pome_walk_f')?n+'.webp?v=1223w4':'mot_'+n+'.webp?v=1223k5';   // 12-23 걷기 다시 만듦·전 동작 크기 맞춤(캐시 갱신)
     jobs.push(loadImg(dir+file).then(im=>[t,im]));
   }
   let got;
@@ -3633,7 +3633,7 @@ async function swapDogBody(body){
 async function loadDog(){
   dogBody=dogBodyWant=bodyOf(dogLook.breed);
   let walk;
-  const getWalk=b=>Promise.all([1,2,3,4,5,6,7,8].map(i=>loadImg(BODIES[b].dir+`pome_walk_f${i}.webp?v=1223w3`)));
+  const getWalk=b=>Promise.all([1,2,3,4,5,6,7,8].map(i=>loadImg(BODIES[b].dir+`pome_walk_f${i}.webp?v=1223w4`)));
   try{ walk=await getWalk(dogBody); }
   catch(e){
     if(dogBody==='pome') throw e;
@@ -5996,9 +5996,9 @@ function loadMotionTex(){
       const n=q.shift();
       for(let k=0;k<3;k++){
         try{
-          const b=dogBodyWant, t=await loadDogTex(BODIES[b].dir+'mot_'+n+'.webp?v=1223k4');
+          const b=dogBodyWant, t=await loadDogTex(BODIES[b].dir+'mot_'+n+'.webp?v=1223k5');
           if(b!==dogBodyWant){                    // 받는 사이 몸이 바뀌었으면 새 몸 그림으로 다시
-            const im=await loadImg(BODIES[dogBodyWant].dir+'mot_'+n+'.webp?v=1223k4');
+            const im=await loadImg(BODIES[dogBodyWant].dir+'mot_'+n+'.webp?v=1223k5');
             t.userData.src=im; t.image=dogLook.coat?recolorCanvas(im,dogLook.coat,dogBodyWant):im; t.needsUpdate=true;
           }
           SPR[n]=t; break;
