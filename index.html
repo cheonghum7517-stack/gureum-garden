@@ -1302,6 +1302,7 @@ function showCatch(){
 /* 매 프레임: 사람 그림·찌·줄 */
 const FPH=300;
 function fishTick(dt,ah){
+  {const q=performance.now();dt=Math.min(0.3,(q-(fs.lt||q))/1000);fs.lt=q}   // 실제 시간 기준(느린 폰에서도 10~16초가 그대로)
   fs.t+=dt;const P=fs.phase;
   if(P==='bait'&&fs.t>1.1){fs.phase='cast1';fs.t=0;fs.dexBefore=fishView().dex.map(f=>f.id)}
   else if(P==='cast1'&&fs.t>0.5){fs.phase='cast2';fs.t=0}
