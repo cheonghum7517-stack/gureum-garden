@@ -122,7 +122,7 @@
   #bagList .slot.pic{position:relative;padding:6px 4px 5px}
   #bagList .slot.pic img{display:block;width:100%;height:52px;object-fit:contain}
   #bagList .slot.pic b{font-size:11px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #bagList .slot i{display:block;font-style:normal;font-size:10.5px;line-height:1.3;color:#b0703a;margin-top:2px;word-break:keep-all}
+  #bagList .slot i{display:block;font-style:normal;font-size:10.5px;line-height:1.3;color:#b0703a;margin-top:2px;word-break:keep-all;white-space:pre-line}
   #bagList .slot.pic span{position:absolute;right:6px;top:5px;margin:0;font-weight:800;font-size:12px;color:#7a5f42;background:rgba(255,250,240,.9);border-radius:999px;padding:0 6px}
   #seedList .ic{width:40px;height:40px;object-fit:contain;flex:0 0 40px}
 
@@ -918,7 +918,7 @@ function openBag(tab){
   const [,,rows,help]=BAG_TABS.find(t=>t[0]===bagTab), have=rows(w.bag).filter(r=>r[1]>0);
   have.forEach(([nm,n,img,fx])=>{const d=document.createElement('div');d.className='slot'+(img?' pic':'');   // 그림이 있는 칸은 그림 + 개수(12-23 사용자: 내용물은 글자 말고 그림으로)
     if(img){const i=document.createElement('img');i.src=img;i.alt=nm;i.title=nm;d.appendChild(i)}
-    const b=document.createElement('b');b.textContent=nm;const s=document.createElement('span');s.textContent=(img?'×':'')+n+(img?'':'개');d.append(b,s);if(fx){const e=document.createElement('i');e.textContent=fx;d.appendChild(e)}list.appendChild(d)});
+    const b=document.createElement('b');b.textContent=nm;const s=document.createElement('span');s.textContent=(img?'×':'')+n+(img?'':'개');d.append(b,s);if(fx){const e=document.createElement('i');e.textContent=fx.split(' · ').join('\n');d.appendChild(e)}list.appendChild(d)});
   if(!have.length){const e=document.createElement('div');e.className='empty';e.textContent='아직 비어 있어요. '+help;list.appendChild(e)}
   $('bagHelp').textContent='발도장 '+w.kk+'개 · 방과 마을이 같은 가방을 써요.';
   ['card','goSheet','seedSheet'].forEach(id=>$(id).classList.remove('on'));$('bagSheet').classList.add('on');
