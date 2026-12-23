@@ -657,6 +657,7 @@ const STAND_K=1/Math.cos(PITCH);
 function standCard(footY){const g=new THREE.PlaneGeometry(1,1);g.translate(0,0.5-footY,0);
   const m=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false});artMats.push(m);return new THREE.Mesh(g,m)}   // artMats: 밤에 집처럼 같이 어두워짐
 const avatar=standCard(0.012); scene.add(avatar);
+const avatarB=standCard(0.012); avatarB.visible=false; avatarB.renderOrder=-1; scene.add(avatarB);   // 낚시 컷이 바뀔 때 앞 컷을 잠깐 겹쳐 흐리게 넘김
 const avSh=new THREE.Mesh(new THREE.CircleGeometry(0.26,20),mat.shadow); avSh.rotation.x=-Math.PI/2; avSh.scale.set(1.2,0.7,1); scene.add(avSh);
 function avSize(t){const h=CHARS[charKey].h;const im=t&&t.image;return[im?h*im.width/im.height:h*0.47,h]}
 const dogTex=[], dogTexR=[]; let dogIdle=null, dogIdleR=null;   // R: 오른쪽으로 갈 때 쓰는 그림(loadDogLook에서 왼쪽 그림을 뒤집어 만듦)
@@ -960,8 +961,8 @@ const FDIR='assets/village/fishing/', fishImg=id=>FDIR+'fish_'+FISH_FILE[id]+'.w
 const BAIT={basic:{n:'지렁이 미끼',img:FDIR+'bait_basic.webp'},good:{n:'떡밥 경단',img:FDIR+'bait_good.webp'}};
 /* 낚시 그림 8컷: [몸 가운데 x, 머리 위 y, 낚싯대 끝 x, 끝 y](그림 폭·높이 대비 비율) · 그림은 사람 키 300px로 맞춰 자름. 오른쪽을 볼 땐 좌우로 뒤집음 */
 const FRAMES=['bait','cast1','cast2','wait1','wait2','bite','reel','catch'];
-const FMETA={"f_bait":[0.368,0.006,0.994,0.006,195,302],"f_cast1":[0.382,0.006,0.997,0.002,236,302],"f_cast2":[0.664,0.006,0.0,0.058,305,302],"f_wait1":[0.683,0.006,0.0,0.309,232,302],"f_wait2":[0.671,0.005,0.0,0.247,221,302],"f_bite":[0.675,0.006,0.0,0.244,219,302],"f_reel":[0.605,0.005,0.003,0.033,238,302],"f_catch":[0.448,0.007,0.987,0.0,164,303],
-  "m_bait":[0.347,0.03,0.992,0.009,184,310],"m_cast1":[0.382,0.023,0.997,0.021,226,307],"m_cast2":[0.673,0.013,0.001,0.053,305,304],"m_wait1":[0.718,0.022,0.0,0.316,222,307],"m_wait2":[0.702,0.023,0.0,0.251,213,307],"m_bite":[0.703,0.023,0.0,0.251,212,307],"m_reel":[0.621,0.013,0.0,0.039,231,304],"m_catch":[0.446,0.022,0.989,0.0,166,307]};
+const FMETA={"f_bait":[0.337,0.006,0.994,0.006,195,302],"f_cast1":[0.322,0.006,0.997,0.002,236,302],"f_cast2":[0.709,0.006,0.0,0.058,305,302],"f_wait1":[0.704,0.006,0.0,0.309,232,302],"f_wait2":[0.692,0.005,0.0,0.247,221,302],"f_bite":[0.696,0.006,0.0,0.244,219,302],"f_reel":[0.652,0.005,0.003,0.033,238,302],"f_catch":[0.472,0.007,0.987,0.0,164,303],
+  "m_bait":[0.311,0.03,0.992,0.009,184,310],"m_cast1":[0.325,0.023,0.997,0.021,226,307],"m_cast2":[0.709,0.013,0.001,0.053,305,304],"m_wait1":[0.735,0.022,0.0,0.316,222,307],"m_wait2":[0.722,0.023,0.0,0.251,213,307],"m_bite":[0.724,0.023,0.0,0.251,212,307],"m_reel":[0.674,0.013,0.0,0.039,231,304],"m_catch":[0.473,0.022,0.989,0.0,166,307]};
 const fishTex={}, fishTexR={};
 function flipTex(t){const im=t.image,c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.translate(c.width,0);g.scale(-1,1);g.drawImage(im,0,0);
   const r=new THREE.CanvasTexture(c);r.colorSpace=THREE.SRGBColorSpace;return r}
@@ -1076,7 +1077,7 @@ async function startCast(kind){
   fs={phase:'bait',t:0,kind,face:tg.face,tx:tg.x,tz:tg.z,wait:2.4+Math.random()*3.6,hooked:false,bx:0,by:0,bz:0};
   fishBtn.textContent='낚시 그만하기';
 }
-function stopFishing(msg){if(!fs)return;fs=null;bobber.visible=false;fishLine.visible=false;if(catchSp)catchSp.visible=false;fishBtn.textContent='낚시하기';fishBtn.classList.remove('bite');if(msg)toast(msg)}
+function stopFishing(msg){if(!fs)return;fs=null;avatar.material.opacity=1;avatar.rotation.z=0;avatarB.visible=false;bobber.visible=false;fishLine.visible=false;if(catchSp)catchSp.visible=false;fishBtn.textContent='낚시하기';fishBtn.classList.remove('bite');if(msg)toast(msg)}
 fishBtn.onclick=()=>{
   if(!fs){openFish();return}
   if(fs.phase==='bite'){fs.hooked=true;return}
@@ -1108,9 +1109,9 @@ function showCatch(){
 const FPH=300;
 function fishTick(dt,ah){
   fs.t+=dt;const P=fs.phase;
-  if(P==='bait'&&fs.t>1.0){fs.phase='cast1';fs.t=0;fs.dexBefore=fishView().dex.map(f=>f.id)}
-  else if(P==='cast1'&&fs.t>0.38){fs.phase='cast2';fs.t=0}
-  else if(P==='cast2'&&fs.t>0.55){fs.phase='wait';fs.t=0;ripple(fs.tx,fs.tz,0)}
+  if(P==='bait'&&fs.t>1.1){fs.phase='cast1';fs.t=0;fs.dexBefore=fishView().dex.map(f=>f.id)}
+  else if(P==='cast1'&&fs.t>0.5){fs.phase='cast2';fs.t=0}
+  else if(P==='cast2'&&fs.t>0.8){fs.phase='wait';fs.t=0}
   else if(P==='wait'&&fs.t>fs.wait){fs.phase='bite';fs.t=0;ripple(fs.tx,fs.tz,1);fishBtn.textContent='지금 당겨요!';fishBtn.classList.add('bite')}
   else if(P==='bite'&&(fs.hooked||fs.t>2.0)){finishCast();}
   else if(P==='catch'&&fs.t>1.7){showCatch();return}
@@ -1120,14 +1121,33 @@ function fishTick(dt,ah){
   const key=charKey+'_'+fr, M=FMETA[key], R=fs.face>0, t=(R?fishTexR:fishTex)[key];
   if(t&&M){
     const H=CHARS[charKey].h*M[5]/FPH, W=H*M[4]/M[5], s=R?-1:1;
-    if(avatar.material.map!==t){avatar.material.map=t;avatar.material.needsUpdate=true}
-    avatar.scale.set(W,H*STAND_K,1);
+    if(fs.key!==key){                                       // 컷이 바뀌면 앞 컷을 0.16초 동안 겹쳐 흐리게(뚝 끊기지 않게)
+      avatarB.material.map=avatar.material.map;avatarB.material.needsUpdate=true;
+      avatarB.scale.copy(avatar.scale);avatarB.position.copy(avatar.position);avatarB.rotation.z=avatar.rotation.z;
+      avatarB.visible=!!avatar.material.map;fs.fade=0;fs.key=key;
+      avatar.material.map=t;avatar.material.needsUpdate=true}
+    fs.fade=Math.min(1,(fs.fade||0)+dt/0.16);
+    const e=fs.fade*fs.fade*(3-2*fs.fade);
+    avatar.material.opacity=0.25+0.75*e; avatarB.material.opacity=1-e; if(fs.fade>=1)avatarB.visible=false;
+    // 몸 기울기: 던질 준비에 뒤로 젖혔다가 던질 때 앞으로, 기다릴 땐 숨쉬듯
+    const ease=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
+    let lean=0, breathe=1;
+    if(ph==='cast1')lean=-0.08*ease(fs.t/0.45);
+    else if(ph==='cast2')lean=fs.t<0.14?-0.08+0.16*ease(fs.t/0.14):0.08*(1-ease((fs.t-0.14)/0.5));
+    else if(ph==='wait')breathe=1+Math.sin(fs.t*2.4)*0.008;
+    else if(ph==='bite')lean=0.03*Math.sin(fs.t*30)*Math.max(0,1-fs.t);
+    else if(ph==='reel')lean=-0.06*Math.sin(Math.min(1,fs.t/0.5)*Math.PI);
+    avatar.rotation.z=lean*s;
+    avatar.scale.set(W,H*STAND_K*breathe,1);
     const ax=me.x+(0.5-M[0])*W*s; avatar.position.x=ax;
     // 낚싯대 끝(세상 좌표) — 그림판은 화면과 나란한 세로 판
     const tipX=ax+(M[2]-0.5)*W*s, tipY=ah+FOOT+((1-M[3])-0.012)*H*STAND_K, tipZ=me.z+0.01;
     // 찌 위치
     let bx=fs.tx,by=WATER_Y+0.012,bz=fs.tz,show=false,line=false;
-    if(ph==='cast2'){const k=Math.min(1,fs.t/0.5);bx=tipX+(fs.tx-tipX)*k;bz=tipZ+(fs.tz-tipZ)*k;by=tipY+(WATER_Y-tipY)*k+Math.sin(Math.PI*k)*0.9;show=true;line=true}
+    if(ph==='cast2'){const u=Math.min(1,Math.max(0,(fs.t-0.1)/0.55)),k=1-Math.pow(1-u,2);   // 손을 놓는 순간부터 포물선으로 날아감
+      bx=tipX+(fs.tx-tipX)*k;bz=tipZ+(fs.tz-tipZ)*k;by=tipY+(WATER_Y+0.012-tipY)*u+Math.sin(Math.PI*u)*0.75;
+      if(u>=1){if(!fs.splash){fs.splash=1;ripple(fs.tx,fs.tz,0)}by=WATER_Y+0.012-Math.sin(Math.min(1,(fs.t-0.65)/0.15)*Math.PI)*0.04}
+      show=true;line=true}
     else if(ph==='wait'){by=WATER_Y+0.012+Math.sin(fs.t*3.2)*0.008;show=true;line=true;
       if(fs.wait-fs.t<1.2&&fs.wait-fs.t>0.2)by-=Math.max(0,Math.sin((fs.wait-fs.t)*14))*0.025}       // 입질 직전 콕콕
     else if(ph==='bite'){by=WATER_Y+0.012-Math.min(1,fs.t/0.25)*0.13;show=true;line=true}             // 쏙 잠김(물 아래는 안 보임)
@@ -1135,7 +1155,7 @@ function fishTick(dt,ah){
     bobber.visible=show;bobber.position.set(bx,by,bz);
     fishLine.visible=line;
     if(line){const p=fishLine.geometry.attributes.position,ex=show?bx:fs.tx,ey=show?by+0.04:WATER_Y,ez=show?bz:fs.tz;
-      const sag=ph==='bite'||ph==='reel'?0.02:0.16;
+      const sag=ph==='bite'||ph==='reel'?0.02:ph==='cast2'?0.05+0.11*Math.min(1,fs.t/0.7):0.16;
       for(let i=0;i<=12;i++){const k=i/12;p.setXYZ(i,tipX+(ex-tipX)*k,tipY+(ey+0.03-tipY)*k-Math.sin(Math.PI*k)*sag,tipZ+(ez-tipZ)*k)}
       p.needsUpdate=true}
     if(ph==='catch'&&catchSp&&catchSp.visible){            // 잡은 물고기: 사람 앞 위에서 파닥파닥
