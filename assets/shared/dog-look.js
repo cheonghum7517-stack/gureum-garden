@@ -26,7 +26,7 @@
     {id:'bichon',label:'비숑',body:'bichon'},{id:'poodle',label:'푸들',body:'poodle'},
     {id:'shih',label:'시츄',body:'shihtzu'},{id:'jindo',label:'진돗개',body:'jindo'},{id:'yorkie',label:'요크셔테리어',body:'yorkie'},{id:'chihuahua',label:'치와와',body:'chihuahua'},{id:'corgi',label:'웰시코기',body:'corgi'},
     {id:'golden',label:'골든리트리버',body:'golden'},{id:'beagle',label:'비글',body:'beagle'},
-    {id:'mix',label:'믹스·기타',body:'pome'}
+    {id:'mix',label:'믹스·기타',body:'chihuahua'}   // 12-23: 믹스 전용 그림(흰 바탕+얼룩)이 오기 전까지 가장 가까운 치와와 몸(선 귀·날씬)
   ];
   function bodyOf(breed){
     const b=BREEDS.find(x=>x.id===breed);
