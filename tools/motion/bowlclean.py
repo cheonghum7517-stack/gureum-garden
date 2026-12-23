@@ -5,7 +5,8 @@ key_green이 지운 그릇 자리(포메 그릇 그림 - 포메 그릇 없는 �
 import sys, os, numpy as np, cv2
 from PIL import Image
 from scipy import ndimage as ndi
-d=sys.argv[1]; dark='--dark' in sys.argv; R='/home/user/gureum-garden/assets/room3d'
+d=sys.argv[1]; dark='--dark' in sys.argv; white='--white' in sys.argv;   # --white: 흰 털 견종은 색으로 못 지우니 몸에서 떨어진 조각만 치움
+R='/home/user/gureum-garden/assets/room3d'
 for k in ['eat1n','eat2n','eat3n','water1n','water2n','water3n']:
     p=f'{d}/{k}.png'
     if not os.path.exists(p): continue
@@ -19,6 +20,7 @@ for k in ['eat1n','eat2n','eat3n','water1n','water2n','water3n']:
     L=cv2.cvtColor(np.ascontiguousarray(im[...,:3].astype(np.float32)/255),cv2.COLOR_RGB2LAB); C=np.hypot(L[...,1],L[...,2])
     CT=float(os.environ.get("BC_C","14")); bad=reg&(im[...,3]>0)&(C<CT)&(L[...,0]>40)
     if dark: bad|=reg&(im[...,3]>0)&(C<12)&(L[...,0]<30)
+    if white: bad=reg&(yy>cy+float(os.environ.get('BC_LOW','0')))&(im[...,3]>0)   # 흰 털: 그릇 자리 타원 아래쪽 절반(그릇 앞 테두리가 남는 곳)을 통째로 지움
     im[...,3][bad]=0
     a=im[...,3]>20; lab,n=ndi.label(a)
     if n>1:

@@ -5,6 +5,8 @@
 눈·코처럼 아주 어두운 곳(L<22), 기준 털 색과 너무 먼 것(손·공·개껌 등)은 건드리지 않는다.
 사용: python3 -I colormatch.py <기준 png> <폴더> [파일...]   (폴더 안 png·webp 덮어씀)"""
 import sys, os, re, itertools, numpy as np, cv2
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from handmask import hand_mask
 from PIL import Image
 K=3
 def lab_of(im):
@@ -22,9 +24,11 @@ rlb,RC=km(RX,K); RCnt=np.bincount(rlb,minlength=K)/len(rlb)
 RC=RC/W
 for f in files:
     p=os.path.join(d,f); im=Image.open(p); A,L=lab_of(im); m=fur_mask(A,L)
-    if re.match(r'^(mot_)?pet',f): m[:int(A.shape[0]*0.35)]=False   # 쓰다듬기 컷 위쪽은 사람 손: 털이 아니라 건드리지 않음(12-23 골든 손이 갈색 판처럼 변함)
-    if m.sum()<500: continue
-    X=L[m]*W; lb,C=km(X,K); C=C/W; cnt=np.bincount(lb,minlength=K)/len(lb)
+    ispet=bool(re.match(r'^(mot_)?pet',f)); hm=hand_mask(A,L) if ispet else np.zeros(m.shape,bool)
+    ms=m&~hm
+    if ispet: ms[:int(A.shape[0]*0.35)]=False   # 쓰다듬기 컷: 색 재기는 손 있는 위쪽 빼고(12-23 골든 손이 갈색 판처럼 변함), 고치기는 손만 빼고 머리까지(12-23 진도 머리 띠)
+    if ms.sum()<500: continue
+    X=L[ms]*W; lb,C=km(X,K); C=C/W; cnt=np.bincount(lb,minlength=K)/len(lb)
     best=None
     for perm in itertools.permutations(range(K)):
         cost=sum(np.linalg.norm((C[i]-RC[perm[i]])*W)*(cnt[i]+0.05) for i in range(K))
@@ -37,7 +41,8 @@ for f in files:
     # 부드러운 소속 가중(덩어리 경계가 갈라지지 않게)
     D=np.stack([np.linalg.norm((L[m]-C[i])*W,axis=1) for i in range(K)],1)
     Wt=np.exp(-(D**2)/(2*12.0**2)); Wt/=Wt.sum(1,keepdims=True)+1e-6
-    out=L.copy(); out[m]=L[m]+Wt@sh
+    hw=cv2.GaussianBlur(hm.astype(np.float32),(0,0),3)[m]   # 손 자리는 옮기지 않음(경계 부드럽게)
+    out=L.copy(); out[m]=L[m]+(Wt@sh)*(1-hw)[:,None]
     out[...,0]=np.clip(out[...,0],0,100)
     rgb=cv2.cvtColor(out,cv2.COLOR_LAB2RGB); rgb=np.clip(rgb,0,1)
     O=np.concatenate([rgb,A[...,3:4]],2); oi=Image.fromarray((O*255+0.5).astype(np.uint8),'RGBA')
