@@ -2539,11 +2539,11 @@ function itemRibbon(){
   const knot=SPH(0.013,clay('#e6b0a0',0.9),10,8); knot.scale.set(1,0.7,0.8);
   knot.position.set(0,0.055,0); g.add(knot);
   for(const sx of [-1,1]){
-    const loop=new THREE.Mesh(new THREE.TorusGeometry(0.026,0.0085,8,18,Math.PI*1.35),
+    const loop=new THREE.Mesh(new THREE.TorusGeometry(0.022,0.0085,8,22),   // 12-23: 고리가 열려 있어 깨진 갈고리처럼 보여 닫힌 고리로
       clay('#f0c6b6',0.9));
-    loop.scale.set(1,0.72,1);
-    loop.rotation.z=sx>0?-0.30:Math.PI+0.30;
-    loop.position.set(sx*0.022,0.060,0);
+    loop.scale.set(1,0.62,1);
+    loop.rotation.z=sx*-0.30;
+    loop.position.set(sx*0.026,0.058,0);
     g.add(loop);
     const tail=RB(0.016,0.052,0.006,0.002,clay('#eec3b3',0.92),3);
     tail.position.set(sx*0.014,0.028,0.004); tail.rotation.z=sx*0.22; g.add(tail);
