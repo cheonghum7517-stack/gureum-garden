@@ -717,7 +717,7 @@
     padding:9px 0;font:800 12px/1 inherit;color:var(--ink)}
   #guestNb.on{display:block}
 </style>
-<script src="/assets/shared/paw-wallet.js?v=20261223"></script>
+<script src="/assets/shared/paw-wallet.js?v=20261223b"></script>
 <script src="/assets/shared/dog-look.js?v=20261223"></script>
 </head>
 <body>
@@ -7767,18 +7767,20 @@ window.__hangAt=(wx,wz)=>{ const p=propById('lamp'); if(!p) return null;
 const FURNI_KEY='gureum_room3d_furni_v1';
 const FURNI=[
   {id:'bed',          label:'도넛 보울레 침대', price:30},   // 12-21 경제표: 첫날 분양 보상(40)으로 침대+공을 바로 살 수 있게
-  {id:'rug',          label:'뜨개 러그',       price:45},
+  // 12-23 가격 10배(청훈: 낚시로 많이 벌 수 있게 돼서). 침대·공은 첫 분양 선물 40으로 바로 사는 시작 흐름이라 그대로.
+  //       장식을 새로 넣을 땐 여기와 서버 paw_items 표(supabase-wallet.sql insert)에 같은 id·가격을 넣는다.
+  {id:'rug',          label:'뜨개 러그',       price:450},
   {id:'ball',         label:'공',            price:10},
-  {id:'bone',         label:'개껌',           price:15},
-  {id:'lamp',         label:'달빛 조명',       price:50},
-  {id:'plant',        label:'화분',           price:40},
-  {id:'standlamp',    label:'스탠드 조명',     price:55},
-  {id:'frame',        label:'벽 액자',        price:40},
-  {id:'cloudcushion', label:'구름 쿠션',       price:50},
-  {id:'heartcushion', label:'하트 쿠션',       price:45},
-  {id:'toybasket',    label:'장난감 바구니',    price:50},
-  {id:'starlights',   label:'벽 별 전구',      price:55},
-  {id:'vase',         label:'꽃병',           price:40}
+  {id:'bone',         label:'개껌',           price:150},
+  {id:'lamp',         label:'달빛 조명',       price:500},
+  {id:'plant',        label:'화분',           price:400},
+  {id:'standlamp',    label:'스탠드 조명',     price:550},
+  {id:'frame',        label:'벽 액자',        price:400},
+  {id:'cloudcushion', label:'구름 쿠션',       price:500},
+  {id:'heartcushion', label:'하트 쿠션',       price:450},
+  {id:'toybasket',    label:'장난감 바구니',    price:500},
+  {id:'starlights',   label:'벽 별 전구',      price:550},
+  {id:'vase',         label:'꽃병',           price:400}
 ];
 const FURNI_BY={}; for(const f of FURNI) FURNI_BY[f.id]=f;
 const AWAY=new Map();                      // 가방에 있는(방에 없는) 가구 오브젝트

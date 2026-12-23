@@ -26,6 +26,37 @@ create table if not exists public.paw_wallets (
   constraint paw_wallets_once_chk check (jsonb_typeof(once) = 'object' and pg_column_size(once) <= 20000)
 );
 
+-- 12-23: 레벨·스킬포인트·횟수·칭호·별명·낚시 기록. {"xp":0,"pts":{"walk":0,...},"cnt":{"fish":0,...},"ttl":{"legend":1},"title":"","nick":"",...}
+alter table public.paw_wallets add column if not exists prof jsonb not null default '{}'::jsonb;
+do $$ begin
+  alter table public.paw_wallets add constraint paw_wallets_prof_chk check (jsonb_typeof(prof) = 'object' and pg_column_size(prof) <= 8000);
+exception when duplicate_object then null; end $$;
+
+-- 레벨: 다음 레벨까지 round(10 × 레벨^1.4), 최대 101 (index.html GAME.level 과 같게)
+create or replace function public.paw_level(xp bigint) returns int language plpgsql immutable as $$
+declare l int := 1; need bigint := 0;
+begin
+  while l < 101 loop
+    need := need + round(10 * power(l, 1.4));
+    exit when xp < need;
+    l := l + 1;
+  end loop;
+  return l;
+end; $$;
+
+-- 방 장식 가격표(12-23): 장식을 새로 넣을 땐 여기에 한 줄 insert 하고 room3d.html FURNI 에 같은 id·가격을 넣는다
+create table if not exists public.paw_items (id text primary key, kind text not null, price int not null check (price >= 0));
+alter table public.paw_items enable row level security;
+revoke all on public.paw_items from anon, authenticated;
+grant select on public.paw_items to anon, authenticated;
+drop policy if exists "paw_items_read" on public.paw_items;
+create policy "paw_items_read" on public.paw_items for select to anon, authenticated using (true);
+insert into public.paw_items(id, kind, price) values
+  ('bed','deco',30),('ball','deco',10),('rug','deco',450),('bone','deco',150),('lamp','deco',500),('plant','deco',400),
+  ('standlamp','deco',550),('frame','deco',400),('cloudcushion','deco',500),('heartcushion','deco',450),
+  ('toybasket','deco',500),('starlights','deco',550),('vase','deco',400)
+on conflict (id) do update set price = excluded.price, kind = excluded.kind;
+
 alter table public.paw_wallets enable row level security;
 drop policy if exists "paw_wallets_select_own" on public.paw_wallets;
 create policy "paw_wallets_select_own" on public.paw_wallets for select to authenticated using (auth.uid() = user_id);
@@ -49,11 +80,16 @@ grant select on public.paw_wallets to authenticated;
 --   use        <가방 칸>        -   가방에서 하나 쓰기(간식 주기·소품 놓기)
 --   give       <가방 칸>        n   값 없이 가방에 넣기(수확 n≤2, 소품 되돌리기·간식 취소 n=1) · 하루 20개까지
 --   import     <게스트 지갑 JSON> -  게스트 발도장 옮기기(계정마다 한 번, 발도장 300·칸마다 20까지)
---   buy_bait   -                -   지렁이 미끼(기본) 사기: 발도장 2, 가방에 bait:basic +1                     (12-23 낚시)
---   trade_bait pumpkin|blueberry -  떡밥 경단(좋은 미끼)으로 바꾸기: crop:<작물> 1개 → bait:good +1
---   fish       basic|good[:miss] -  던지기 한 번: 미끼 1개 쓰고 하루 5번까지. :miss 가 아니면 서버가 물고기를 정해
---                                  가방에 fish:<id> +1, 처음 잡은 종은 once에 fish:<id>(도감). 답에 got=<id>
---   sell_fish  <물고기 id>      n   물고기 팔기: 흔함 3 · 귀함 6 · 희귀 15 · 전설 40 발도장
+--   buy_bait   -                -   지렁이 사기: 발도장 1, 가방에 bait:basic +1                                (12-23 낚시 개편)
+--   dig        -                -   연못가 땅파기: 지렁이 +1 (공짜). 10초×(1-땅파기 포인트×2.5%)마다 한 번
+--   trade_bait <작물>           -   미끼 바꾸기: 당근 1→당근 미끼 2, 고구마 1→고구마 떡밥 2, 단호박 1→단호박 경단(good) 1, 블루베리 1→블루베리 경단 1
+--   fish       <미끼>[:miss]    -   던지기 한 번(하루 제한 없음): 미끼 1개 씀. :miss(못 당김)가 아니면 놓칠 확률을 굴리고,
+--                                  안 놓치면 서버가 물고기를 정해 가방에 fish:<id> +1. 답에 got=<id> 또는 why='escaped'
+--   sell_fish  <물고기 id>      n   팔기: 흔함 2 · 귀함 6 · 희귀 15 · 전설 40, 종류마다 하루 20마리까지. 사업가 포인트만큼 1.5배·2배 가챠
+--   water      -                -   물 주기 경험치(8초에 한 번)
+--   skill      walk|fish|dig|farm|biz - 스킬포인트 1 찍기(레벨-1 개까지, 스킬마다 20까지)
+--   nick       <별명>           -   별명 정하기: 한글·영문·숫자 2~10자, 금칙어 안 됨, 하루 한 번
+--   title      <칭호 id>        -   달 칭호 고르기(얻은 것만). 빈 값이면 떼기
 create or replace function public.paw_wallet(act text, arg text default null, n int default 1)
 returns jsonb
 language plpgsql
@@ -85,14 +121,32 @@ declare
   c_imp_kk   constant int := 300;
   c_imp_item constant int := 20;
   c_adopt    constant int := 40;     -- 첫 분양 선물(12-21 경제표)
-  decos  constant jsonb := '{"bed":30,"rug":45,"ball":10,"bone":15,"lamp":50,"plant":40,"standlamp":55,"frame":40,"cloudcushion":50,"heartcushion":45,"toybasket":50,"starlights":55,"vase":40}';   -- 방 장식(room3d FURNI와 같게)
+  decos  constant jsonb := '{"bed":30,"rug":450,"ball":10,"bone":150,"lamp":500,"plant":400,"standlamp":550,"frame":400,"cloudcushion":500,"heartcushion":450,"toybasket":500,"starlights":550,"vase":400}';   -- paw_items 표가 없을 때만 쓰는 예비값(12-23 10배)
   snacks constant jsonb := '{"sweetpotato":5,"jerky":8,"cheese":6,"strawberry":4,"watermelon":4,"cake":30}';
   seeds  constant jsonb := '{"carrot":2,"sweetpotato":3,"pumpkin":4,"blueberry":5}';
   -- 낚시(12-23, index.html FISH_LIST·FISH_PRICE와 같게). 값 = 등급(0 흔함·1 귀함·2 희귀·3 전설)
   fishes constant jsonb := '{"songsari":0,"pirami":0,"beodeulchi":0,"bungeo":0,"ingeo":0,"mikkuraji":0,"megi":0,"gajae":0,"ureongi":0,"daseulgi":0,"ssogari":1,"baemjangeo":1,"mujigaesongeo":1,"euneo":1,"geobugi":1,"gaeguri":1,"geumbungeo":2,"bidaningeo":2,"cheolgapsangeo":2,"gureum":3}';
   fprice constant jsonb := '[3,6,15,40]';
-  c_bait     constant int := 2;
-  c_fish_max constant int := 5;
+  fprice2 constant jsonb := '[2,6,15,40]';                            -- 12-23 개편 판매가
+  c_bait     constant int := 1;
+  c_sell_max constant int := 20;                                      -- 종류마다 하루 판매 상한
+  baits  constant jsonb := '{"basic":{"esc":0.30,"unc":1,"rare":1},"carrot":{"esc":0.15,"unc":1,"rare":1},"sweetpotato":{"esc":0.30,"unc":2,"rare":1},"good":{"esc":0.30,"unc":1,"rare":3},"blueberry":{"esc":0.20,"unc":1,"rare":5}}';
+  trades constant jsonb := '{"carrot":["carrot",2],"sweetpotato":["sweetpotato",2],"pumpkin":["good",1],"blueberry":["blueberry",1]}';
+  fxp    constant jsonb := '[2,5,10,30]';
+  bad_words constant text[] := array['시발','씨발','ㅅㅂ','병신','ㅂㅅ','좆','존나','개새','새끼','fuck','shit','bitch','운영자','관리자','admin'];
+  pf    jsonb;
+  pts   jsonb;
+  cn    jsonb;
+  lv    int;
+  sp    int;
+  nowt  float8 := extract(epoch from clock_timestamp());
+  gap   float8;
+  bt    jsonb;
+  earned int;
+  pr    int;
+  r2    float8;
+  j     int;
+  i     int;
   rk    int;
   roll  float8;
   mult  int;
@@ -102,6 +156,10 @@ begin
   if uid is null then raise exception 'login required' using errcode = '28000'; end if;
   insert into public.paw_wallets(user_id) values (uid) on conflict (user_id) do nothing;
   select * into w from public.paw_wallets where user_id = uid for update;
+  pf  := coalesce(w.prof, '{}'::jsonb);
+  pf  := pf || jsonb_build_object('ttl', coalesce(pf -> 'ttl', '{}'::jsonb));
+  pts := coalesce(pf -> 'pts', '{}'::jsonb);
+  cn  := coalesce(pf -> 'cnt', '{}'::jsonb);
 
   -- 가방 칸 이름: 간식 id · mem:<소품> · crop:<작물> (영문 소문자·숫자·_ 만)
   key := coalesce(arg, '');
@@ -137,7 +195,15 @@ begin
       end if;
     else return jsonb_build_object('ok', false, 'why', 'bad key'); end if;
     if w.once ? key then ok := false; why := 'already';
-    else w.once := w.once || jsonb_build_object(key, 1); w.kk := w.kk + price; end if;
+    else
+      w.once := w.once || jsonb_build_object(key, 1); w.kk := w.kk + price;
+      if key = 'memorial' then pf := jsonb_set(pf, '{ttl,reunion}', '1', true); end if;     -- 칭호: 다시 만난 날
+      if key = 'adopt' then pf := jsonb_set(pf, '{ttl,neighbor}', '1', true); end if;       -- 칭호: 새내기 이웃
+      if key like 'tribute:%' then
+        cn := jsonb_set(cn, '{tribute}', to_jsonb(coalesce((cn ->> 'tribute')::int, 0) + 1));
+        if (cn ->> 'tribute')::int >= 10 then pf := jsonb_set(pf, '{ttl,warm}', '1', true); end if;   -- 칭호: 따뜻한 이웃
+      end if;
+    end if;
 
   elsif act = 'memfree' then
     if key !~ '^[0-2]$' then return jsonb_build_object('ok', false, 'why', 'bad key'); end if;
@@ -152,13 +218,15 @@ begin
     if w.kk < price then ok := false; why := 'not enough';
     else
       w.kk := w.kk - price;
+      if act = 'buy_seed' then pf := jsonb_set(pf, '{xp}', to_jsonb(coalesce((pf ->> 'xp')::bigint, 0) + 1)); end if;   -- 심기 경험치 1
       if act = 'buy_snack' then
         w.bag := w.bag || jsonb_build_object(key, coalesce((w.bag ->> key)::int, 0) + 1);
       end if;
     end if;
 
   elsif act = 'buy_deco' then                                          -- 방 장식 사기: 하나씩만, 가방에 deco:<id>=1(가진 기록)
-    price := (decos ->> key)::int;
+    select pi.price into price from public.paw_items pi where pi.id = key and pi.kind = 'deco';
+    if price is null then price := (decos ->> key)::int; end if;
     if price is null then return jsonb_build_object('ok', false, 'why', 'no such item'); end if;
     if coalesce((w.bag ->> ('deco:' || key))::int, 0) >= 1 then ok := false; why := 'already';
     elsif w.kk < price then ok := false; why := 'not enough';
@@ -180,6 +248,10 @@ begin
     else
       w.free_n := w.free_n + n;
       w.bag := w.bag || jsonb_build_object(key, coalesce((w.bag ->> key)::int, 0) + n);
+      if key like 'crop:%' then                                          -- 수확: 경험치 3, 수확 횟수 +1
+        pf := jsonb_set(pf, '{xp}', to_jsonb(coalesce((pf ->> 'xp')::bigint, 0) + 3));
+        cn := jsonb_set(cn, '{harvest}', to_jsonb(coalesce((cn ->> 'harvest')::int, 0) + 1));
+      end if;
     end if;
 
   elsif act = 'import' then
@@ -214,34 +286,56 @@ begin
     if w.kk < c_bait then ok := false; why := 'not enough';
     else w.kk := w.kk - c_bait; w.bag := w.bag || jsonb_build_object('bait:basic', coalesce((w.bag ->> 'bait:basic')::int, 0) + 1); end if;
 
+  elsif act = 'dig' then                                               -- 땅파기: 공짜 지렁이, 시간으로만
+    gap := 10 * (1 - 0.025 * coalesce((pts ->> 'dig')::int, 0)) - 0.6;
+    if nowt - coalesce((pf ->> 'dig_at')::float8, 0) < gap then ok := false; why := 'too fast';
+    else
+      pf := pf || jsonb_build_object('dig_at', nowt, 'xp', coalesce((pf ->> 'xp')::bigint, 0) + 2);
+      cn := jsonb_set(cn, '{dig}', to_jsonb(coalesce((cn ->> 'dig')::int, 0) + 1));
+      w.bag := w.bag || jsonb_build_object('bait:basic', coalesce((w.bag ->> 'bait:basic')::int, 0) + 1);
+    end if;
+
+  elsif act = 'water' then
+    if nowt - coalesce((pf ->> 'water_at')::float8, 0) < 8 then ok := false; why := 'too fast';
+    else pf := pf || jsonb_build_object('water_at', nowt, 'xp', coalesce((pf ->> 'xp')::bigint, 0) + 1); end if;
+
   elsif act = 'trade_bait' then
-    if key not in ('pumpkin','blueberry') then return jsonb_build_object('ok', false, 'why', 'bad key'); end if;
+    if not (trades ? key) then return jsonb_build_object('ok', false, 'why', 'bad key'); end if;
     cnt := coalesce((w.bag ->> ('crop:' || key))::int, 0);
     if cnt < 1 then ok := false; why := 'empty';
     else
       if cnt = 1 then w.bag := w.bag - ('crop:' || key); else w.bag := w.bag || jsonb_build_object('crop:' || key, cnt - 1); end if;
-      w.bag := w.bag || jsonb_build_object('bait:good', coalesce((w.bag ->> 'bait:good')::int, 0) + 1);
+      k := 'bait:' || (trades -> key ->> 0);
+      w.bag := w.bag || jsonb_build_object(k, coalesce((w.bag ->> k)::int, 0) + (trades -> key ->> 1)::int);
     end if;
 
   elsif act = 'fish' then
-    if key !~ '^(basic|good)(:miss)?$' then return jsonb_build_object('ok', false, 'why', 'bad key'); end if;
-    k := 'bait:' || split_part(key, ':', 1);
-    if coalesce(w.once ->> 'fish_day', '') <> today then w.once := w.once || jsonb_build_object('fish_day', today, 'fish_n', 0); end if;
+    k := split_part(key, ':', 1);
+    if not (baits ? k) or key !~ '^[a-z]+(:miss)?$' then return jsonb_build_object('ok', false, 'why', 'bad key'); end if;
+    bt := baits -> k; k := 'bait:' || k;
     cnt := coalesce((w.bag ->> k)::int, 0);
-    if coalesce((w.once ->> 'fish_n')::int, 0) >= c_fish_max then ok := false; why := 'fish max';
-    elsif cnt < 1 then ok := false; why := 'no bait';
+    gap := 9 * (1 - 0.025 * coalesce((pts ->> 'fish')::int, 0)) - 0.6;   -- 던지고 입질까지 최소 시간(화면은 10~16초)
+    if cnt < 1 then ok := false; why := 'no bait';
+    elsif nowt - coalesce((pf ->> 'fish_at')::float8, 0) < gap then ok := false; why := 'too fast';
     else
       if cnt = 1 then w.bag := w.bag - k; else w.bag := w.bag || jsonb_build_object(k, cnt - 1); end if;
-      w.once := w.once || jsonb_build_object('fish_n', coalesce((w.once ->> 'fish_n')::int, 0) + 1);
-      if key not like '%:miss' then                                      -- 좋은 미끼는 희귀·전설 확률 3배
-        mult := case when key like 'good%' then 3 else 1 end; roll := random();
-        rk := case when roll < 0.002 * mult then 3
-                   when roll < 0.030 * mult then 2
-                   when roll < 0.030 * mult + 0.17 then 1 else 0 end;
+      pf := pf || jsonb_build_object('fish_at', nowt, 'xp', coalesce((pf ->> 'xp')::bigint, 0) + 1);
+      if key like '%:miss' then null;
+      elsif random() < (bt ->> 'esc')::float8 then why := 'escaped';     -- 당겼는데 놓침
+      else
+        roll := random();
+        rk := case when roll < 0.001 * (bt ->> 'rare')::float8 then 3
+                   when roll < 0.011 * (bt ->> 'rare')::float8 then 2
+                   when roll < 0.011 * (bt ->> 'rare')::float8 + 0.12 * (bt ->> 'unc')::float8 then 1 else 0 end;
         select array_agg(e.fk) into pool from jsonb_each_text(fishes) as e(fk, fv) where e.fv::int = rk;
         got := pool[1 + floor(random() * array_length(pool, 1))::int];
         w.bag := w.bag || jsonb_build_object('fish:' || got, coalesce((w.bag ->> ('fish:' || got))::int, 0) + 1);
         if not (w.once ? ('fish:' || got)) then w.once := w.once || jsonb_build_object('fish:' || got, 1); end if;
+        pf := jsonb_set(pf, '{xp}', to_jsonb((pf ->> 'xp')::bigint + (fxp ->> rk)::int));
+        cn := jsonb_set(cn, '{fish}', to_jsonb(coalesce((cn ->> 'fish')::int, 0) + 1));
+        if rk = 3 then pf := jsonb_set(pf, '{ttl,legend}', '1', true); end if;                       -- 칭호: 구름을 낚은 사람
+        select count(*) into i from jsonb_object_keys(w.once) as o(ok2) where o.ok2 like 'fish:%';
+        if i >= 20 then pf := jsonb_set(pf, '{ttl,dex}', '1', true); end if;                          -- 칭호: 연못 박사
       end if;
     end if;
 
@@ -249,23 +343,64 @@ begin
     rk := (fishes ->> key)::int;
     if rk is null then return jsonb_build_object('ok', false, 'why', 'no such item'); end if;
     cnt := coalesce((w.bag ->> ('fish:' || key))::int, 0);
+    if coalesce(pf ->> 'sold_day', '') <> today then pf := pf || jsonb_build_object('sold_day', today, 'sold', '{}'::jsonb); end if;
+    i := coalesce((pf -> 'sold' ->> key)::int, 0);
     if n is null or n < 1 or n > cnt then ok := false; why := 'empty';
+    elsif i + n > c_sell_max then ok := false; why := 'sell max';
     else
       if cnt = n then w.bag := w.bag - ('fish:' || key); else w.bag := w.bag || jsonb_build_object('fish:' || key, cnt - n); end if;
-      w.kk := w.kk + (fprice ->> rk)::int * n;
+      sp := coalesce((pts ->> 'biz')::int, 0); pr := (fprice2 ->> rk)::int; earned := 0; mult := 0;
+      for j in 1..n loop                                                -- 사업가 가챠: 2배 0.25%×포인트, 1.5배 1%×포인트
+        r2 := random();
+        if r2 < 0.0025 * sp then earned := earned + pr * 2; mult := 2;
+        elsif r2 < 0.0125 * sp then earned := earned + ceil(pr * 1.5)::int; if mult < 1 then mult := 1; end if;
+        else earned := earned + pr; end if;
+      end loop;
+      w.kk := w.kk + earned;
+      pf := jsonb_set(pf, '{sold}', (pf -> 'sold') || jsonb_build_object(key, i + n));
+      pf := jsonb_set(pf, '{xp}', to_jsonb(coalesce((pf ->> 'xp')::bigint, 0) + earned));
+      cn := jsonb_set(cn, '{sell}', to_jsonb(coalesce((cn ->> 'sell')::int, 0) + n));
+      if mult = 2 then pf := jsonb_set(pf, '{ttl,jackpot}', '1', true); end if;                      -- 칭호: 대박 손님
+      got := earned::text || ':' || mult::text;                                                       -- 답: 받은 발도장:가챠(0·1=1.5배·2=2배)
     end if;
+
+  elsif act = 'skill' then
+    if key not in ('walk','fish','dig','farm','biz') then return jsonb_build_object('ok', false, 'why', 'bad key'); end if;
+    lv := public.paw_level(coalesce((pf ->> 'xp')::bigint, 0));
+    select coalesce(sum(value::int), 0) into sp from jsonb_each_text(pts);
+    if sp >= lv - 1 then ok := false; why := 'no points';
+    elsif coalesce((pts ->> key)::int, 0) >= 20 then ok := false; why := 'skill max';
+    else pts := jsonb_set(pts, array[key], to_jsonb(coalesce((pts ->> key)::int, 0) + 1)); end if;
+
+  elsif act = 'nick' then
+    key := btrim(coalesce(arg, ''));
+    if key !~ '^[가-힣a-zA-Z0-9]{2,10}$' then ok := false; why := 'nick form';
+    elsif exists (select 1 from unnest(bad_words) b where lower(key) like '%' || b || '%') then ok := false; why := 'nick word';
+    elsif coalesce(pf ->> 'nick_day', '') = today then ok := false; why := 'nick today';
+    else pf := pf || jsonb_build_object('nick', key, 'nick_day', today); end if;
+
+  elsif act = 'title' then
+    lv := public.paw_level(coalesce((pf ->> 'xp')::bigint, 0));
+    if key = '' then pf := pf || jsonb_build_object('title', '');
+    elsif (key in ('fish','dig','harvest','sell','like') and coalesce((cn ->> key)::int, 0) >= 100)
+       or (key in ('legend','dex','jackpot','reunion','warm','neighbor') and (pf -> 'ttl') ? key)
+       or (key = 'lv10' and lv >= 10) or (key = 'lv50' and lv >= 50) or (key = 'lv101' and lv >= 101) then
+      pf := pf || jsonb_build_object('title', key);
+    else ok := false; why := 'no title'; end if;
 
   else
     return jsonb_build_object('ok', false, 'why', 'bad act');
   end if;
 
+  pf := pf || jsonb_build_object('pts', pts, 'cnt', cn);
   update public.paw_wallets
-     set kk = w.kk, bag = w.bag, once = w.once, day = w.day, care = w.care,
+     set kk = w.kk, bag = w.bag, once = w.once, day = w.day, care = w.care, prof = pf,
          free_day = w.free_day, free_n = w.free_n, imported_at = w.imported_at, updated_at = now()
    where user_id = uid;
 
   return jsonb_build_object('ok', ok, 'why', why, 'got', got, 'w', jsonb_build_object(
-    'kk', w.kk, 'bag', w.bag, 'once', w.once, 'day', w.day, 'care', w.care, 'imported', w.imported_at is not null));
+    'kk', w.kk, 'bag', w.bag, 'once', w.once, 'day', w.day, 'care', w.care, 'imported', w.imported_at is not null,
+    'prof', pf - 'fish_at' - 'dig_at' - 'water_at'));
 end;
 $$;
 
@@ -275,3 +410,17 @@ grant execute on function public.paw_wallet(text, text, int) to authenticated;
 -- 실행 후 확인(행 0개, 정책 1개가 나오면 정상)
 -- select count(*) from public.paw_wallets;
 -- select policyname from pg_policies where tablename = 'paw_wallets';
+
+-- 마을 이름표(12-23): 집 번호마다 별명·칭호·그 칭호의 횟수. 누구나 읽음(게스트 포함). 별명이 있으면 집 이름이 "별명 님의 집"
+create or replace function public.village_names()
+returns table(house_no int, nick text, title text, n int)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if to_regclass('public.village_houses') is null then return; end if;
+  return query execute $q$
+    select h.house_no::int, nullif(w.prof ->> 'nick', ''), nullif(w.prof ->> 'title', ''),
+           coalesce((w.prof -> 'cnt' ->> (w.prof ->> 'title'))::int, 0)
+      from public.village_houses h join public.paw_wallets w on w.user_id = h.user_id $q$;
+end; $$;
+revoke all on function public.village_names() from public;
+grant execute on function public.village_names() to anon, authenticated;

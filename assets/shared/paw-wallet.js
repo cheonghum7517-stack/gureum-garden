@@ -18,7 +18,8 @@
     w=(w&&typeof w==='object')?w:{};
     return {kk:(typeof w.kk==='number'&&w.kk>=0)?Math.floor(w.kk):0,
       bag:(w.bag&&typeof w.bag==='object')?w.bag:{}, once:(w.once&&typeof w.once==='object')?w.once:{},
-      day:normDay(w.day), care:(typeof w.care==='number')?w.care:0};
+      day:normDay(w.day), care:(typeof w.care==='number')?w.care:0,
+      prof:(w.prof&&typeof w.prof==='object')?w.prof:{}};          // 12-23 레벨·포인트·횟수·칭호·별명(서버 paw_wallets.prof)
   }
   function read(){ return norm(jget(KEY)); }
   function isEmpty(w){ return !w.kk && !Object.keys(w.bag).some(function(k){ return w.bag[k]>0; }); }

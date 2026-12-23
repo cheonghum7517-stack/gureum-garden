@@ -1,7 +1,7 @@
 -- 구름별 정원 · 꼬순내 게시판 (12-23)
 -- 추가만 한다: 옛 메인의 posts/comments/post_likes 표와 데이터는 건드리지 않고, 새 표는 board_ 로 시작한다.
 -- 실행: Supabase 대시보드 > SQL Editor에 이 파일 전체를 붙여 한 번 실행(여러 번 실행해도 같다).
---       paw_wallets 표(supabase-wallet.sql)가 먼저 있어야 한다.
+--       paw_wallets 표(supabase-wallet.sql, 12-23 판)가 먼저 있어야 한다.
 -- 되돌리기(글·사진 기록이 지워짐):
 --   drop function if exists public.board_post(text,text), public.board_like(bigint), public.board_comment(bigint,text),
 --     public.board_del_comment(bigint), public.board_del_post(bigint), public.board_report(bigint);
@@ -10,7 +10,7 @@
 -- 규칙(12-23 청훈):
 --   · 누구나(게스트도) 읽는다. 글·좋아요·댓글·신고는 로그인한 사람만, 표에 직접 쓰지 못하고 아래 함수로만.
 --   · 좋아요: 한 사람이 한 글에 한 번(취소 없음), 내 글엔 못 누름. 좋아요 1개마다 글쓴이 발도장 +1, 하루 상한 없음("상한 빼고 가").
---   · 글은 하루(최근 24시간) 10개, 댓글은 50개까지(도배 막기). 글 500자, 댓글 300자.
+--   · 글은 한 사람이 하루(한국 날짜)에 1개, 댓글은 한 사람이 글 하나에 1개(12-23 청훈). 글 500자, 댓글 300자.
 --   · 사진은 화면에서 줄여(긴 변 1080px webp) 'board' 저장소에 내 폴더(<내 id>/...)로만 올린다. 한 장 400KB까지.
 --   · 신고 3번이면 글이 자동으로 숨겨진다(관리자가 대시보드에서 hidden=false 로 되살릴 수 있음).
 --   · 내 글은 지울 수 있고, 내 글에 달린 댓글도 내가 지울 수 있다. 내 댓글은 어디서든 지울 수 있다.
@@ -102,8 +102,9 @@ begin
   if t = '' and p is null then return jsonb_build_object('ok', false, 'why', 'empty'); end if;
   if p is not null and (p not like uid::text || '/%' or p like '%..%' or char_length(p) > 200) then
     return jsonb_build_object('ok', false, 'why', 'photo'); end if;
-  select count(*) into n from public.board_posts where user_id = uid and created_at > now() - interval '24 hours';
-  if n >= 10 then return jsonb_build_object('ok', false, 'why', 'max'); end if;
+  select count(*) into n from public.board_posts
+   where user_id = uid and (created_at at time zone 'Asia/Seoul')::date = (now() at time zone 'Asia/Seoul')::date;
+  if n >= 1 then return jsonb_build_object('ok', false, 'why', 'max'); end if;
   insert into public.board_posts(user_id, house_no, body, photo) values (uid, public.board_house(uid), t, p) returning id into nid;
   return jsonb_build_object('ok', true, 'id', nid);
 end; $$;
@@ -121,7 +122,10 @@ begin
   if added = 0 then return jsonb_build_object('ok', false, 'why', 'already'); end if;
   update public.board_posts set like_n = like_n + 1 where id = pid;
   insert into public.paw_wallets(user_id) values (author) on conflict (user_id) do nothing;
-  update public.paw_wallets set kk = kk + 1, updated_at = now() where user_id = author;     -- 글쓴이 발도장 +1
+  update public.paw_wallets set kk = kk + 1, updated_at = now(),                            -- 글쓴이 발도장 +1, 받은 좋아요 수 +1(칭호)
+    prof = jsonb_set(prof || jsonb_build_object('cnt', coalesce(prof -> 'cnt', '{}'::jsonb)), '{cnt,like}',
+                     to_jsonb(coalesce((prof -> 'cnt' ->> 'like')::int, 0) + 1))
+   where user_id = author;
   return jsonb_build_object('ok', true, 'like_n', (select like_n from public.board_posts where id = pid));
 end; $$;
 
@@ -132,8 +136,8 @@ begin
   if uid is null then return jsonb_build_object('ok', false, 'why', 'login'); end if;
   if char_length(t) < 1 or char_length(t) > 300 then return jsonb_build_object('ok', false, 'why', 'length'); end if;
   if not exists (select 1 from public.board_posts where id = pid and not hidden) then return jsonb_build_object('ok', false, 'why', 'gone'); end if;
-  select count(*) into n from public.board_comments where user_id = uid and created_at > now() - interval '24 hours';
-  if n >= 50 then return jsonb_build_object('ok', false, 'why', 'max'); end if;
+  if exists (select 1 from public.board_comments where post_id = pid and user_id = uid) then
+    return jsonb_build_object('ok', false, 'why', 'one comment'); end if;
   insert into public.board_comments(post_id, user_id, house_no, body) values (pid, uid, public.board_house(uid), t) returning id into nid;
   update public.board_posts set comment_n = comment_n + 1 where id = pid;
   return jsonb_build_object('ok', true, 'id', nid);
