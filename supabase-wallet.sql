@@ -49,6 +49,11 @@ grant select on public.paw_wallets to authenticated;
 --   use        <가방 칸>        -   가방에서 하나 쓰기(간식 주기·소품 놓기)
 --   give       <가방 칸>        n   값 없이 가방에 넣기(수확 n≤2, 소품 되돌리기·간식 취소 n=1) · 하루 20개까지
 --   import     <게스트 지갑 JSON> -  게스트 발도장 옮기기(계정마다 한 번, 발도장 300·칸마다 20까지)
+--   buy_bait   -                -   지렁이 미끼(기본) 사기: 발도장 2, 가방에 bait:basic +1                     (12-23 낚시)
+--   trade_bait pumpkin|blueberry -  떡밥 경단(좋은 미끼)으로 바꾸기: crop:<작물> 1개 → bait:good +1
+--   fish       basic|good[:miss] -  던지기 한 번: 미끼 1개 쓰고 하루 5번까지. :miss 가 아니면 서버가 물고기를 정해
+--                                  가방에 fish:<id> +1, 처음 잡은 종은 once에 fish:<id>(도감). 답에 got=<id>
+--   sell_fish  <물고기 id>      n   물고기 팔기: 흔함 3 · 귀함 6 · 희귀 15 · 전설 40 발도장
 create or replace function public.paw_wallet(act text, arg text default null, n int default 1)
 returns jsonb
 language plpgsql
@@ -83,6 +88,16 @@ declare
   decos  constant jsonb := '{"bed":30,"rug":45,"ball":10,"bone":15,"lamp":50,"plant":40,"standlamp":55,"frame":40,"cloudcushion":50,"heartcushion":45,"toybasket":50,"starlights":55,"vase":40}';   -- 방 장식(room3d FURNI와 같게)
   snacks constant jsonb := '{"sweetpotato":5,"jerky":8,"cheese":6,"strawberry":4,"watermelon":4,"cake":30}';
   seeds  constant jsonb := '{"carrot":2,"sweetpotato":3,"pumpkin":4,"blueberry":5}';
+  -- 낚시(12-23, index.html FISH_LIST·FISH_PRICE와 같게). 값 = 등급(0 흔함·1 귀함·2 희귀·3 전설)
+  fishes constant jsonb := '{"songsari":0,"pirami":0,"beodeulchi":0,"bungeo":0,"ingeo":0,"mikkuraji":0,"megi":0,"gajae":0,"ureongi":0,"daseulgi":0,"ssogari":1,"baemjangeo":1,"mujigaesongeo":1,"euneo":1,"geobugi":1,"gaeguri":1,"geumbungeo":2,"bidaningeo":2,"cheolgapsangeo":2,"gureum":3}';
+  fprice constant jsonb := '[3,6,15,40]';
+  c_bait     constant int := 2;
+  c_fish_max constant int := 5;
+  rk    int;
+  roll  float8;
+  mult  int;
+  pool  text[];
+  got   text;
 begin
   if uid is null then raise exception 'login required' using errcode = '28000'; end if;
   insert into public.paw_wallets(user_id) values (uid) on conflict (user_id) do nothing;
@@ -195,6 +210,51 @@ begin
       end if;
     end if;
 
+  elsif act = 'buy_bait' then
+    if w.kk < c_bait then ok := false; why := 'not enough';
+    else w.kk := w.kk - c_bait; w.bag := w.bag || jsonb_build_object('bait:basic', coalesce((w.bag ->> 'bait:basic')::int, 0) + 1); end if;
+
+  elsif act = 'trade_bait' then
+    if key not in ('pumpkin','blueberry') then return jsonb_build_object('ok', false, 'why', 'bad key'); end if;
+    cnt := coalesce((w.bag ->> ('crop:' || key))::int, 0);
+    if cnt < 1 then ok := false; why := 'empty';
+    else
+      if cnt = 1 then w.bag := w.bag - ('crop:' || key); else w.bag := w.bag || jsonb_build_object('crop:' || key, cnt - 1); end if;
+      w.bag := w.bag || jsonb_build_object('bait:good', coalesce((w.bag ->> 'bait:good')::int, 0) + 1);
+    end if;
+
+  elsif act = 'fish' then
+    if key !~ '^(basic|good)(:miss)?$' then return jsonb_build_object('ok', false, 'why', 'bad key'); end if;
+    k := 'bait:' || split_part(key, ':', 1);
+    if coalesce(w.once ->> 'fish_day', '') <> today then w.once := w.once || jsonb_build_object('fish_day', today, 'fish_n', 0); end if;
+    cnt := coalesce((w.bag ->> k)::int, 0);
+    if coalesce((w.once ->> 'fish_n')::int, 0) >= c_fish_max then ok := false; why := 'fish max';
+    elsif cnt < 1 then ok := false; why := 'no bait';
+    else
+      if cnt = 1 then w.bag := w.bag - k; else w.bag := w.bag || jsonb_build_object(k, cnt - 1); end if;
+      w.once := w.once || jsonb_build_object('fish_n', coalesce((w.once ->> 'fish_n')::int, 0) + 1);
+      if key not like '%:miss' then                                      -- 좋은 미끼는 희귀·전설 확률 3배
+        mult := case when key like 'good%' then 3 else 1 end; roll := random();
+        rk := case when roll < 0.002 * mult then 3
+                   when roll < 0.030 * mult then 2
+                   when roll < 0.030 * mult + 0.17 then 1 else 0 end;
+        select array_agg(e.fk) into pool from jsonb_each_text(fishes) as e(fk, fv) where e.fv::int = rk;
+        got := pool[1 + floor(random() * array_length(pool, 1))::int];
+        w.bag := w.bag || jsonb_build_object('fish:' || got, coalesce((w.bag ->> ('fish:' || got))::int, 0) + 1);
+        if not (w.once ? ('fish:' || got)) then w.once := w.once || jsonb_build_object('fish:' || got, 1); end if;
+      end if;
+    end if;
+
+  elsif act = 'sell_fish' then
+    rk := (fishes ->> key)::int;
+    if rk is null then return jsonb_build_object('ok', false, 'why', 'no such item'); end if;
+    cnt := coalesce((w.bag ->> ('fish:' || key))::int, 0);
+    if n is null or n < 1 or n > cnt then ok := false; why := 'empty';
+    else
+      if cnt = n then w.bag := w.bag - ('fish:' || key); else w.bag := w.bag || jsonb_build_object('fish:' || key, cnt - n); end if;
+      w.kk := w.kk + (fprice ->> rk)::int * n;
+    end if;
+
   else
     return jsonb_build_object('ok', false, 'why', 'bad act');
   end if;
@@ -204,7 +264,7 @@ begin
          free_day = w.free_day, free_n = w.free_n, imported_at = w.imported_at, updated_at = now()
    where user_id = uid;
 
-  return jsonb_build_object('ok', ok, 'why', why, 'w', jsonb_build_object(
+  return jsonb_build_object('ok', ok, 'why', why, 'got', got, 'w', jsonb_build_object(
     'kk', w.kk, 'bag', w.bag, 'once', w.once, 'day', w.day, 'care', w.care, 'imported', w.imported_at is not null));
 end;
 $$;

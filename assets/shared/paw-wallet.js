@@ -43,9 +43,11 @@
     var op=queue.shift(), last=null;
     rpc(op[0],op[1],op[2]).then(function(d){
       last=d&&d.w;
+      if(op[3]){ if(d&&d.w) apply(d.w); op[3](d); return; }   // call(): 답을 기다리는 일(낚시처럼 서버가 결과를 정함)
       if(d&&!d.ok&&!QUIET[d.why]) rejectFns.forEach(function(f){ try{ f(op[0],d.why); }catch(e){} });
     },function(e){
       console.warn('[발도장] 서버 저장 실패',e&&e.message||e);
+      if(op[3]) op[3](null);
       return rpc('get').then(function(d){ last=d&&d.w; },function(){});
     }).then(function(){
       busy=false;
@@ -89,6 +91,11 @@
       if(mode==='local') return;
       queue.push([act,arg==null?null:arg,n==null?1:n]);
       if(mode==='account') pump();
+    },
+    /* 서버 답이 필요한 일(낚시: 서버가 물고기를 정함). 줄 맨 뒤에 넣고 답 {ok,why,w,got}을 돌려준다. 게스트·연결 없음이면 null */
+    call:function(act,arg,n){
+      if(mode!=='account') return Promise.resolve(null);
+      return new Promise(function(res){ queue.push([act,arg==null?null:arg,n==null?1:n,res]); pump(); });
     },
     /* 보낸 일이 서버에 다 닿을 때까지(최대 ms) 기다림 — 바로 새로고침하는 곳(분양)에서 쓴다 */
     idle:function(ms){ var t0=Date.now(); return new Promise(function(res){ (function chk(){ if(mode!=='account'||(!busy&&!queue.length)||Date.now()-t0>(ms||3000)) res(); else setTimeout(chk,80); })(); }); },
