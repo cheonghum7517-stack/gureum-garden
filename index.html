@@ -830,8 +830,8 @@ async function loadDogLook(){
   const paint=(im,flip)=>{const src=G.recolorCanvas(im,look.coat,body);if(!flip)return tex(src);
     const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d');
     g.translate(c.width,0);g.scale(-1,1);g.drawImage(src,0,0);return tex(c)};
-  const walk=await Promise.all([1,2,3,4,5,6,7,8].map(i=>img(dir+'pome_walk_f'+i+'.webp?v=1223s')));
-  const idle=await img(dir+(body==='pome'?'mot_idle1.webp':'mot_idle_l01.webp'));
+  const walk=await Promise.all([1,2,3,4,5,6,7,8].map(i=>img(dir+'pome_walk_f'+i+'.webp?v=1223t')));
+  const idle=await img(dir+(body==='pome'?'mot_idle1.webp':'mot_idle_l01.webp?v=1223k'));
   walk.forEach(im=>{if(im){dogTex.push(paint(im,false));dogTexR.push(paint(im,true))}});
   if(idle){dogIdle=paint(idle,false);dogIdleR=paint(idle,true)}
   window.__villageDog={breed:look.breed,body,coat:look.coat,frames:dogTex.length};
@@ -839,7 +839,7 @@ async function loadDogLook(){
   setTimeout(async()=>{
     const pad=i=>String(i).padStart(2,'0');
     const sets=[['idleq',12,i=>'mot_idleq_s'+pad(i)],['snk',5,i=>'mot_snk'+i],['belly',12,i=>'mot_belly_s'+pad(i)]];
-    for(const [g,n,f] of sets){const ims=await Promise.all(Array.from({length:n},(_,i)=>img(dir+f(i+1)+'.webp')));
+    for(const [g,n,f] of sets){const ims=await Promise.all(Array.from({length:n},(_,i)=>img(dir+f(i+1)+'.webp?v=1223k')));
       ims.forEach(im=>{if(im){dogAct[g].push(paint(im,false));dogAct[g+'R'].push(paint(im,true))}})}
     window.__villageDog.act={idleq:dogAct.idleq.length,snk:dogAct.snk.length,belly:dogAct.belly.length};
   },1200);
@@ -1540,9 +1540,9 @@ const NET=(()=>{
       const tex=cv=>{const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t};
       const paint=(im,flip)=>{const src=G.recolorCanvas(im,coat||null,body);if(!flip)return tex(src);const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d');g.translate(c.width,0);g.scale(-1,1);g.drawImage(src,0,0);return tex(c)};
       const pad=i=>String(i).padStart(2,'0'); const s={walk:[],walkR:[],idle:null,idleR:null,idleq:[],idleqR:[],snk:[],snkR:[],belly:[],bellyR:[]};
-      const lists=[['walk',8,i=>'pome_walk_f'+i+'.webp?v=1223s#'],['idleq',12,i=>'mot_idleq_s'+pad(i)],['snk',5,i=>'mot_snk'+i],['belly',12,i=>'mot_belly_s'+pad(i)]];
-      for(const [g,n,f] of lists){const ims=await Promise.all(Array.from({length:n},(_,i)=>img(dir+f(i+1)+'.webp')));ims.forEach(im=>{if(im){s[g].push(paint(im,false));s[g+'R'].push(paint(im,true))}})}
-      const idle=await img(dir+(body==='pome'?'mot_idle1.webp':'mot_idle_l01.webp')); if(idle){s.idle=paint(idle,false);s.idleR=paint(idle,true)}
+      const lists=[['walk',8,i=>'pome_walk_f'+i+'.webp?v=1223t#'],['idleq',12,i=>'mot_idleq_s'+pad(i)],['snk',5,i=>'mot_snk'+i],['belly',12,i=>'mot_belly_s'+pad(i)]];
+      for(const [g,n,f] of lists){const ims=await Promise.all(Array.from({length:n},(_,i)=>img(dir+f(i+1)+'.webp?v=1223k')));ims.forEach(im=>{if(im){s[g].push(paint(im,false));s[g+'R'].push(paint(im,true))}})}
+      const idle=await img(dir+(body==='pome'?'mot_idle1.webp':'mot_idle_l01.webp?v=1223k')); if(idle){s.idle=paint(idle,false);s.idleR=paint(idle,true)}
       return s;
     })();
     SETS.set(key,pr); return pr;
