@@ -133,6 +133,8 @@
   #boardWrite .row button{white-space:nowrap}#boardPic{flex:0 0 auto!important;padding:0 14px}
   #boardWrite{border:1px dashed var(--line);border-radius:14px;padding:9px;margin:0 0 10px;display:flex;flex-direction:column;gap:7px}
   #boardWrite .prev{display:none;max-height:150px;border-radius:10px;object-fit:cover;width:100%}
+  #boardSort{display:flex;gap:6px;margin:0 0 8px}#boardSort button{flex:0 0 auto;min-height:32px;padding:0 14px;font-size:12.5px;border-radius:999px}
+  #boardSort button.on{background:#f6dfb4;border-color:var(--accent)}body.night #boardSort button.on{background:rgba(96,110,160,.95)}
   #boardList{display:flex;flex-direction:column;gap:10px}
   .post{border:1px solid var(--line);border-radius:14px;padding:9px 10px;background:rgba(255,255,255,.55)}
   body.night .post{background:rgba(38,46,76,.55)}
@@ -297,6 +299,7 @@
     <input type="file" id="boardFile" accept="image/*" hidden>
   </div>
   <div class="row" id="boardLogin" style="display:none;margin-bottom:10px"><button class="pri" id="boardLoginB">로그인하고 글 쓰기</button></div>
+  <div id="boardSort"><button class="on" data-s="new">최신순</button><button data-s="hot">인기순</button></div>
   <div id="boardList"></div>
 </div>
 
@@ -1668,14 +1671,17 @@ const BOARD_UI=(()=>{
     if(r&&r.ok){$('sugText').value='';$('sugCnt').textContent='0/500';closeSheets();toast('건의함에 넣었어요 · 고마워요',2600)}
     else if(r&&r.why==='ready')toast('건의함을 여는 중이에요 · 곧 열려요',2600);else say(r)};
   /* 게시판 */
-  let photoBlob=null, posts=[], liked=new Set(), me=null;
+  let photoBlob=null, posts=[], liked=new Set(), me=null, sortBy='new';   // 12-23 청훈: 최신순(기본)·인기순(좋아요 많은 순)
+  document.querySelectorAll('#boardSort button').forEach(b=>b.onclick=()=>{sortBy=b.dataset.s;document.querySelectorAll('#boardSort button').forEach(x=>x.classList.toggle('on',x===b));$('boardList').innerHTML='<div class="empty">불러오는 중…</div>';load()});
   const ago=t=>{const s=(Date.now()-new Date(t).getTime())/1000;return s<60?'방금':s<3600?Math.floor(s/60)+'분 전':s<86400?Math.floor(s/3600)+'시간 전':Math.floor(s/86400)+'일 전'};
   const nameOf=p=>p.house_no?p.house_no+'호':'이웃';
   async function photoURL(path){const c=await authClient();return c?c.storage.from('board').getPublicUrl(path).data.publicUrl:''}
   async function load(){
     const c=await authClient(), list=$('boardList');
     if(!c){list.innerHTML='<div class="empty">게시판을 불러오지 못했어요 · 잠시 후 다시 열어 주세요</div>';return}
-    const r=await c.from('board_posts').select('id,user_id,house_no,body,photo,like_n,comment_n,created_at').order('created_at',{ascending:false}).limit(40);
+    let q=c.from('board_posts').select('id,user_id,house_no,body,photo,like_n,comment_n,created_at');
+    q=sortBy==='hot'?q.order('like_n',{ascending:false}).order('created_at',{ascending:false}):q.order('created_at',{ascending:false});
+    const r=await q.limit(40);
     if(r.error){list.innerHTML='<div class="empty">'+(notReady(r.error)?'게시판을 여는 중이에요 · 곧 열려요':'게시판을 불러오지 못했어요 · 잠시 후 다시 열어 주세요')+'</div>';return}
     posts=r.data||[]; liked=new Set();
     if(me&&posts.length){const l=await c.from('board_likes').select('post_id').in('post_id',posts.map(p=>p.id));if(!l.error)(l.data||[]).forEach(x=>liked.add(x.post_id))}

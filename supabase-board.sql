@@ -29,6 +29,7 @@ create table if not exists public.board_posts (
 );
 create index if not exists board_posts_time on public.board_posts(created_at desc) where not hidden;
 create index if not exists board_posts_user on public.board_posts(user_id, created_at desc);
+create index if not exists board_posts_hot on public.board_posts(like_n desc, created_at desc) where not hidden;   -- 인기순
 
 create table if not exists public.board_comments (
   id         bigserial primary key,
