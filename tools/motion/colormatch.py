@@ -4,7 +4,7 @@
 가장 가까운 기준 덩어리와 짝지어, 덩어리마다 평균 밝기·색을 기준에 맞게 옮긴다(픽셀 결은 그대로, 평균만 이동).
 눈·코처럼 아주 어두운 곳(L<22), 기준 털 색과 너무 먼 것(손·공·개껌 등)은 건드리지 않는다.
 사용: python3 -I colormatch.py <기준 png> <폴더> [파일...]   (폴더 안 png·webp 덮어씀)"""
-import sys, os, itertools, numpy as np, cv2
+import sys, os, re, itertools, numpy as np, cv2
 from PIL import Image
 K=3
 def lab_of(im):
@@ -22,6 +22,7 @@ rlb,RC=km(RX,K); RCnt=np.bincount(rlb,minlength=K)/len(rlb)
 RC=RC/W
 for f in files:
     p=os.path.join(d,f); im=Image.open(p); A,L=lab_of(im); m=fur_mask(A,L)
+    if re.match(r'^(mot_)?pet',f): m[:int(A.shape[0]*0.35)]=False   # 쓰다듬기 컷 위쪽은 사람 손: 털이 아니라 건드리지 않음(12-23 골든 손이 갈색 판처럼 변함)
     if m.sum()<500: continue
     X=L[m]*W; lb,C=km(X,K); C=C/W; cnt=np.bincount(lb,minlength=K)/len(lb)
     best=None
