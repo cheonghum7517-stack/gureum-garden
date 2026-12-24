@@ -268,6 +268,9 @@
   .onbF{display:flex;flex-direction:column;gap:4px;text-align:left;font-size:11px;font-weight:700;
     color:var(--ink2);margin-bottom:10px}
   body.night .onbF{color:#a9b4d4}
+  .onbHide{display:flex;align-items:center;gap:7px;margin:10px 2px 0;font-size:11.5px;font-weight:700;color:var(--ink2);text-align:left;cursor:pointer}   /* 12-20 사용자: 살아 있는 아이 보호자는 추모함을 숨길 수 있게 */
+  .onbHide input{width:17px;height:17px;accent-color:var(--accent);flex:none}
+  body.night .onbHide{color:#a9b4d4}
   .onbF input{width:100%;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.85);
     padding:10px 11px;font:700 16px/1.2 inherit;color:inherit;font-family:inherit}
   body.night .onbF input{background:rgba(40,48,80,.82);border-color:rgba(160,175,215,.3);color:#eae6dc}
@@ -869,6 +872,7 @@
         <p class="onbSwName" id="onbSwName"></p>
         <label class="onbF">아이 이름<input id="onbName" maxlength="12" placeholder="이름을 적어요" autocomplete="off"></label>
         <div class="onbF">견종<div class="onbBreeds" id="onbBreeds"></div></div>
+        <label class="onbHide"><input type="checkbox" id="onbHideMem"> 우리 아이는 지금 곁에 있어요 · 추모함을 치워 둘게요</label>
         <button id="onbGo" class="onbMain" type="button">우리 방으로</button>
         <button id="onbBack" class="onbLink" type="button">사진 다시 고르기</button>
         <button id="onbToS1" class="onbLink" type="button">처음으로</button>
@@ -2051,7 +2055,7 @@ function loadShelfState(){
     if(raw){
       const o=JSON.parse(raw);
       if(o&&Array.isArray(o.tiers)&&o.tiers.length===3)
-        return {tiers:o.tiers.map((t,i)=>migrateTier(t,i))};
+        return {tiers:o.tiers.map((t,i)=>migrateTier(t,i)),hidden:!!o.hidden};   // hidden: 추모함 치워 두기(살아 있는 아이)
     }
   }catch(e){}
   return defaultShelf();
@@ -4133,7 +4137,7 @@ function rayPick(ev){
   if(dogMesh && !shelfZoomOn) objs.push(dogMesh);
   if(editMode) for(const p of PROPS) objs.push(p);   // 편집 모드에서만 가구가 잡힌다
   else if(shelfRoot){                                // 편집 OFF — 추모 선반·우편함·장난감·패드는 탭 대상
-    objs.push(shelfRoot);
+    if(!shelfHiddenProp) objs.push(shelfRoot);
     if(!shelfZoomOn && mailboxRoot) objs.push(mailboxRoot);
     if(!shelfZoomOn) objs.push(doorRoot);
     if(!shelfZoomOn) for(const id of INTERACT_IDS){
@@ -5012,6 +5016,7 @@ function tick(now){
    10. 추모함 — 줌인 뷰 · 우리 아이 소개 · 일기장 · 8칸 슬롯 · 우편함 방명록
    ===================================================================== */
 let shelfZoomOn=false, shelfTier=0, slotTarget=0;
+let shelfHiddenProp=null;                  // 추모함 치워 둠(applyShelfHidden) — 그때 선반 그룹
 
 /* ── 모바일 터치 「열자마자 닫힘」 방지 ───────────────────────────────
    손가락 tap 은 pointerdown → pointerup → click 순서로 들어온다.
@@ -8175,6 +8180,7 @@ resize();
 syncPropHeights();                       // 러그에 걸친 소품을 러그 상판에 안착(초기 배치)
 rebuildNav();
 rebuildShelfAll();                       // 추모 선반 1·2·3단 소품(저장된 상태)
+applyShelfHidden();                      // 추모함 치워 두기(살아 있는 아이)
 syncWindowWall(true);                    // 창문 자리에 벽 아치 구멍
 rebuildWindowLight();                    // 창밖 하늘·햇빛기둥·바닥 빛무늬
 updateWinBtn();
@@ -8296,6 +8302,7 @@ function openOnb(opts){
   onbBreed=hasDogMade()?(dogLook.breed||'pome'):null;
   const p=shelfState.tiers[0];
   onbNameEl.value=(p&&p.filled&&p.name&&p.name!=='포메')?p.name:'';
+  document.getElementById('onbHideMem').checked=!!shelfState.hidden;
   onbSetMode(opts&&opts.edit);
   if(!onbEdit){ onbShowStep(1); return; }
   /* 고치기: 사진 고르기를 건너뛰고 지금 모습(저장된 사진·털색·견종·이름)으로 바로 연다 */
@@ -8361,7 +8368,9 @@ onbGoEl.onclick=async()=>{
   p.breed=br?br.label:p.breed;
   if(photo) p.photo=photo;
   p.filled=true;
+  shelfState.hidden=!!document.getElementById('onbHideMem').checked;
   const okShelf=saveShelf();
+  applyShelfHidden();
   dogLook={breed:onbBreed,coat:onbCoat};
   const okLook=saveDogLook();
   /* 창은 바로 닫는다 — 다른 몸(견종) 그림은 뒤에서 받아 다 모이면 한 번에 갈아입는다(그동안은 지금 몸에 새 털색) */
@@ -8375,6 +8384,22 @@ onbGoEl.onclick=async()=>{
   const ok=await swapDogBody(want);
   if(ok) showChip('새 모습으로 갈아입었어요',2000);
 };
+/* 추모함 치워 두기(12-20 사용자: 아이 등록과 추모함은 따로, 살아 있는 아이 보호자는 추모함을 숨길 수 있게).
+   선반은 방에 그대로 두고 안 보이게 + 누르기·부딪힘에서만 뺀다(위치·소품 기록은 그대로라 다시 켜면 그 자리) */
+function applyShelfHidden(){
+  const want=!!shelfState.hidden;
+  const p=propById('shelf')||shelfHiddenProp; if(!p) return;
+  if(want&&!shelfHiddenProp){
+    if(shelfZoomOn) exitShelfZoom();
+    if(selId==='shelf'){ selId=null; window.__SEL__=null; }
+    const i=PROPS.indexOf(p); if(i>=0) PROPS.splice(i,1);
+    p.visible=false; shelfHiddenProp=p;
+  }else if(!want&&shelfHiddenProp){
+    p.visible=true; if(PROPS.indexOf(p)<0) PROPS.push(p); shelfHiddenProp=null;
+  }else return;
+  refreshWalkables(); rebuildNav(); updateSelRing(); report();
+}
+window.__shelfHidden=()=>!!shelfHiddenProp;
 /* 소개 창의 버튼 — 강아지를 이미 만들었으면 고치기로 연다 */
 function hasDogMade(){ try{ return !!localStorage.getItem(DOG_KEY); }catch(e){ return false; } }
 document.getElementById('memOnbBtn').onclick=()=>{ closeMem(); openOnb({edit:hasDogMade()}); };
