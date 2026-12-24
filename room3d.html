@@ -736,7 +736,7 @@
   #guestNb.on{display:block}
 </style>
 <script src="/assets/shared/paw-wallet.js?v=20261223b"></script>
-<script src="/assets/shared/dog-look.js?v=20261224d"></script>
+<script src="/assets/shared/dog-look.js?v=20261224e"></script>
 </head>
 <body>
 <div id="stage">
@@ -7088,18 +7088,31 @@ function dogSpotForCanvasPoint(g,u,v,target,face,y0){
 /* 스프라이트 속 2D 그릇 중심(캔버스 비율) — 프레임 평골.
    v를 그림 속 그릇보다 조금 아래로 잡아 아이가 3D 그릇 뒤쪽에 서게 한다 — 입만 그릇에 들어가고 눈은 보이게
    (2026-12-20 사용자 제보: 물 마실 때 앞 물그릇이 얼굴을 다 가림. 예전 값 eat 0.806 · drink 0.862) */
-const BOWL_UV={eat:{u:0.327,v:0.92}, drink:{u:0.314,v:0.95}};
+/* 12-24 사용자: 밥·물 먹을 때 그릇이 얼굴을 가림 → 그릇 '뒤'가 아니라 '옆'에 선다.
+   입(코 끝) 위치(캔버스 비율, 머리 숙인 컷의 코 중앙값)를 그릇 바깥쪽 테두리에 맞춘다 — 얼굴은 그릇 옆에 그대로 보이고 입만 그릇 가장자리에 닿는다.
+   바깥쪽 = 화면에서 다른 그릇 반대편. 왼쪽 그릇이면 왼쪽에 서서 오른쪽을 보고, 오른쪽 그릇이면 오른쪽에 서서 왼쪽을 본다. */
+const MOUTH_UV={eat:{u:0.327,v:0.806}, drink:{u:0.314,v:0.862}};
+const BOWL_RIM=0.075;                                  // 그릇 반지름(월드) — 입이 닿을 테두리
+function bowlSide(k){
+  const a=bowlWorld(k), o=bowlWorld(k==='water'?'food':'water'); if(!a||!o) return 1;
+  cam.updateMatrixWorld(true); _camR.setFromMatrixColumn(cam.matrixWorld,0);
+  return (a.dot(_camR)-o.dot(_camR))>=0?1:-1;          // +1: 화면 오른쪽 그릇
+}
+function bowlFace(k){ return bowlSide(k)>0?'left':'right'; }
 function bowlSpot(kind){
   const k=(kind==='water')?'water':'food';
   const g=(k==='water')?'drink':'eat';
   const bw=bowlWorld(k); if(!bw) return null;
-  const BU=BODIES[dogBody]&&BODIES[dogBody].bowlUV, uv=(BU&&BU[g])||BOWL_UV[g];   // 영상 몸은 입 위치가 달라 몸마다 따로
-  let sp=dogSpotForCanvasPoint(g,uv.u,uv.v,bw,'left',0);
+  const BU=BODIES[dogBody]&&BODIES[dogBody].mouthUV, uv=(BU&&BU[g])||MOUTH_UV[g];   // 영상 몸은 입 위치가 달라 몸마다 따로
+  const side=bowlSide(k), face=bowlFace(k);
+  const rim=bw.clone().addScaledVector(_camR.clone().setY(0).normalize(),side*BOWL_RIM);
+  let sp=dogSpotForCanvasPoint(g,uv.u,uv.v,rim,face,0);
   if(!sp) return null;
   const y0=groundAt(sp.x,sp.z);
-  sp=dogSpotForCanvasPoint(g,uv.u,uv.v,bw,'left',y0)||sp;
+  sp=dogSpotForCanvasPoint(g,uv.u,uv.v,rim,face,y0)||sp;
   return sp;
 }
+function faceTo(f){ if(dog.face!==f){ dog.face=f; dogPivot.scale.x=(f==='right')?-1:1; } }
 function faceLeft(){
   if(dog.face!=='left'){ dog.face='left'; dogPivot.scale.x=1; }
 }
@@ -7139,7 +7152,7 @@ function goBowl(kind){
   const k=(kind==='water')?'water':'food';
   const sp=bowlSpot(k);
   if(!sp) return;
-  faceLeft();
+  faceTo(bowlFace(k));
   dog.pendingBowl=k;
   const ap=approachPoint(sp);
   if(Math.hypot(dog.x-sp.x,dog.z-sp.z)<0.34){
@@ -7155,7 +7168,7 @@ function goBowl(kind){
 function eatNow(kind){
   const water=(kind==='water');
   dog.pendingBowl=null;
-  faceLeft();
+  faceTo(bowlFace(water?'water':'food'));
   const g=water?'drink':'eat';
   const up=()=>{
     addNeed(water?'thirst':'hunger', water?46:38);

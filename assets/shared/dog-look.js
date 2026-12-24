@@ -12,16 +12,16 @@
     pome:{dir:'assets/room3d/',tint:'warm'},
     pomerig:{dir:'assets/room3d/breeds/pomerig/',tint:'warm'},   // 시안: 그림 1장 움직이기(?rig=1, 미리보기에서만)                       // 크림 포메 인형(원본)
     /* 12-24 말티즈 = 새 그림(긴 생머리) + 모든 모션을 피클 영상에서 뽑음. natDims: 모션 캔버스가 그림마다 달라 그림 크기를 그대로 쓴다.
-       v: 그림 캐시 갱신. bowlUV: 밥·물 먹을 때 입 위치(캔버스 비율, 코 위치 + 예전과 같은 아래 여유) */
-    maltese:{dir:'assets/room3d/breeds/maltese/',tint:'light',natDims:true,v:'1224vm',bowlUV:{eat:{u:0.231,v:1.0},drink:{u:0.138,v:0.81}}},
+       v: 그림 캐시 갱신. mouthUV: 밥·물 먹을 때 입(코 끝) 위치(캔버스 비율) — 그릇 옆 테두리에 맞춘다 */
+    maltese:{dir:'assets/room3d/breeds/maltese/',tint:'light',natDims:true,v:'1224vm',mouthUV:{eat:{u:0.235,v:0.941},drink:{u:0.139,v:0.761}}},
     poodle:{dir:'assets/room3d/breeds/poodle/',tint:'warm',baseL:0.57},  // 살구색 토이푸들 인형(곱슬 털, baseL = 털 밝기 중앙값 실측)
     chihuahua:{dir:'assets/room3d/breeds/chihuahua/',tint:'warm',baseL:0.67},  // 크림 치와와 인형(큰 귀, 가슴 흰 털은 채도가 낮아 거의 그대로)
     shihtzu:{dir:'assets/room3d/breeds/shihtzu/',tint:'warm',baseL:0.55,multi:true,sat:[0.26,0.40]},  // 흰+황갈 시츄 인형(황갈 얼룩만 털색이 바뀐다)
     jindo:{dir:'assets/room3d/breeds/jindo/',tint:'light'},                 // 흰 진돗개 인형(선 귀, 말린 꼬리)
     yorkie:{dir:'assets/room3d/breeds/yorkie/',tint:'warm',baseL:0.58,multi:true,sat:[0.25,0.40]},      // 황갈+회청 요크셔 인형(황갈 털만 털색이 바뀐다)
     bichon:{dir:'assets/room3d/breeds/bichon/',tint:'light'},               // 흰 비숑 인형(동그란 솜뭉치 머리, 곱슬 털)
-    /* 12-24 코기 = 새 그림(사용자가 고른 펠트 코기) + 모든 모션 피클 영상. natDims·v·bowlUV는 말티즈와 같은 뜻 */
-    corgi:{dir:'assets/room3d/breeds/corgi/',tint:'warm',baseL:0.64,multi:true,sat:[0.28,0.42],natDims:true,v:'1224vc',bowlUV:{eat:{u:0.25,v:0.97},drink:{u:0.232,v:0.89}}},       // 황갈+흰 웰시코기 인형(큰 선 귀, 황갈 털만 털색이 바뀐다)
+    /* 12-24 코기 = 새 그림(사용자가 고른 펠트 코기) + 모든 모션 피클 영상. natDims·v·mouthUV는 말티즈와 같은 뜻 */
+    corgi:{dir:'assets/room3d/breeds/corgi/',tint:'warm',baseL:0.64,multi:true,sat:[0.28,0.42],natDims:true,v:'1224vc',mouthUV:{eat:{u:0.247,v:0.911},drink:{u:0.234,v:0.841}}},       // 황갈+흰 웰시코기 인형(큰 선 귀, 황갈 털만 털색이 바뀐다)
     golden:{dir:'assets/room3d/breeds/golden/',tint:'warm',baseL:0.64},     // 금빛 골든리트리버 인형(처진 귀)
     beagle:{dir:'assets/room3d/breeds/beagle/',tint:'warm',baseL:0.48,multi:true,sat:[0.28,0.42]}      // 검정·황갈·흰 비글 인형(황갈 털만 털색이 바뀐다)
   };
