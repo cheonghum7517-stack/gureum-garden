@@ -925,7 +925,6 @@ const visitNo=Math.max(0,Math.min(16,parseInt(params.get('visit')||'0',10)||0));
 const guest=visitNo>0&&visitNo!==MY_HOUSE;   // 12-24: 내 집 번호로 놀러 온 주소(?visit=내 집)는 손님이 아니라 집주인으로
 if(visitNo>0&&!guest) try{history.replaceState(null,'',location.pathname)}catch(e){}
 const owner=!guest&&MY_HOUSE>0;            // 내 집이 있는 사람(분양받음). 손님도 새로 온 사람도 아니면
-const PUP_KEY='gureum_village_pup_v1';     // 마을에서 데려온 아이의 이름·견종 이름·사진(방 첫 칸에 아직 안 옮긴 것). 방(room3d)이 열리면 추모함 첫 칸으로 옮기고 지운다
 function pupRegistered(){try{return !!localStorage.getItem(window.GureumDog.DOG_KEY)}catch(e){return false}}
 /* 12-20·12-24 사용자: 처음 온 사람은 게스트로 마을에서 보호자 혼자 시작 → '우리 아이 데려오기'로 아이 등록 → 그다음 빈 집 분양 */
 if(!(MY_HOUSE>0)&&!pupRegistered()){dog.visible=false;dogSh.visible=false;document.body.classList.add('nopup')}
@@ -1304,7 +1303,7 @@ async function sellFish(id,n,stay){if(fishBusy)return;fishBusy=true;const r=awai
   if(!stay)openFish('sell');dogCheer(m===2?'big':'coin')}
 $('fishX').onclick=closeSheets;
 /* 우리 아이 데려오기(12-24) — 방(room3d) 처음 화면과 같은 규칙: 사진 가운데 색을 그 견종 털색 칸에 맞추고, 사진을 누르면 그 자리 색으로.
-   저장: 모습은 방과 같은 gureum_room3d_dog_v1, 이름·견종 이름·사진은 PUP_KEY(방이 열리면 추모함 첫 칸으로 옮김) */
+   저장: 방과 같은 gureum_room3d_dog_v1 에 견종·털색·이름·사진(추모함과는 따로, 12-24 사용자) */
 const PUP={file:null,photo:null,auto:null,coat:null,breed:null,nophoto:false,then:null};
 const pupPrev={};
 function pupDraw(){const G=window.GureumDog,br=PUP.breed||'pome',body=G.bodyOf(br),cv=$('pupDogCv');
@@ -1348,8 +1347,7 @@ $('pupPhotoBox').addEventListener('pointerdown',ev=>{const cv=$('pupPhoto'),r=cv
 $('pupGo').onclick=async()=>{
   const G=window.GureumDog;if(!PUP.breed)return;
   const nm=$('pupName').value.trim().slice(0,12),br=G.BREEDS.find(b=>b.id===PUP.breed);
-  try{localStorage.setItem(G.DOG_KEY,JSON.stringify({v:1,breed:PUP.breed,coat:PUP.coat,at:Date.now()}));
-    localStorage.setItem(PUP_KEY,JSON.stringify({v:1,name:nm,breed:br?br.label:'',photo:PUP.photo,at:Date.now()}))}
+  try{localStorage.setItem(G.DOG_KEY,JSON.stringify({v:1,breed:PUP.breed,coat:PUP.coat,name:nm,photo:PUP.photo||null,tier:null,at:Date.now()}))}
   catch(e){toast('사진이 커서 저장하지 못했어요 · 사진 없이 골라 주세요',3200);return}
   closeSheets();$('pupGo').disabled=true;
   dogTex.length=0;dogTexR.length=0;dogIdle=dogIdleR=null;Object.keys(dogAct).forEach(k=>dogAct[k].length=0);
@@ -1928,8 +1926,10 @@ function myNameplate(){const p=myProf(),nm=(PW&&PW.mode==='account'&&p.nick)?p.n
   const tt=GAME.titleText(p.title,(p.cnt||{})[p.title]|0);return tt?tt+' · '+nm:nm}
 const meTag=tag('',0,0,0,'me');
 /* 12-24 사용자: 강아지 이름도 사람처럼 머리 위에. 이름 = 방에서 정한 우리 아이 이름(gureum_room3d_shelf_v1 첫 칸). 없으면 안 띄움 */
-function myDogName(){try{const s=JSON.parse(localStorage.getItem('gureum_room3d_shelf_v1')||'null');let n=s&&s.tiers&&s.tiers[0]&&s.tiers[0].filled&&s.tiers[0].name;
-  if(!n){const q=JSON.parse(localStorage.getItem(PUP_KEY)||'null');n=q&&q.name}   // 마을에서 데려왔고 방에 아직 안 들어간 아이
+function myDogName(){try{   // 12-24: 방 아이 이름은 추모함과 따로(gureum_room3d_dog_v1 의 name). 예전 기록만 추모함 첫 칸 이름을 씀
+  const d=JSON.parse(localStorage.getItem('gureum_room3d_dog_v1')||'null');let n;
+  if(d&&typeof d==='object'&&('name' in d))n=d.name;
+  else{const s=JSON.parse(localStorage.getItem('gureum_room3d_shelf_v1')||'null');n=s&&s.tiers&&s.tiers[0]&&s.tiers[0].filled&&s.tiers[0].name}
   const t=typeof n==='string'?n.trim().slice(0,12):'';return t==='포메'?'':t}catch(e){return''}}
 const dogTag=tag(myDogName(),0,0,0,'dogname');
 function paintLevel(){

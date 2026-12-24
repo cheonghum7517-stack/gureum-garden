@@ -909,7 +909,7 @@
             <option value="진돗개·믹스"></option>
             <option value="고양이"></option>
           </datalist>
-          <button id="memOnbBtn" type="button">사진으로 우리 아이 강아지 만들기</button>
+          <button id="memOnbBtn" type="button">이 아이를 방 아이로 데려오기</button>
           <div class="two">
             <label>태어난 날 (생일)<input id="memBirth" type="date"></label>
             <label>떠난 날 (기일)<input id="memPassed" type="date"></label>
@@ -2069,23 +2069,6 @@ function saveShelf(){
 let FIRST_VISIT=false;
 try{ FIRST_VISIT=!localStorage.getItem(SHELF_KEY)&&!localStorage.getItem('gureum_room3d_dog_v1'); }catch(e){}
 shelfState=loadShelfState();
-/* 마을에서 '우리 아이 데려오기'로 등록한 아이(12-24, index.html PUP_KEY) — 추모함 첫 칸이 비어 있으면 이름·견종·사진을 옮기고 지운다.
-   모습(견종·털색)은 마을이 이미 gureum_room3d_dog_v1에 넣어 두어서 처음 화면(온보딩)은 다시 안 뜬다 */
-try{
-  const q=JSON.parse(localStorage.getItem('gureum_village_pup_v1')||'null'), t0=shelfState.tiers[0];
-  if(q&&typeof q==='object'){
-    if(t0&&(!localStorage.getItem(SHELF_KEY)||!t0.filled||(t0.name==='포메'&&!t0.photo))){   // 아직 기본 방(견본 '포메')이면
-      if(typeof q.name==='string'&&q.name.trim()) t0.name=q.name.trim().slice(0,12); else if(t0.name==='포메') t0.name='';
-      if(typeof q.breed==='string'&&q.breed) t0.breed=q.breed.slice(0,16);
-      if(typeof q.photo==='string'&&q.photo.startsWith('data:image/')) t0.photo=q.photo;
-      t0.filled=true;
-      localStorage.setItem(SHELF_KEY,JSON.stringify(shelfState));
-      setTimeout(()=>{ try{ cloudDirty(); }catch(e){} },0);
-    }
-    localStorage.removeItem('gureum_village_pup_v1');
-  }
-}catch(e){}
-
 /* --- 일기장 저장소(단별) — 자리를 비워도 일기는 남는다 --- */
 let diaryStore={0:[],1:[],2:[]};
 function loadDiary(){
@@ -3617,10 +3600,25 @@ const {DOG_KEY,BODIES,BREEDS,bodyOf,validCoat}=window.GureumDog;
 let dogBody='pome', dogBodyWant='pome';                 // 화면에 올라간 몸 / 받고 있는 몸(loadDog 때 정해진다)
 const loadDogLook=window.GureumDog.readLook;
 let dogLook=loadDogLook();
+/* 방 아이의 이름·사진(12-24 사용자: 추모함과 방 아이 연동 끊기 — 추모함은 3칸이라). 모습과 같은 gureum_room3d_dog_v1 에 같이 둔다.
+   예전 기록(이름이 추모함 첫 칸에만 있음)은 처음 한 번 그 칸에서 옮겨 온다(dogMetaMigrate) */
+let dogMeta={name:'',photo:null,tier:null};   // tier: 추모함 몇 단 아이를 방 아이로 데려왔는지(한 칸만, 없으면 null)
+try{ const o=JSON.parse(localStorage.getItem(DOG_KEY)||'null');
+  if(o&&typeof o==='object'){ dogMeta.name=typeof o.name==='string'?o.name.slice(0,12):''; dogMeta.photo=(typeof o.photo==='string'&&o.photo.startsWith('data:image/'))?o.photo:null; dogMeta.has=('name' in o); dogMeta.tier=(o.tier===0||o.tier===1||o.tier===2)?o.tier:null; } }catch(e){}
 function saveDogLook(){
-  try{ localStorage.setItem(DOG_KEY,JSON.stringify({v:1,breed:dogLook.breed,coat:dogLook.coat,at:Date.now()})); cloudDirty(); return true; }
+  try{ localStorage.setItem(DOG_KEY,JSON.stringify({v:1,breed:dogLook.breed,coat:dogLook.coat,name:dogMeta.name||'',photo:dogMeta.photo||null,tier:dogMeta.tier,at:Date.now()})); cloudDirty(); return true; }
   catch(e){ return false; }
 }
+function dogMetaMigrate(){
+  if(dogMeta.has) return;
+  let raw=null; try{ raw=localStorage.getItem(DOG_KEY); }catch(e){}
+  if(!raw) return;                                                     // 아이를 아직 안 만든 방
+  const p=shelfState&&shelfState.tiers&&shelfState.tiers[0];
+  if(p&&p.filled&&p.name&&p.name!=='포메') dogMeta.name=String(p.name).slice(0,12);
+  if(p&&p.photo) dogMeta.photo=p.photo;
+  dogMeta.has=true; if(!VISIT) saveDogLook();   // 손님 화면은 읽기만
+}
+dogMetaMigrate();
 function recolorCanvas(img,coat,body){ return window.GureumDog.recolorCanvas(img,coat,body||dogBody); }
 /* 강아지 텍스처 — 원본 이미지를 들고 있다가 털색이 바뀌면 다시 칠한다 */
 function dogTexFromImg(img){
@@ -4074,7 +4072,7 @@ function placeSay(){
 }
 const dogNameEl=document.getElementById('dogName');
 function placeDogName(){
-  const p=shelfState&&shelfState.tiers&&shelfState.tiers[0], nm0=(p&&p.filled&&p.name||'').trim().slice(0,12), nm=nm0==='포메'?'':nm0;   // '포메' = 기본 방 견본 이름(이름 안 정함)
+  const nm=(dogMeta.name||'').trim().slice(0,12);   // 방 아이 이름(추모함과 따로, 12-24)
   let busy=false; try{ busy=onbOpen||memOpen||shelfMix>0.05; }catch(e){}   // 소개 창·추모함 확대 중엔 숨김
   const show=dog.ready&&nm&&!(dog.bubbleT>0)&&!busy;
   if(!show){ if(dogNameEl.style.display!=='none') dogNameEl.style.display='none'; return; }
@@ -5184,6 +5182,8 @@ function memTip(text){
   tipTimer=setTimeout(()=>{ if(memOpen) memSubEl.textContent=(uiTier+1)+'단 · '+tierNameOf(uiTier); },2400);
 }
 function renderMem(){
+  { const b=document.getElementById('memOnbBtn'), on=dogMeta.tier===uiTier;   // 방 아이와 이어진 칸은 하나뿐(12-24 사용자: 중복 안 되게)
+    b.disabled=on; b.textContent=on?'지금 방에 있는 아이예요':'이 아이를 방 아이로 데려오기'; }
   memTabsEl.innerHTML='';
   for(let i=0;i<3;i++){
     const b=document.createElement('button');
@@ -8218,7 +8218,7 @@ const onbPinEl=document.getElementById('onbPin'), onbSwEl=document.getElementByI
 const onbNameEl=document.getElementById('onbName'), onbBreedsEl=document.getElementById('onbBreeds');
 /* 털색 칸은 견종마다 따로(assets/shared/dog-look.js COATS — 실제로 흔한 털색만). 사진 색은 가장 가까운 칸으로 맞춘다 */
 const {coatsOf,snapCoat,coatName}=window.GureumDog;
-let onbOpen=false, onbFile=null, onbCoat=null, onbAutoCoat=null, onbBreed='pome', onbEdit=false, onbNoPhoto=false;
+let onbFromTier=null, onbOpen=false, onbFile=null, onbCoat=null, onbAutoCoat=null, onbBreed='pome', onbEdit=false, onbNoPhoto=false;
 const onbGoEl=document.getElementById('onbGo'), onbBackEl=document.getElementById('onbBack');
 const onbS2TitleEl=document.getElementById('onbS2Title');
 const onbPreviewImg={};                                   // 몸별 미리보기 그림
@@ -8316,8 +8316,11 @@ function openOnb(opts){
   onbEl.classList.add('on'); onbEl.setAttribute('aria-hidden','false');
   onbFile=null; onbSetNoPhoto(false);
   onbBreed=hasDogMade()?(dogLook.breed||'pome'):null;
-  const p=shelfState.tiers[0];
-  onbNameEl.value=(p&&p.filled&&p.name&&p.name!=='포메')?p.name:'';
+  const fromTier=opts&&opts.fromTier!=null?shelfState.tiers[opts.fromTier]:null;   // 추모함 칸에서 '방 아이로 데려오기'
+  onbFromTier=fromTier?opts.fromTier:null;
+  const p=fromTier||{name:dogMeta.name,photo:dogMeta.photo};
+  onbNameEl.value=(p.name&&p.name!=='포메')?p.name:'';
+  if(fromTier){ const t=String(fromTier.breed||''), b=BREEDS.find(x=>t&&(x.label===t||t.includes(x.label)||x.label.includes(t))); onbBreed=b?b.id:onbBreed; }
   document.getElementById('onbHideMem').checked=!!shelfState.hidden;
   onbSetMode(opts&&opts.edit);
   if(!onbEdit){ onbShowStep(1); return; }
@@ -8376,14 +8379,12 @@ onbGoEl.onclick=async()=>{
   const wasEdit=onbEdit;
   let photo=null;
   if(onbFile){ try{ photo=await shrinkPhoto(onbFile); }catch(e){} }
-  const p=shelfState.tiers[0];
+  /* 방 아이만 바꾼다 — 추모함 칸은 건드리지 않는다(12-24 사용자: 연동 끊기) */
   const nm=onbNameEl.value.trim().slice(0,12);
-  if(nm) p.name=nm;
-  else if(!p.name||p.name==='포메') p.name='';
-  const br=BREEDS.find(b=>b.id===onbBreed);
-  p.breed=br?br.label:p.breed;
-  if(photo) p.photo=photo;
-  p.filled=true;
+  dogMeta.name=nm; dogMeta.has=true;
+  if(photo) dogMeta.photo=photo;
+  else if(onbFromTier!=null&&!onbFile){ const t=shelfState.tiers[onbFromTier]; if(t&&t.photo) dogMeta.photo=t.photo; }
+  if(onbFromTier!=null) dogMeta.tier=onbFromTier;   // 다른 칸에서 데려오면 예전 칸 연결은 풀린다(한 칸만)
   shelfState.hidden=!!document.getElementById('onbHideMem').checked;
   const okShelf=saveShelf();
   applyShelfHidden();
@@ -8391,9 +8392,9 @@ onbGoEl.onclick=async()=>{
   const okLook=saveDogLook();
   /* 창은 바로 닫는다 — 다른 몸(견종) 그림은 뒤에서 받아 다 모이면 한 번에 갈아입는다(그동안은 지금 몸에 새 털색) */
   reapplyDogLook();
-  rebuildTier(0); updateSlotHints(); updateShelfBar(); report();
+  report();
   closeOnb();
-  const msg=(okShelf&&okLook)?(wasEdit?'바꾼 대로 저장했어요':((p.name||'우리 아이')+'의 방이에요')):'사진이 커서 저장하지 못했어요';
+  const msg=(okShelf&&okLook)?(wasEdit?'바꾼 대로 저장했어요':((nm||'우리 아이')+'의 방이에요')):'사진이 커서 저장하지 못했어요';
   const want=bodyOf(onbBreed);
   if(want===dogBody){ showChip(msg,2600); return; }
   showChip(msg+' · 새 모습으로 갈아입는 중',4000);
@@ -8418,7 +8419,7 @@ function applyShelfHidden(){
 window.__shelfHidden=()=>!!shelfHiddenProp;
 /* 소개 창의 버튼 — 강아지를 이미 만들었으면 고치기로 연다 */
 function hasDogMade(){ try{ return !!localStorage.getItem(DOG_KEY); }catch(e){ return false; } }
-document.getElementById('memOnbBtn').onclick=()=>{ closeMem(); openOnb({edit:hasDogMade()}); };
+document.getElementById('memOnbBtn').onclick=()=>{ const t=uiTier|0; closeMem(); openOnb({edit:true,fromTier:t}); };   // 12-24: 추모함 칸 → 방 아이(누를 때만)
 /* ── 문 → 「나가기」 ─────────────────────────────────────────────
    문(문틀·문짝·문 너머)을 누르면 문이 조금 더 열리고, 문 위에 「나가기」 버튼 하나가 뜬다.
    버튼은 메인 정원(/)으로 가는 링크. 다른 곳을 누르거나 10초가 지나면 닫힌다. */
