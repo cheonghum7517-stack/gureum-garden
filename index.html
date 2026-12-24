@@ -72,6 +72,7 @@
   .tag.mine{background:#ffe3d6;border-color:#e3a58c;font-size:11.5px;padding:2px 9px}
   .tag.place{background:#e4f1f4;border-color:#9cc3cc}
   .tag.small{font-size:9.5px;padding:0 5px;opacity:.9}
+  .tag.dogname{font-size:9.5px;padding:0 6px;background:rgba(255,246,232,.9);border-color:#e6c9a4;color:#7a5a3a}   /* 12-24 강아지 이름표(사람 이름표보다 작게) */
   body.night .tag{background:rgba(34,42,70,.9);color:#e8e2d6;border-color:rgba(160,175,215,.35)}
   body.night .tag.mine{background:rgba(120,74,70,.95)}
 
@@ -1455,7 +1456,7 @@ const NET=(()=>{
   const myTether='free';
   const NET_STATUS=[]; let lastMeta='', metaT=null;            // 나중에 목줄('leash')·유모차('stroller')
   const meta=()=>{const L=window.__villageDog||{};return{id:myId,char:charKey,house:owner?MY_HOUSE:0,visit:guest?visitNo:0,
-    dog:(MY_HOUSE>0&&L.breed)?{b:L.breed,c:L.coat||null}:null,tether:myTether,nm:myNameplate().slice(0,40)}};
+    dog:(MY_HOUSE>0&&L.breed)?{b:L.breed,c:L.coat||null,n:myDogName()}:null,tether:myTether,nm:myNameplate().slice(0,40)}};
   const send=(event,payload)=>{if(live&&ch)ch.send({type:'broadcast',event,payload:Object.assign({id:myId},payload)}).catch(()=>{})};
   const mvPayload=()=>{const t=me.path&&me.path.length?me.path[me.path.length-1]:null;return{x:+me.x.toFixed(2),z:+me.z.toFixed(2),tx:t?+t.x.toFixed(2):null,tz:t?+t.z.toFixed(2):null,s:+myWalk().toFixed(2)}};
   function fishState(){return fs?{a:'state',fish:{ph:fs.phase,k:fs.kind,face:fs.face,tx:+fs.tx.toFixed(2),tz:+fs.tz.toFixed(2),got:fs.got||null}}:null}
@@ -1495,21 +1496,23 @@ const NET=(()=>{
     const avSh=new THREE.Mesh(new THREE.CircleGeometry(0.26,20),mat.shadow); avSh.rotation.x=-Math.PI/2; avSh.scale.set(1.2,0.7,1); scene.add(avSh);
     const dg=standCard(0); scene.add(dg); dg.visible=false;
     const dgSh=new THREE.Mesh(new THREE.CircleGeometry(0.25,20),mat.shadow); dgSh.rotation.x=-Math.PI/2; dgSh.scale.set(1.2,0.7,1); scene.add(dgSh); dgSh.visible=false;
-    const tg=tag('',0,0,0,'small peer');
+    const tg=tag('',0,0,0,'small peer'); const dtg=tag('',0,0,0,'dogname');
     const p={id,char:'f',house:0,visit:0,dog:null,tether:'free',x:STOP.x,z:STOP.z,path:null,face:-1,dir:'front',fi:0,ft:0,moving:false,trail:[],
-      av,avSh,dg,dgSh,tg,pup:{x:STOP.x-0.5,z:STOP.z,v:0,face:-1,frame:0,dist:0,react:null,meet:null,tether:'free'},set:null,setKey:'',fish:null,bubble:'',bubbleUntil:0,seen:false};
+      av,avSh,dg,dgSh,tg,dtg,pup:{x:STOP.x-0.5,z:STOP.z,v:0,face:-1,frame:0,dist:0,react:null,meet:null,tether:'free'},set:null,setKey:'',fish:null,bubble:'',bubbleUntil:0,seen:false};
     peers.set(id,p); applyMeta(p,m); return p;
   }
   function applyMeta(p,m){
     p.char=m.char==='m'?'m':'f'; p.house=m.house|0; p.nm=typeof m.nm==='string'?m.nm.slice(0,40):''; p.visit=m.visit|0; p.tether=m.tether||'free'; p.pup.tether=p.tether;
     const dk=m.dog&&m.dog.b?m.dog.b+'|'+JSON.stringify(m.dog.c||null):'';
     if(dk!==p.setKey){p.setKey=dk;p.dog=m.dog||null;p.set=null;if(dk)dogSetFor(m.dog.b,m.dog.c).then(s=>{if(p.setKey===dk)p.set=s})}
+    p.dtg.el.textContent=(m.dog&&typeof m.dog.n==='string')?m.dog.n.slice(0,12):'';
     paintTag(p);
   }
   function paintTag(p){const nm=p.nm||(p.house?p.house+'호':'손님');p.tg.el.textContent=p.bubbleUntil>performance.now()?nm+' · '+p.bubble:nm}
   function removePeer(id){const p=peers.get(id);if(!p)return;[p.av,p.avSh,p.dg,p.dgSh].forEach(o=>scene.remove(o));
     if(p.fishObj){scene.remove(p.fishObj.bob);scene.remove(p.fishObj.line);if(p.fishObj.sp)scene.remove(p.fishObj.sp)}
-    p.tg.el.remove();const i=TAGS.indexOf(p.tg);if(i>=0)TAGS.splice(i,1);peers.delete(id);paintCount()}
+    p.tg.el.remove();const i=TAGS.indexOf(p.tg);if(i>=0)TAGS.splice(i,1);
+    p.dtg.el.remove();const j=TAGS.indexOf(p.dtg);if(j>=0)TAGS.splice(j,1);peers.delete(id);paintCount()}
   function onMv(m){
     let p=peers.get(m.id); if(!p)p=addPeer(m.id,{});
     if(!p.seen||Math.hypot(p.x-m.x,p.z-m.z)>1.6){p.x=m.x;p.z=m.z;p.pup.x=m.x-0.5;p.pup.z=m.z+0.1;p.pup.v=0;p.pup.meet=null;p.trail.length=0}   // 순간이동이면 강아지도 같이(물 건너 달려가지 않게)
@@ -1646,6 +1649,7 @@ const NET=(()=>{
       p.tg.p.set(p.x,ah+FOOT+CHARS[p.char].h*1.18,p.z); p.tg.el.style.visibility=p.seen?'':'hidden';
       if(p.bubbleUntil&&p.bubbleUntil<performance.now()){p.bubbleUntil=0;paintTag(p)}
       if(p.set){stepDog(p.pup,p.x,p.z,moving,p.face,p.trail,dt,p.spd);drawDog(p.dg,p.dgSh,p.pup,p.set,dt)}else{p.dg.visible=p.dgSh.visible=false}
+      p.dtg.p.set(p.pup.x,heightAt(p.pup.x,p.pup.z)+FOOT+DOG_H*1.12,p.pup.z); p.dtg.el.style.visibility=(p.seen&&p.dg.visible&&p.dtg.el.textContent)?'':'hidden';
     });
     dogsMeet();
   }
@@ -1781,6 +1785,9 @@ function myWalk(){return GAME.walkSpeed(myPts().walk)}
 function myNameplate(){const p=myProf(),nm=(PW&&PW.mode==='account'&&p.nick)?p.nick:(owner?MY_HOUSE+'호':'손님');
   const tt=GAME.titleText(p.title,(p.cnt||{})[p.title]|0);return tt?tt+' · '+nm:nm}
 const meTag=tag('',0,0,0,'me');
+/* 12-24 사용자: 강아지 이름도 사람처럼 머리 위에. 이름 = 방에서 정한 우리 아이 이름(gureum_room3d_shelf_v1 첫 칸). 없으면 안 띄움 */
+function myDogName(){try{const s=JSON.parse(localStorage.getItem('gureum_room3d_shelf_v1')||'null');const n=s&&s.tiers&&s.tiers[0]&&s.tiers[0].name;return typeof n==='string'?n.trim().slice(0,12):''}catch(e){return''}}
+const dogTag=tag(myDogName(),0,0,0,'dogname');
 function paintLevel(){
   const p=myProf(),lv=GAME.levelOf(p.xp|0); let el=$('cLv');
   if(!el){el=document.createElement('button');el.className='chip';el.id='cLv';el.onclick=()=>openStats();$('cCoin').before(el)}
@@ -1983,6 +1990,7 @@ function tick(now){
   if(fs){if(me.path)stopFishing();else fishTick(dt,ah)}
   workTick(dt,ah);
   meTag.p.set(me.x,ah+FOOT+CHARS[charKey].h*1.18,me.z);
+  dogTag.p.set(pup.x,dh+FOOT+DOG_H*1.12,pup.z); dogTag.el.style.visibility=(dog.visible&&dogTag.el.textContent)?'':'hidden';
   NET.tick(dt);
   fishBtn.classList.toggle('on',FISHING&&!me.path&&!work&&(fs?['bait','cast1','cast2','wait','bite'].includes(fs.phase):nearWater(me.x,me.z)));
   {const dg=FISHING&&!me.path&&!fs&&(work?work.kind==='dig':canDig(me.x,me.z));digBtn.classList.toggle('on',dg);digBtn.classList.toggle('solo',dg&&!fishBtn.classList.contains('on'));

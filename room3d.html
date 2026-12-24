@@ -58,6 +58,10 @@
   body.night #chip{background:rgba(34,42,70,.9);color:#e8e2d6;border-color:rgba(160,175,215,.35)}
 
   /* 강아지 말풍선 */
+  /* 12-24 사용자: 강아지 이름도 사람 이름표처럼 머리 위에(마을 이름표와 같은 모양) */
+  #dogName{position:absolute;transform:translate(-50%,-100%);background:rgba(255,246,232,.9);border:1px solid #e6c9a4;
+    border-radius:9px;padding:0 7px;font-size:11px;font-weight:600;color:#7a5a3a;white-space:nowrap;pointer-events:none;display:none}
+  body.night #dogName{background:rgba(34,42,70,.9);color:#e8e2d6;border-color:rgba(160,175,215,.35)}
   #say{position:absolute;transform:translate(-50%,-118%);background:rgba(255,252,245,.97);
     border:1px solid #e2cfa9;border-radius:14px;padding:7px 12px;font-size:12.5px;font-weight:600;
     color:#6b5138;white-space:nowrap;opacity:0;pointer-events:none;
@@ -755,6 +759,7 @@
   <div id="hint">바닥을 누르면 강아지가 걸어가요 · 문을 누르면 정원으로 나가요</div>
 
   <div id="say"></div>
+  <div id="dogName"></div>
   <div id="chip"></div>
 
   <div id="stat" role="status" aria-label="아이 상태">
@@ -4048,6 +4053,19 @@ function placeSay(){
   sayEl.style.left=((_p.x*0.5+0.5)*w).toFixed(1)+'px';
   sayEl.style.top=((-_p.y*0.5+0.5)*h).toFixed(1)+'px';
 }
+const dogNameEl=document.getElementById('dogName');
+function placeDogName(){
+  const p=shelfState&&shelfState.tiers&&shelfState.tiers[0], nm=(p&&p.name||'').trim().slice(0,12);
+  let busy=false; try{ busy=onbOpen||memOpen||shelfMix>0.05; }catch(e){}   // 소개 창·추모함 확대 중엔 숨김
+  const show=dog.ready&&nm&&!(dog.bubbleT>0)&&!busy;
+  if(!show){ if(dogNameEl.style.display!=='none') dogNameEl.style.display='none'; return; }
+  if(dogNameEl.textContent!==nm) dogNameEl.textContent=nm;
+  _p.set(dog.x, dogRoot.position.y+DOG_H*1.06, dog.z).project(viewCam);
+  const w=cv.clientWidth, h=cv.clientHeight;
+  dogNameEl.style.display='';
+  dogNameEl.style.left=((_p.x*0.5+0.5)*w).toFixed(1)+'px';
+  dogNameEl.style.top=((-_p.y*0.5+0.5)*h).toFixed(1)+'px';
+}
 function say(text){
   if(!dog.ready) return;
   sayEl.textContent=text; sayEl.classList.add('on'); dog.bubbleT=2.6; placeSay();
@@ -4986,6 +5004,7 @@ function tick(now){
     if(dog.bubbleT<=0) sayEl.classList.remove('on');
   }
   updateSelRing();
+  placeDogName();
   renderer.render(scene,viewCam);
   window.__frames=(window.__frames||0)+1;
 }
