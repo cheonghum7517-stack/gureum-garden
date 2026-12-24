@@ -1786,7 +1786,7 @@ function myNameplate(){const p=myProf(),nm=(PW&&PW.mode==='account'&&p.nick)?p.n
   const tt=GAME.titleText(p.title,(p.cnt||{})[p.title]|0);return tt?tt+' · '+nm:nm}
 const meTag=tag('',0,0,0,'me');
 /* 12-24 사용자: 강아지 이름도 사람처럼 머리 위에. 이름 = 방에서 정한 우리 아이 이름(gureum_room3d_shelf_v1 첫 칸). 없으면 안 띄움 */
-function myDogName(){try{const s=JSON.parse(localStorage.getItem('gureum_room3d_shelf_v1')||'null');const n=s&&s.tiers&&s.tiers[0]&&s.tiers[0].name;return typeof n==='string'?n.trim().slice(0,12):''}catch(e){return''}}
+function myDogName(){try{const s=JSON.parse(localStorage.getItem('gureum_room3d_shelf_v1')||'null');const n=s&&s.tiers&&s.tiers[0]&&s.tiers[0].name;const t=typeof n==='string'?n.trim().slice(0,12):'';return t==='포메'?'':t}catch(e){return''}}
 const dogTag=tag(myDogName(),0,0,0,'dogname');
 function paintLevel(){
   const p=myProf(),lv=GAME.levelOf(p.xp|0); let el=$('cLv');

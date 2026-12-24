@@ -4055,7 +4055,7 @@ function placeSay(){
 }
 const dogNameEl=document.getElementById('dogName');
 function placeDogName(){
-  const p=shelfState&&shelfState.tiers&&shelfState.tiers[0], nm=(p&&p.name||'').trim().slice(0,12);
+  const p=shelfState&&shelfState.tiers&&shelfState.tiers[0], nm0=(p&&p.filled&&p.name||'').trim().slice(0,12), nm=nm0==='포메'?'':nm0;   // '포메' = 기본 방 견본 이름(이름 안 정함)
   let busy=false; try{ busy=onbOpen||memOpen||shelfMix>0.05; }catch(e){}   // 소개 창·추모함 확대 중엔 숨김
   const show=dog.ready&&nm&&!(dog.bubbleT>0)&&!busy;
   if(!show){ if(dogNameEl.style.display!=='none') dogNameEl.style.display='none'; return; }
