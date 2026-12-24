@@ -3557,6 +3557,22 @@ const DOG_H=0.62, DOG_W=DOG_H*142/125;     // 152×136 → 크롭 142×125 비�
 const SPEED_UP=1.79;                        // 2026-12-16 1.47배 → 2026-12-17 사용자 요청으로 +22%
 const FRAME_DT=0.104/SPEED_UP;              // 한 자세 70.7ms (8프레임 = 0.566초 한 사이클)
 const DOG_SPEED=0.30*SPEED_UP;              // 사이클당 0.25m 유지 — 발 미끄러짐 0
+/* 12-24 걷기 = 뮤즈 영상에서 뽑은 한 바퀴 전부(견종별 컷 수·영상 그대로 1/24초 간격). 따로 그린 8컷은 컷마다 다른 개라 버벅였다.
+   여기 없는 견종은 예전 8컷 그림. speed = 이동 속도(m/s), 컷 크기 300×272(머리가 오르내려도 안 잘리게, 픽셀 배율은 같음). */
+const WALKV={
+  pome:{n:20,dt:1/24,v:'1224v1'},
+  jindo:{n:21,dt:1/24,v:'1224v1'},
+  chihuahua:{n:20,dt:1/24,v:'1224v1'},
+  shihtzu:{n:23,dt:1/24,v:'1224v1'},
+  yorkie:{n:24,dt:1/24,v:'1224v1'},
+};
+const WALK_OLD={video:false,n:8,dt:FRAME_DT,speed:DOG_SPEED,dims:[284,250,0],file:i=>`pome_walk_f${i}.webp?v=1223w7`};
+function walkSpecOf(b){
+  const j=WALKV[b]; if(!j) return WALK_OLD;
+  return {video:true,n:j.n,dt:j.dt,speed:j.speed||DOG_SPEED,dims:[300,272,0],file:i=>`walkv_f${i}.webp?v=${j.v}`};
+}
+let WALK=WALK_OLD;
+let WALK_NAMES=Array.from({length:8},(_,i)=>'wk'+(i+1));
 const dogRoot=new THREE.Group();
 const dogPivot=new THREE.Group();
 dogRoot.add(dogPivot); room.add(dogRoot);
@@ -3614,26 +3630,31 @@ async function swapDogBody(body){
   if(!BODIES[body]||body===dogBody) return true;
   const prev=dogBodyWant; dogBodyWant=body;       // 지금부터 받는 모션 그림은 새 몸 폴더에서
   const dir=BODIES[body].dir, jobs=[];
+  const spec=walkSpecOf(body);
   for(const [n,t] of Object.entries(SPR)){
-    if(!t) continue;
-    const file=n.startsWith('pome_walk_f')?n+'.webp?v=1223w7':'mot_'+n+'.webp?v=1223k7';   // 12-23 걷기 다시 만듦·전 동작 크기 맞춤(캐시 갱신)
-    jobs.push(loadImg(dir+file).then(im=>[t,im]));
+    if(!t||/^wk\d+$/.test(n)) continue;          // 걷기 컷은 아래에서 새 몸 컷 수대로
+    jobs.push(loadImg(dir+'mot_'+n+'.webp?v=1223k7').then(im=>[t,im]));   // 12-23 전 동작 크기 맞춤(캐시 갱신)
   }
+  for(let i=1;i<=spec.n;i++) jobs.push(loadImg(dir+spec.file(i)).then(im=>['wk'+i,im]));
   let got;
   try{ got=await Promise.all(jobs); }catch(e){ console.warn('[dog] body swap failed',e); dogBodyWant=prev; return false; }
   dogBody=body;
-  for(const [t,im] of got){
+  for(let [t,im] of got){
+    if(typeof t==='string'){ const k=t; t=SPR[k]; if(!t){ t=dogTexFromImg(im); TEXS.push(t); SPR[k]=t; continue; } }
     t.userData.src=im;
     t.image=dogLook.coat?recolorCanvas(im,dogLook.coat,body):im;
     t.needsUpdate=true;
   }
+  WALK=spec; WALK_NAMES=Array.from({length:spec.n},(_,i)=>'wk'+(i+1));
+  if(dog.frame>=spec.n) dog.frame=0;
   return true;
 }
 
 async function loadDog(){
   dogBody=dogBodyWant=bodyOf(dogLook.breed);
   let walk;
-  const getWalk=b=>Promise.all([1,2,3,4,5,6,7,8].map(i=>loadImg(BODIES[b].dir+`pome_walk_f${i}.webp?v=1223w7`)));
+  const getWalk=b=>{ const sp=walkSpecOf(b);
+    return Promise.all(Array.from({length:sp.n},(_,i)=>loadImg(BODIES[b].dir+sp.file(i+1)))).then(w=>{ WALK=sp; return w; }); };
   try{ walk=await getWalk(dogBody); }
   catch(e){
     if(dogBody==='pome') throw e;
@@ -3642,11 +3663,12 @@ async function loadDog(){
   }
   walk.forEach((img,i)=>{
     const t=dogTexFromImg(img);
-    TEXS.push(t); SPR['pome_walk_f'+(i+1)]=t;
+    TEXS.push(t); SPR['wk'+(i+1)]=t;
   });
+  WALK_NAMES=Array.from({length:WALK.n},(_,i)=>'wk'+(i+1));
   const g=new THREE.PlaneGeometry(DOG_W,DOG_H);
   g.translate(0,DOG_H/2,0);                       // 밑동 = y0 (발바닥 선)
-  g.userData.gkey='walk|'+WALK_DIMS[0]+'|1';      // setDogPose 재구축 방지
+  g.userData.gkey='init';                         // 첫 setDogPose에서 걷기 캔버스 크기대로 다시 만든다
   dogMat=new THREE.MeshStandardMaterial({
     map:TEXS[0], transparent:true, alphaTest:0.42, side:THREE.DoubleSide,
     roughness:0.93, metalness:0.0,
@@ -3913,7 +3935,7 @@ function updateDog(dt,now){
     let d=Math.hypot(dx,dz);
     if(d<0.055){ dog.path.shift(); }
     if(d>1e-6){
-      const step=Math.min(d,DOG_SPEED*(dog.fetch?1.4:1)*dt);
+      const step=Math.min(d,WALK.speed*(dog.fetch?1.4:1)*dt);
       dog.x+=dx/d*step; dog.z+=dz/d*step;
       moving=true;
       // 화면 기준 좌우로 방향 전환
@@ -3936,12 +3958,12 @@ function updateDog(dt,now){
   if(moving){
     const g=dog.carrying?'carry':'walk';
     const grp=MOTS[g];
-    const fr=(grp?(1/(grp.fps*(grp.sub||1))):FRAME_DT)/(dog.fetch?1.4:1);   // 공 물어올 땐 발도 더 빠르게
+    const fr=(grp?(1/(grp.fps*(grp.sub||1))):WALK.dt)/(dog.fetch?1.4:1);   // 공 물어올 땐 발도 더 빠르게
     // 공 물고 걸을 땐 걷는 키(0·1)만 — 키 2는 앉아서 공 내미는 컷이라 걷다가 앉는 것처럼 보였다
     const seq=(g==='carry')?CARRY_WALK:null;
-    const n=seq?seq.length:(grp?grp.names.length:8);
+    const n=seq?seq.length:(grp?grp.names.length:WALK_NAMES.length);
     dog.fAcc+=dt;
-    while(dog.fAcc>=fr){ dog.fAcc-=fr; dog.frame=(dog.frame+1)%n; }
+    while(dog.fAcc>=fr-1e-4){ dog.fAcc-=fr; dog.frame=(dog.frame+1)%n; }   // 1e-4: 60Hz에서 41.7ms가 2·3화면 번갈아 고르게
     setDogPose(g,seq?seq[dog.frame%n]:dog.frame);
     dogPivot.scale.y=1;
   }else if(dog.tween && dog.tween.pose){
@@ -3959,7 +3981,7 @@ function updateDog(dt,now){
   }else{
     dog.fAcc=0;
     if(dog.frame!==0){ dog.frame=0; syncDogFrame(0); }
-    if(dogPoseKey!=='pome_walk_f1') syncDogFrame(0);
+    if(dogPoseKey!==WALK_NAMES[0]) syncDogFrame(0);
     dogPivot.scale.y=1+Math.sin(now*0.0018)*0.012;
   }
 
@@ -5727,7 +5749,7 @@ window.__ground=(x,z)=>groundAt(x,z);
 window.__box=id=>{const p=propById(id); if(!p) return null; const b=solidBox(p);
   return [+b.min.x.toFixed(2),+b.max.x.toFixed(2),+b.min.z.toFixed(2),+b.max.z.toFixed(2),+b.max.y.toFixed(2)];};
 window.__dogAt=(x,z)=>{ setDogPos(x,z); dog.path=[]; dog.tween=null; dog.pendingSettle=null; dog.pendingBowl=null; report(); return window.__REPORT__.dog; };
-window.__dogFrame=(i)=>{ dog.frame=i%8; syncDogFrame(dog.frame); };
+window.__dogFrame=(i)=>{ dog.frame=i%WALK_NAMES.length; syncDogFrame(dog.frame); };
 window.__dogReact=dogReact;
 window.__framing=(tx,ty,tz,half)=>{
   camOverride={target:new THREE.Vector3(tx,ty,tz),half};
@@ -5859,8 +5881,8 @@ window.__shadow=on=>{ renderer.shadowMap.enabled=!!on;
   return renderer.shadowMap.enabled; };
 window.__lights=()=>{ const out=[]; scene.traverse(o=>{ if(o.isLight) out.push([o.type,+o.intensity.toFixed(3)]); });
   return {nightMix:+nightMix.toFixed(3), nightTarget, sunPos:sun.position.toArray().map(v=>+v.toFixed(1)), lights:out}; };
-window.__dogSpeed=()=>({speed:+DOG_SPEED.toFixed(4),frameDt:+FRAME_DT.toFixed(4),
-  cycleM:0.25,cycleTime:+(FRAME_DT*8).toFixed(4),up:SPEED_UP});
+window.__dogSpeed=()=>({speed:+WALK.speed.toFixed(4),frameDt:+WALK.dt.toFixed(4),frames:WALK.n,video:WALK.video,
+  cycleM:+(WALK.speed*WALK.dt*WALK.n).toFixed(4),cycleTime:+(WALK.dt*WALK.n).toFixed(4),up:SPEED_UP});
 window.__shelfMove=(x,z)=>{ const p=shelfRoot; if(!p) return null;
   const x0=p.position.x, z0=p.position.z;
   p.position.x=x; p.position.z=z; p.userData.wallSnap=null;
@@ -5909,9 +5931,7 @@ window.__dbg=()=>({nightMix,nightTarget,zoomMode,frames:window.__frames||0,errs:
    ===================================================================== */
 
 /* ---------- 11-1. 추가 모션 스프라이트 (pome_motions 시트 → webp) ---------- */
-const WALK_DIMS=[284,250,0];
-const WALK_NAMES=['pome_walk_f1','pome_walk_f2','pome_walk_f3','pome_walk_f4',
-                  'pome_walk_f5','pome_walk_f6','pome_walk_f7','pome_walk_f8'];
+/* 걷기 캔버스·컷 이름은 WALK / WALK_NAMES(7. 강아지 쪽, 견종별) */
 /* [2배 캔버스 폭, 높이, 캔버스 아래 여백(px)] — 발바닥 선을 y0에 맞춘다 */
 const MOT_TABLE={
   eat1:[304,244,7],eat2:[304,244,7],eat3:[304,244,7],
@@ -6020,10 +6040,10 @@ function setDogPose(g,n){
   if(!names) return false;
   const key=names[((n|0)%names.length+names.length)%names.length];
   const tex=SPR[key]; if(!tex) return false;
-  const dims=(g==='walk')?WALK_DIMS:MOT_TABLE[names[0]];
+  const dims=(g==='walk')?WALK.dims:MOT_TABLE[names[0]];
   const ms=MOT_SCALE[g]||1;                 // 모션별 체구 1:1 보정
   const k=DOG_H/250*ms;
-  const gk=g+'|'+dims[0]+'|'+ms.toFixed(3);
+  const gk=g+'|'+dims[0]+'x'+dims[1]+'|'+ms.toFixed(3);
   if(!dogMesh.geometry.userData||dogMesh.geometry.userData.gkey!==gk){
     const w=dims[0]*k, h=dims[1]*k, gnd=(dims[2]||0)*k;
     const geo=new THREE.PlaneGeometry(w,h);
@@ -7012,7 +7032,7 @@ function bowlWorld(kind){
 /* 포즈 그룹의 캔버스(u,v)가 강아지 발밑 원점에서 얼마나 떨어졌는지 */
 const _camR=new THREE.Vector3(), _camU=new THREE.Vector3();
 function poseCanvasOffset(g,u,v,face,out){
-  const dims=(g==='walk')?WALK_DIMS:MOT_TABLE[MOTS[g].names[0]];
+  const dims=(g==='walk')?WALK.dims:MOT_TABLE[MOTS[g].names[0]];
   const ms=MOT_SCALE[g]||1, k=DOG_H/250*ms;
   const w=dims[0]*k, h=dims[1]*k, gnd=(dims[2]||0)*k;
   const lx=(MOT_OFFX[g]||0)*w+(u-0.5)*w;

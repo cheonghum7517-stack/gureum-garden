@@ -1,13 +1,13 @@
 """마지막 털색 맞춤(검수 게이트 '색 ΔE 5'를 통과시키는 단계). 게이트와 같은 자로 잰다:
 기준 프레임(서기 첫 컷)의 가장 넓은 털 색 덩어리와 같은 색 픽셀들의 평균 Lab을 프레임마다 재서, 그 픽셀들만 기준 평균으로 옮긴다(결은 그대로).
-쓰다듬기 컷은 위쪽 35%에 사람 손이 있어 재지도 옮기지도 않는다. 사용: python3 -I final_color.py <견종 프레임 폴더>"""
+쓰다듬기 컷은 위쪽 35%에 사람 손이 있어 재지도 옮기지도 않는다. 사용: python3 -I final_color.py <견종 프레임 폴더> [컷 이름 앞부분]"""
 import sys, os, re, numpy as np, cv2
 from PIL import Image
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from handmask import hand_mask
 D=sys.argv[1]
-use=re.compile(r'^(pome_walk_f\d|mot_idle_l\d+|mot_\w+_s\d+|mot_snk\d|mot_down\d)\.webp$')
-fs=[f for f in sorted(os.listdir(D)) if use.match(f)]
+use=re.compile(r'^(pome_walk_f\d|walkv_f\d+|mot_idle_l\d+|mot_\w+_s\d+|mot_snk\d|mot_down\d)\.webp$')
+fs=[f for f in sorted(os.listdir(D)) if use.match(f) and (len(sys.argv)<3 or f.startswith(sys.argv[2]))]   # 둘째 인자 = 이 이름으로 시작하는 컷만(예: walkv_)
 W=np.array([0.6,1,1],np.float32)
 def lab(A): return cv2.cvtColor(np.ascontiguousarray(A[...,:3].astype(np.float32)/255),cv2.COLOR_RGB2LAB)
 RA=np.asarray(Image.open(f'{D}/mot_idle_l01.webp').convert('RGBA')); RL=lab(RA); m=(RA[...,3]>128)&(RL[...,0]>22)
