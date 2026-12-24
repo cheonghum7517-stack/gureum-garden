@@ -736,7 +736,7 @@
   #guestNb.on{display:block}
 </style>
 <script src="/assets/shared/paw-wallet.js?v=20261223b"></script>
-<script src="/assets/shared/dog-look.js?v=20261224c"></script>
+<script src="/assets/shared/dog-look.js?v=20261224d"></script>
 </head>
 <body>
 <div id="stage">
@@ -3620,6 +3620,8 @@ function reapplyDogLook(){
   }
 }
 
+function texSizeDiff(t,im){ const o=t.userData&&t.userData.src; return !!(o&&((o.naturalWidth||o.width)!==(im.naturalWidth||im.width)||(o.naturalHeight||o.height)!==(im.naturalHeight||im.height))); }
+function retireTex(t){ const i=TEXS.indexOf(t); if(i>=0) TEXS.splice(i,1); setTimeout(()=>t.dispose(),1500); }
 /* 몸 바꾸기 — 이미 만든 텍스처는 그대로 두고 그림만 새 몸 폴더에서 다시 받아 끼운다(메시·머티리얼 공유 유지) */
 function loadImg(url){
   return new Promise((res,rej)=>{
@@ -3634,14 +3636,16 @@ async function swapDogBody(body){
   const spec=walkSpecOf(body);
   for(const [n,t] of Object.entries(SPR)){
     if(!t||/^wk\d+$/.test(n)) continue;          // 걷기 컷은 아래에서 새 몸 컷 수대로
-    jobs.push(loadImg(dir+'mot_'+n+'.webp?v='+motVer(body)).then(im=>[t,im]));   // 12-23 전 동작 크기 맞춤(캐시 갱신)
+    jobs.push(loadImg(dir+'mot_'+n+'.webp?v='+motVer(body)).then(im=>[n,im]));   // 12-23 전 동작 크기 맞춤(캐시 갱신)
   }
   for(let i=1;i<=spec.n;i++) jobs.push(loadImg(dir+spec.file(i)).then(im=>['wk'+i,im]));
   let got;
   try{ got=await Promise.all(jobs); }catch(e){ console.warn('[dog] body swap failed',e); dogBodyWant=prev; return false; }
   dogBody=body;
   for(let [t,im] of got){
-    if(typeof t==='string'){ const k=t; t=SPR[k]; if(!t){ t=dogTexFromImg(im); TEXS.push(t); SPR[k]=t; continue; } }
+    if(typeof t==='string'){ const k=t; t=SPR[k];
+      /* 그림 크기가 다르면(영상 몸은 견종마다 캔버스가 다름) 같은 텍스처에 다시 올릴 수 없다(WebGL 고정 크기) → 새로 만든다 */
+      if(!t||texSizeDiff(t,im)){ const nt=dogTexFromImg(im); TEXS.push(nt); SPR[k]=nt; if(t) retireTex(t); continue; } }
     t.userData.src=im;
     t.image=dogLook.coat?recolorCanvas(im,dogLook.coat,body):im;
     t.needsUpdate=true;
@@ -6033,10 +6037,11 @@ function loadMotionTex(){
       const n=q.shift();
       for(let k=0;k<3;k++){
         try{
-          const b=dogBodyWant, t=await loadDogTex(BODIES[b].dir+'mot_'+n+'.webp?v='+motVer(b));
+          const b=dogBodyWant; let t=await loadDogTex(BODIES[b].dir+'mot_'+n+'.webp?v='+motVer(b));
           if(b!==dogBodyWant){                    // 받는 사이 몸이 바뀌었으면 새 몸 그림으로 다시
             const im=await loadImg(BODIES[dogBodyWant].dir+'mot_'+n+'.webp?v='+motVer(dogBodyWant));
-            t.userData.src=im; t.image=dogLook.coat?recolorCanvas(im,dogLook.coat,dogBodyWant):im; t.needsUpdate=true;
+            if(texSizeDiff(t,im)){ t.dispose(); t=dogTexFromImg(im); }
+            else { t.userData.src=im; t.image=dogLook.coat?recolorCanvas(im,dogLook.coat,dogBodyWant):im; t.needsUpdate=true; }
           }
           SPR[n]=t; break;
         }
