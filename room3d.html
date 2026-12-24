@@ -735,7 +735,7 @@
   #guestNb.on{display:block}
 </style>
 <script src="/assets/shared/paw-wallet.js?v=20261223b"></script>
-<script src="/assets/shared/dog-look.js?v=20261223c"></script>
+<script src="/assets/shared/dog-look.js?v=20261224w"></script>
 </head>
 <body>
 <div id="stage">
@@ -3564,19 +3564,11 @@ const FRAME_DT=0.104/SPEED_UP;              // 한 자세 70.7ms (8프레임 = 0
 const DOG_SPEED=0.30*SPEED_UP;              // 사이클당 0.25m 유지 — 발 미끄러짐 0
 /* 12-24 걷기 = 뮤즈 영상에서 뽑은 한 바퀴 전부(견종별 컷 수·영상 그대로 1/24초 간격). 따로 그린 8컷은 컷마다 다른 개라 버벅였다.
    여기 없는 견종은 예전 8컷 그림. speed = 이동 속도(m/s), 컷 크기 300×272(머리가 오르내려도 안 잘리게, 픽셀 배율은 같음). */
-const WALKV={
-  pome:{n:20,dt:1/24,v:'1224v1'},
-  jindo:{n:21,dt:1/24,v:'1224v1'},
-  chihuahua:{n:20,dt:1/24,v:'1224v1'},
-  shihtzu:{n:23,dt:1/24,v:'1224v1'},
-  yorkie:{n:24,dt:1/24,v:'1224v1'},
-  golden:{n:24,dt:1/24,v:'1224v1'},
-  beagle:{n:24,dt:1/24,v:'1224v1'},
-};
+const WALKV=(window.GureumDog&&window.GureumDog.WALKV)||{};   // 견종별 영상 걷기 표는 assets/shared/dog-look.js(마을과 같이 씀)
 const WALK_OLD={video:false,n:8,dt:FRAME_DT,speed:DOG_SPEED,dims:[284,250,0],file:i=>`pome_walk_f${i}.webp?v=1223w7`};
 function walkSpecOf(b){
   const j=WALKV[b]; if(!j) return WALK_OLD;
-  return {video:true,n:j.n,dt:j.dt,speed:j.speed||DOG_SPEED,dims:j.dims||[300,272,0],file:i=>`walkv_f${i}.webp?v=${j.v}`};
+  return {video:true,n:j.n,dt:j.dt||1/24,speed:j.speed||DOG_SPEED,dims:j.dims||[300,272,0],file:i=>`walkv_f${i}.webp?v=${j.v}`};
 }
 let WALK=WALK_OLD;
 let WALK_NAMES=Array.from({length:8},(_,i)=>'wk'+(i+1));
@@ -5984,7 +5976,8 @@ const MOT_STRIP=(g,n,base)=>{ const a=[]; for(let i=1;i<=n;i++){ const k=g+'_s'+
 const MOTS={
   eat:{names:MOT_STRIP('eat',16,'eat1n'),fps:4.2,sub:4,keys:[[0,1,2,3],[4,5,6,7],[8,9,10,11]]},
   drink:{names:MOT_STRIP('drink',16,'water1n'),fps:4.2,sub:4,keys:[[0,1,2,3],[4,5,6,7],[8,9,10,11]]},
-  pet:{names:MOT_STRIP('pet',14,'pet1'),fps:3.6,sub:7,keys:[[0,1,2,3,4,5,6],[7,8,9,10,11,12,13]]},
+  pet:{names:MOT_STRIP('pet',14,'pet1'),fps:1.6,sub:7,   /* 12-24 사용자: 손 쓰담이 너무 빠름 → 한 번 쓰다듬는 데 0.56초 → 1.25초 */
+      keys:[[0,1,2,3,4,5,6],[7,8,9,10,11,12,13]]},
   belly:{names:MOT_STRIP('belly',12,'belly1'),fps:3.8,sub:2,keys:[[0,1],[2,3],[4,5],[6,7]]},
   /* 자는 모션은 2D 쿠션이 베이크된 sleep 시트 대신 바닥 자세(lie3·lie4)를 늘려 쓴다 — 3D 쿠션 위에 얹혀 잔다 */
   sleep:{names:MOT_STRIP('sleep',14,'lie3'),fps:1.15,sub:7,keys:[[0,1,2,3,4,5,6],[7,8,9,10,11,12,13]]},
@@ -7037,7 +7030,7 @@ function petDog(){
   addHappy('pet',8);
   careKk();
   if(!motionReady('pet')){ dogReact(); return; }
-  startDogAct('pet',{dur:2.6,onEnd:()=>{
+  startDogAct('pet',{dur:3.2,onEnd:()=>{
     if(Math.random()<0.5) bellyRoll(); else stopDogAct();
   }});
 }

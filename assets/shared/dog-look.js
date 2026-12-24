@@ -97,5 +97,12 @@
     g.putImageData(d,0,0);
     return c;
   }
-  window.GureumDog={DOG_KEY,BODIES,BREEDS,bodyOf,validCoat,readLook,recolorCanvas,COAT_BASE_L,COAT_LIGHT_L};
+  /* 12-24 걷기 = 뮤즈 영상에서 뽑은 한 바퀴 전부(walkv_f1..n, 영상 그대로 1/24초 간격). 방·마을이 같이 쓴다.
+     여기 없는 몸은 예전 8컷 그림(pome_walk_f1~8). dims = 캔버스 [폭,높이,아래 여백](기본 300×272, 픽셀 배율은 예전과 같음) */
+  const WALKV={
+    pome:{n:20,v:'1224v1'}, jindo:{n:21,v:'1224v1'}, chihuahua:{n:20,v:'1224v1'}, shihtzu:{n:23,v:'1224v1'},
+    yorkie:{n:24,v:'1224v1'}, golden:{n:24,v:'1224v1'}, beagle:{n:24,v:'1224v1'}
+  };
+  function walkSpec(body){ const j=WALKV[body]; return j?{n:j.n,dt:j.dt||1/24,v:j.v,dims:j.dims||[300,272,0]}:null; }
+  window.GureumDog={DOG_KEY,BODIES,BREEDS,bodyOf,validCoat,readLook,recolorCanvas,COAT_BASE_L,COAT_LIGHT_L,WALKV,walkSpec};
 })();

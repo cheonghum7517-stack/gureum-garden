@@ -228,7 +228,7 @@
 </style>
 <script src="/assets/shared/game-rules.js?v=20261223c"></script>
 <script src="/assets/shared/paw-wallet.js?v=20261223b"></script>
-<script src="/assets/shared/dog-look.js?v=20261223c"></script>
+<script src="/assets/shared/dog-look.js?v=20261224w"></script>
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -812,11 +812,12 @@ const dog=standCard(0); const DOG_H=0.58; dog.scale.set(DOG_H*284/250,DOG_H*STAN
    방(room3d)과 같은 표로 '픽셀 1개 = 같은 크기'에 맞추고, 모션별 체구 배율(MOT_SCALE)도 방과 같게 쓴다. 걷기 크기는 예전 그대로. */
 const DOG_GRP={walk:{d:[284,250,0],ms:0.96},stand:{d:[301,248,7],ms:1.05},idleq:{d:[301,248,7],ms:1.176},snk:{d:[301,248,7],ms:1.05},belly:{d:[345,220,7],ms:1.071}};
 const DOG_SINK=0.04*DOG_H*STAND_K;                    // 발이 그림자에 살짝 묻히게(예전과 같은 깊이)
+let myWalkV=null;                                     // 12-24 영상 걷기(dog-look.js walkSpec) — 없으면 예전 8컷
 function dogFrame(tex,g,y0,hop){
-  const G=DOG_GRP[g], k=DOG_H/250*G.ms/0.96;
+  const G=DOG_GRP[g], k=DOG_H/250*G.ms/0.96, d=(g==='walk'&&myWalkV)?myWalkV.dims:G.d;
   if(dog.material.map!==tex){dog.material.map=tex;dog.material.needsUpdate=true}
-  dog.scale.set(G.d[0]*k,G.d[1]*k*STAND_K,1);
-  dog.position.y=y0-DOG_SINK-G.d[2]*k*STAND_K+(hop||0);
+  dog.scale.set(d[0]*k,d[1]*k*STAND_K,1);
+  dog.position.y=y0-DOG_SINK-d[2]*k*STAND_K+(hop||0);
 }
 const dogAct={idleq:[],idleqR:[],snk:[],snkR:[],belly:[],bellyR:[]};   // 신나는 반응 그림(방과 같은 견종 그림)
 const dogSh=new THREE.Mesh(new THREE.CircleGeometry(0.25,20),mat.shadow); dogSh.rotation.x=-Math.PI/2; dogSh.scale.set(1.2,0.7,1); scene.add(dogSh);
@@ -831,7 +832,9 @@ async function loadDogLook(){
   const paint=(im,flip)=>{const src=G.recolorCanvas(im,look.coat,body);if(!flip)return tex(src);
     const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d');
     g.translate(c.width,0);g.scale(-1,1);g.drawImage(src,0,0);return tex(c)};
-  const walk=await Promise.all([1,2,3,4,5,6,7,8].map(i=>img(dir+'pome_walk_f'+i+'.webp?v=1223w2')));
+  const ws=G.walkSpec?G.walkSpec(body):null;
+  const walk=await Promise.all(ws?Array.from({length:ws.n},(_,i)=>img(dir+'walkv_f'+(i+1)+'.webp?v='+ws.v)):[1,2,3,4,5,6,7,8].map(i=>img(dir+'pome_walk_f'+i+'.webp?v=1223w2')));
+  myWalkV=ws;
   const idle=await img(dir+(body==='pome'?'mot_idle1.webp':'mot_idle_l01.webp?v=1223k3'));
   walk.forEach(im=>{if(im){dogTex.push(paint(im,false));dogTexR.push(paint(im,true))}});
   if(idle){dogIdle=paint(idle,false);dogIdleR=paint(idle,true)}
@@ -1546,7 +1549,8 @@ const NET=(()=>{
       const tex=cv=>{const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t};
       const paint=(im,flip)=>{const src=G.recolorCanvas(im,coat||null,body);if(!flip)return tex(src);const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d');g.translate(c.width,0);g.scale(-1,1);g.drawImage(src,0,0);return tex(c)};
       const pad=i=>String(i).padStart(2,'0'); const s={walk:[],walkR:[],idle:null,idleR:null,idleq:[],idleqR:[],snk:[],snkR:[],belly:[],bellyR:[]};
-      const lists=[['walk',8,i=>'pome_walk_f'+i+'.webp?v=1223w2#'],['idleq',12,i=>'mot_idleq_s'+pad(i)],['snk',5,i=>'mot_snk'+i],['belly',12,i=>'mot_belly_s'+pad(i)]];
+      const ws=G.walkSpec?G.walkSpec(body):null; s.walkV=ws;
+      const lists=[ws?['walk',ws.n,i=>'walkv_f'+i+'.webp?v='+ws.v+'#']:['walk',8,i=>'pome_walk_f'+i+'.webp?v=1223w2#'],['idleq',12,i=>'mot_idleq_s'+pad(i)],['snk',5,i=>'mot_snk'+i],['belly',12,i=>'mot_belly_s'+pad(i)]];
       for(const [g,n,f] of lists){const ims=await Promise.all(Array.from({length:n},(_,i)=>img(dir+f(i+1)+'.webp?v=1223k3')));ims.forEach(im=>{if(im){s[g].push(paint(im,false));s[g+'R'].push(paint(im,true))}})}
       const idle=await img(dir+(body==='pome'?'mot_idle1.webp':'mot_idle_l01.webp?v=1223k3')); if(idle){s.idle=paint(idle,false);s.idleR=paint(idle,true)}
       return s;
@@ -1566,21 +1570,22 @@ const NET=(()=>{
     const step=Math.min(d,q.v*dt);if(d>1e-4&&step>0){q.x+=dx/d*step;q.z+=dz/d*step}
     q.moving=q.v>0.22;
     if(Math.abs(dx)>0.18||(q.moving&&Math.abs(dx)>0.04&&Math.abs(dx)>Math.abs(dz)*0.6))q.face=dx>0?1:-1;
-    if(q.moving){q.dist=(q.dist||0)+step;if(q.dist>0.07){q.dist=0;q.frame=(q.frame+1)%8}}
+    if(q.moving){if(q.walkV){q.ft=(q.ft||0)+dt;while(q.ft>=q.walkV.dt-1e-4){q.ft-=q.walkV.dt;q.frame=(q.frame+1)%q.walkV.n}}
+      else{q.dist=(q.dist||0)+step;if(q.dist>0.07){q.dist=0;q.frame=(q.frame+1)%8}}}
     if(q.meet&&d<0.1&&!q.react){q.face=q.meet.face;q.react={pick:'wag',g:'snk',t:0,dur:2.8,sniff:true}}
   }
   function drawDog(mesh,sh,q,set,dt){
     if(!set||!set.walk.length){mesh.visible=sh.visible=false;return}
     mesh.visible=sh.visible=true;
     const R=q.face>0, y0=heightAt(q.x,q.z)+FOOT; mesh.position.x=q.x; mesh.position.z=q.z;
-    const put=(tex,g,hop)=>{const G=DOG_GRP[g],k=DOG_H/250*G.ms/0.96;if(mesh.material.map!==tex){mesh.material.map=tex;mesh.material.needsUpdate=true}
-      mesh.scale.set(G.d[0]*k,G.d[1]*k*STAND_K,1);mesh.position.y=y0-DOG_SINK-G.d[2]*k*STAND_K+(hop||0)};
+    const put=(tex,g,hop)=>{const G=DOG_GRP[g],k=DOG_H/250*G.ms/0.96,d=(g==='walk'&&set.walkV)?set.walkV.dims:G.d;if(mesh.material.map!==tex){mesh.material.map=tex;mesh.material.needsUpdate=true}
+      mesh.scale.set(d[0]*k,d[1]*k*STAND_K,1);mesh.position.y=y0-DOG_SINK-d[2]*k*STAND_K+(hop||0)};
     if(q.react&&!q.moving){const r=q.react;r.t+=dt;const L=set[R?r.g+'R':r.g];
       if(r.t>=r.dur||!L.length)q.react=null;
       else{const fps=r.pick==='hop'?16:r.pick==='wag'?7:8,n=L.length,i=r.pick==='wag'?Math.floor(r.t*fps)%n:Math.floor(r.t*fps)%n;
         put(L[i],r.g,r.pick==='hop'?Math.abs(Math.sin(r.t*Math.PI*2.6))*0.12*Math.max(0,1-r.t/r.dur*0.6):0)}}
     if(!q.react||q.moving){if(q.moving)q.react=null;
-      if(q.moving)put((R?set.walkR:set.walk)[q.frame%8],'walk');else put((R?set.idleR:set.idle)||set.walk[0],set.idle?'stand':'walk')}
+      if(q.moving)put((R?set.walkR:set.walk)[q.frame%set.walk.length],'walk');else put((R?set.idleR:set.idle)||set.walk[0],set.idle?'stand':'walk')}
     sh.position.set(q.x,y0-0.005,q.z);
   }
   /* --- 다른 사람 낚시 모습(단계는 받은 대로, 사이 시간은 이 화면에서) --- */
@@ -1651,7 +1656,7 @@ const NET=(()=>{
           const h=CHARS[p.char].h,im=t.image;p.av.scale.set(im?h*im.width/im.height:h*0.47,h*STAND_K,1)}}
       p.tg.p.set(p.x,ah+FOOT+CHARS[p.char].h*1.18,p.z); p.tg.el.style.visibility=p.seen?'':'hidden';
       if(p.bubbleUntil&&p.bubbleUntil<performance.now()){p.bubbleUntil=0;paintTag(p)}
-      if(p.set){stepDog(p.pup,p.x,p.z,moving,p.face,p.trail,dt,p.spd);drawDog(p.dg,p.dgSh,p.pup,p.set,dt)}else{p.dg.visible=p.dgSh.visible=false}
+      if(p.set){p.pup.walkV=p.set.walkV;stepDog(p.pup,p.x,p.z,moving,p.face,p.trail,dt,p.spd);drawDog(p.dg,p.dgSh,p.pup,p.set,dt)}else{p.dg.visible=p.dgSh.visible=false}
       p.dtg.p.set(p.pup.x,heightAt(p.pup.x,p.pup.z)+FOOT+DOG_H*1.12,p.pup.z); p.dtg.el.style.visibility=(p.seen&&p.dg.visible&&p.dtg.el.textContent)?'':'hidden';
     });
     dogsMeet();
@@ -1975,7 +1980,8 @@ function tick(now){
    const step=Math.min(d,pup.v*dt); if(d>1e-4&&step>0){pup.x+=dx/d*step;pup.z+=dz/d*step}
    pup.moving=pup.v>0.22;
    if(Math.abs(dx)>0.18||(pup.moving&&Math.abs(dx)>0.04&&Math.abs(dx)>Math.abs(dz)*0.6))pup.face=dx>0?1:-1;   // 방향이 자잘하게 뒤집히지 않게
-   if(pup.moving){pup.dist=(pup.dist||0)+step;if(pup.dist>0.07){pup.dist=0;pup.frame=(pup.frame+1)%8}}
+   if(pup.moving){if(myWalkV){pup.ft=(pup.ft||0)+dt;while(pup.ft>=myWalkV.dt-1e-4){pup.ft-=myWalkV.dt;pup.frame=(pup.frame+1)%myWalkV.n}}   // 영상 걷기: 영상 속도 그대로(12-24)
+     else{pup.dist=(pup.dist||0)+step;if(pup.dist>0.07){pup.dist=0;pup.frame=(pup.frame+1)%8}}}
    if(pup.meet&&d<0.1&&!pup.react&&dogAct.snk.length){pup.face=pup.meet.face;pup.react={pick:'wag',g:'snk',t:0,dur:2.8,sniff:true}}}   // 마주 보고 킁킁
   const dh=heightAt(pup.x,pup.z); dog.position.x=pup.x; dog.position.z=pup.z;
   if(dogTex.length){
