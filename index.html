@@ -871,7 +871,8 @@ function tag(text,x,y,z,cls){const el=document.createElement('div');el.className
   const t={el,p:new THREE.Vector3(x,y,z)};TAGS.push(t);return t}
 const params=new URLSearchParams(location.search);
 const visitNo=Math.max(0,Math.min(16,parseInt(params.get('visit')||'0',10)||0));
-const guest=visitNo>0;
+const guest=visitNo>0&&visitNo!==MY_HOUSE;   // 12-24: 내 집 번호로 놀러 온 주소(?visit=내 집)는 손님이 아니라 집주인으로
+if(visitNo>0&&!guest) try{history.replaceState(null,'',location.pathname)}catch(e){}
 const owner=!guest&&MY_HOUSE>0;            // 내 집이 있는 사람(분양받음). 손님도 새로 온 사람도 아니면
 if(!(MY_HOUSE>0)){dog.visible=false;dogSh.visible=false}   // 집이 없으면 보호자만(12-20 결정: 아이는 등록한 뒤에 불러옴, 등록 화면은 아직)
 HOUSES.forEach(h=>{
