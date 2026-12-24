@@ -226,7 +226,7 @@
     font-weight:700;color:var(--ink2);transition:opacity .4s}
   #load.off{opacity:0;pointer-events:none}
 </style>
-<script src="/assets/shared/game-rules.js?v=20261223c"></script>
+<script src="/assets/shared/game-rules.js?v=20261224a"></script>
 <script src="/assets/shared/paw-wallet.js?v=20261223b"></script>
 <script src="/assets/shared/dog-look.js?v=20261224f"></script>
 </head>
@@ -911,8 +911,8 @@ const BAG_DECO={bed:'도넛 보울레 침대',rug:'뜨개 러그',ball:'공',bon
 const BAG_MEM={candle:'촛불',flower:'국화꽃다발',snack:'간식',toy:'장난감',gift:'선물상자',letter:'편지봉투',ribbon:'리본'};
 const BAG_TABS=[
   ['seed','씨앗',b=>CROPS.map(c=>[c.name+' 씨앗',b['seed:'+c.id]|0,'assets/village/crop_'+c.id+'_1.webp']),'씨앗은 텃밭에서 고르면 바로 사서 심어요.'],
-  ['crop','수확물',b=>CROPS.map(c=>[c.name,b['crop:'+c.id]|0,'assets/village/crop_'+c.id+'_3.webp']),'텃밭에서 거두면 여기로 와요. 상점에서 간식으로 바꿀 수 있게 할 거예요.'],
-  ['snack','간식',b=>Object.keys(BAG_SNACK).map(k=>[BAG_SNACK[k],b[k]|0]),'방의 발도장 상점에서 산 간식이 여기 모여요.'],
+  ['crop','수확물',b=>CROPS.map(c=>[c.name,b['crop:'+c.id]|0,'assets/village/crop_'+c.id+'_3.webp']),'텃밭에서 거두면 여기로 와요. 마을 상점에서 간식으로 바꿀 수 있어요.'],
+  ['snack','간식',b=>Object.keys(BAG_SNACK).map(k=>[BAG_SNACK[k],b[k]|0,SNACK_IMG(k)]),'방의 발도장 상점에서 사거나 마을 상점에서 수확물로 바꾼 간식이 여기 모여요.'],
   ['mem','추모함 소품',b=>Object.keys(BAG_MEM).map(k=>[BAG_MEM[k],b['mem:'+k]|0]),'추모함에 놓을 소품이에요.'],
   ['fish','물고기',b=>FISH_LIST.map(f=>[f.n,b['fish:'+f.id]|0,fishImg(f.id)]),'연못에서 잡은 물고기예요. 낚시 창에서 팔 수 있어요.'],
   ['bait','미끼',b=>BAIT_IDS.map(k=>[GAME.BAITS[k].n,b['bait:'+k]|0,BAIT[k].img,GAME.BAITS[k].fx]),'낚시 창에서 지렁이를 사거나 작물을 미끼로 바꿔요.'],
@@ -1039,7 +1039,7 @@ const houseOf=no=>HOUSES.find(h=>h.no===no);
 /* ---------- 10-1. 텃밭 (12-21 사용자 지시: 누르면 씨앗 심기 → 씨앗 고르기 → 물 주기 → 수확)
    · 씨앗은 심을 때 발도장으로 산다: 당근 2 · 고구마 3 · 단호박 4 · 블루베리 5 (비쌀수록 오래 자람)
    · 실제 날짜 기준: 하루(한국 시간 날짜)에 한 번 물을 줄 수 있고, 물 준 날 수가 다 차면 다음 날 거둔다
-   · 수확물은 가방(crop:작물)으로 — 간식 교환은 마을 상점에서(다음 단계)
+   · 수확물은 가방(crop:작물)으로 — 마을 상점에서 간식으로 바꾼다(openTrade, 12-24)
    · 발도장·가방은 방과 같은 지갑(gureum_room3d_wallet_v1)을 쓴다. 게스트는 이 기기에만, 로그인하면 계정(assets/shared/paw-wallet.js,
      supabase-wallet.sql — 씨앗 값은 거기 seeds와 같게) */
 const CROPS=[
@@ -1253,6 +1253,27 @@ async function sellFish(id,n,stay){if(fishBusy)return;fishBusy=true;const r=awai
   toast(FISH_BY[id].n+' '+n+'마리를 팔았어요 · 발도장 +'+earned+(m===2?' · 사업가 대박! 2배로 팔렸어요':m===1?' · 사업가 덕분에 비싸게 팔렸어요':''),m?3400:2400);
   if(!stay)openFish('sell');dogCheer(m===2?'big':'coin')}
 $('fishX').onclick=closeSheets;
+/* 마을 상점: 수확물 → 간식(12-24). 바꾸는 표는 game-rules.js SNACK_TRADES(서버 paw_wallet trade_snack 과 같게). 창은 낚시 창 틀을 같이 쓴다 */
+const SNACK_IMG=k=>'assets/village/snack_'+k+'.webp';
+function openTrade(){
+  const w=loadWallet(), list=$('fishList'); list.className=''; list.innerHTML='';
+  $('fishT').textContent='수확물로 간식 바꾸기';
+  GAME.SNACK_TRADES.forEach(([sid,cid,n])=>{const c=CROP_BY[cid],have=w.bag['crop:'+cid]|0,own=w.bag[sid]|0;
+    const it=document.createElement('div');it.className='it';
+    const i=document.createElement('img');i.src=SNACK_IMG(sid);i.alt='';i.className='ic';it.appendChild(i);
+    const nm=document.createElement('div');nm.className='nm';nm.append(BAG_SNACK[sid]);
+    const sub=document.createElement('span');sub.className='sub';sub.textContent=c.name+' '+n+'개 → 간식 1개 · 가진 '+c.name+' '+have+'개 · 가방의 간식 '+own+'개';nm.appendChild(sub);it.appendChild(nm);
+    const b=document.createElement('button');b.className='pri';b.textContent='바꾸기';b.disabled=have<n;b.onclick=()=>tradeSnack(sid);it.appendChild(b);
+    list.appendChild(it)});
+  $('fishHelp').textContent='밭 한 번 거두면 간식 하나쯤 돼요 · 바꾼 간식은 방에서 아이에게 줘요';
+  $('fishB').innerHTML='';const bag=document.createElement('button');bag.textContent='가방 보기';bag.onclick=()=>openBag('snack');$('fishB').appendChild(bag);
+  ['card','goSheet','seedSheet','bagSheet','loginSheet'].forEach(id=>$(id).classList.remove('on'));$('fishSheet').classList.add('on');
+}
+async function tradeSnack(sid){if(fishBusy)return;const t=GAME.SNACK_TRADES.find(x=>x[0]===sid),c=CROP_BY[t[1]];
+  if((loadWallet().bag['crop:'+t[1]]|0)<t[2]){toast(c.name+'이(가) '+t[2]+'개 있어야 해요 · 텃밭에서 길러요',3000);return}
+  fishBusy=true;const r=await fishAct('trade_snack',sid);fishBusy=false;
+  if(!r.ok){toast(fishWhy(r.why),3000);return}
+  toast(c.name+' '+t[2]+'개를 '+BAG_SNACK[sid]+'(으)로 바꿨어요 · 가방에 담았어요',2600);openTrade();dogCheer('buy')}
 /* 던지기 */
 const WATER_Y=0.07;
 const fishLine=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(13*3),3));
@@ -1410,7 +1431,7 @@ function placeInfo(p){
   if(p.kind==='lake'){let at=FISH;if(p.x!==undefined){const c=nearestFree(p.x,p.z);if(c)at={x:cellC(c[0]),z:cellC(c[1])}}
     return{at,show:()=>FISHING?card('연못','물가·데크·다리 어디서든 횟수 제한 없이 낚시해요. 미끼를 끼워 던지고, 찌가 쏙 잠기면 바로 당겨요. 지렁이는 연못가 땅을 파면 공짜로 나와요. 잡은 물고기는 종류마다 하루 20마리까지 팔 수 있어요.',[['낚시하기',()=>openFish(),true],['닫기',closeSheets]])
       :card('연못','데크를 따라 걷거나 정자에서 쉬어 가요.',[['닫기',closeSheets,true]])}}
-  if(p.kind==='shop')return{at:SHOP.door,show:()=>card('마을 상점','씨앗·간식·추모함 소품을 발도장으로 사고, 남은 수확물을 팔아요. (시안이라 아직 동작 없음)',[['구경하기',()=>toast('상점은 다음 단계에서 열려요 (시안)'),true],['닫기',closeSheets]])};
+  if(p.kind==='shop')return{at:SHOP.door,show:()=>card('마을 상점','텃밭에서 거둔 작물을 아이 간식으로 바꿔요. 바꾼 간식은 가방에 담겨서 방에서 아이에게 줄 수 있어요.',[['간식 바꾸기',()=>openTrade(),true],['닫기',closeSheets]])};
   if(p.kind==='stop')return{at:STOP,show:()=>card('구름 정류장','링크로 놀러 온 손님이 여기 도착해요.',[['닫기',closeSheets]])};
   return null;
 }

@@ -19,6 +19,8 @@
     if(b.rare>1)f.push('희귀·전설 확률 '+b.rare+'배↑');
     b.fx=f.length?f.join(' · '):'효과 없음'});
   const TRADES={carrot:['carrot',2],sweetpotato:['sweetpotato',2],pumpkin:['good',1],blueberry:['blueberry',1]};
+  // 수확물 → 간식 바꾸기(12-24, 마을 상점): [간식 id, 필요한 수확물, 개수]. 밭 한 번 수확(2개) = 간식 하나 꼴. 케이크는 바꾸기 없음
+  const SNACK_TRADES=[['watermelon','carrot',2],['sweetpotato','sweetpotato',2],['cheese','pumpkin',2],['strawberry','blueberry',1],['jerky','blueberry',2]];
   const MAX_LV=101;
   const need=l=>Math.round(10*Math.pow(l,1.4));                       // l → l+1 에 필요한 경험치
   function levelOf(xp){let l=1,acc=0;while(l<MAX_LV){acc+=need(l);if(xp<acc)break;l++}return l}
@@ -94,9 +96,10 @@
     else if(act==='title'){const own=titlesOwned(p);if(!arg)p.title='';else if(own.includes(arg))p.title=arg;else{ok=false;why='no title'}}
     else if(act==='plant'){xp(1)}
     else if(act==='harvest'){xp(3);cnt('harvest')}
+    else if(act==='trade_snack'){const t=SNACK_TRADES.find(x=>x[0]===arg);if(!t)return{ok:false,why:'bad key',w};if((w.bag['crop:'+t[1]]|0)<t[2]){ok=false;why='empty'}else{bagAdd(w,'crop:'+t[1],-t[2]);bagAdd(w,t[0],1);xp(1)}}
     else return{ok:false,why:'bad act',w};
     return{ok,why,got,w};
   }
-  window.GureumGame={FISH,PRICE,FXP,SELL_MAX,BAIT_COST,BAITS,TRADES,MAX_LV,need,levelOf,xpAt,SKILLS,SKILL_MAX,walkSpeed,workMul,
+  window.GureumGame={FISH,PRICE,FXP,SELL_MAX,BAIT_COST,BAITS,TRADES,SNACK_TRADES,MAX_LV,need,levelOf,xpAt,SKILLS,SKILL_MAX,walkSpeed,workMul,
     LADDER,ONCE,ONCE_HOW,tierOf,titleText,titlesOwned,nickWhy,local};
 })();

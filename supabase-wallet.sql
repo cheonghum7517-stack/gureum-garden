@@ -90,6 +90,8 @@ grant select on public.paw_wallets to authenticated;
 --   skill      walk|fish|dig|farm|biz - 스킬포인트 1 찍기(레벨-1 개까지, 스킬마다 20까지)
 --   nick       <별명>           -   별명 정하기: 한글·영문·숫자 2~10자, 금칙어 안 됨, 하루 한 번
 --   title      <칭호 id>        -   달 칭호 고르기(얻은 것만). 빈 값이면 떼기
+--   trade_snack <간식 id>       -   마을 상점 수확물→간식 바꾸기(12-24): 당근 2→수박 조각 · 고구마 2→고구마 말랭이 · 단호박 2→치즈볼 ·
+--                                  블루베리 1→딸기 · 블루베리 2→닭가슴살 육포 (game-rules.js SNACK_TRADES와 같게). 경험치 1
 create or replace function public.paw_wallet(act text, arg text default null, n int default 1)
 returns jsonb
 language plpgsql
@@ -132,6 +134,7 @@ declare
   c_sell_max constant int := 20;                                      -- 종류마다 하루 판매 상한
   baits  constant jsonb := '{"basic":{"esc":0.30,"unc":1,"rare":1},"carrot":{"esc":0.15,"unc":1,"rare":1},"sweetpotato":{"esc":0.30,"unc":2,"rare":1},"good":{"esc":0.30,"unc":1,"rare":3},"blueberry":{"esc":0.20,"unc":1,"rare":5}}';
   trades constant jsonb := '{"carrot":["carrot",2],"sweetpotato":["sweetpotato",2],"pumpkin":["good",1],"blueberry":["blueberry",1]}';
+  strades constant jsonb := '{"watermelon":["carrot",2],"sweetpotato":["sweetpotato",2],"cheese":["pumpkin",2],"strawberry":["blueberry",1],"jerky":["blueberry",2]}';   -- 12-24 수확물→간식
   fxp    constant jsonb := '[2,5,10,30]';
   bad_words constant text[] := array['시발','씨발','ㅅㅂ','병신','ㅂㅅ','좆','존나','개새','새끼','fuck','shit','bitch','운영자','관리자','admin'];
   pf    jsonb;
@@ -298,6 +301,17 @@ begin
   elsif act = 'water' then
     if nowt - coalesce((pf ->> 'water_at')::float8, 0) < 8 then ok := false; why := 'too fast';
     else pf := pf || jsonb_build_object('water_at', nowt, 'xp', coalesce((pf ->> 'xp')::bigint, 0) + 1); end if;
+
+  elsif act = 'trade_snack' then                                       -- 마을 상점: 수확물 → 간식(가방)
+    if not (strades ? key) then return jsonb_build_object('ok', false, 'why', 'bad key'); end if;
+    k := 'crop:' || (strades -> key ->> 0); j := (strades -> key ->> 1)::int;
+    cnt := coalesce((w.bag ->> k)::int, 0);
+    if cnt < j then ok := false; why := 'empty';
+    else
+      if cnt = j then w.bag := w.bag - k; else w.bag := w.bag || jsonb_build_object(k, cnt - j); end if;
+      w.bag := w.bag || jsonb_build_object(key, coalesce((w.bag ->> key)::int, 0) + 1);
+      pf := jsonb_set(pf, '{xp}', to_jsonb(coalesce((pf ->> 'xp')::bigint, 0) + 1));
+    end if;
 
   elsif act = 'trade_bait' then
     if not (trades ? key) then return jsonb_build_object('ok', false, 'why', 'bad key'); end if;
