@@ -352,6 +352,7 @@
   .onbMain:disabled{opacity:.45;cursor:default}
   #memOnbBtn{margin-top:2px;width:100%;border:1px dashed rgba(180,150,110,.6);background:rgba(255,255,255,.5);
     border-radius:11px;padding:8px;font:700 11.5px/1 inherit;color:var(--ink2);font-family:inherit}
+  #memOnbBtn:disabled{border-style:solid;opacity:.75;cursor:default}
   body.night #memOnbBtn{background:rgba(52,62,98,.6);border-color:rgba(160,175,215,.35);color:#c6cfe6}
   /* ── 추모함 줌인 스포트라이트 페이드 — 선택한 단 위·아래를 배경으로 부드럽게 덮는다 ── */
   #zMaskT,#zMaskB{position:absolute;left:0;right:0;pointer-events:none;z-index:6;opacity:0;display:none;
@@ -5182,8 +5183,6 @@ function memTip(text){
   tipTimer=setTimeout(()=>{ if(memOpen) memSubEl.textContent=(uiTier+1)+'단 · '+tierNameOf(uiTier); },2400);
 }
 function renderMem(){
-  { const b=document.getElementById('memOnbBtn'), on=dogMeta.tier===uiTier;   // 방 아이와 이어진 칸은 하나뿐(12-24 사용자: 중복 안 되게)
-    b.disabled=on; b.textContent=on?'지금 방에 있는 아이예요':'이 아이를 방 아이로 데려오기'; }
   memTabsEl.innerHTML='';
   for(let i=0;i<3;i++){
     const b=document.createElement('button');
@@ -5202,7 +5201,7 @@ function renderMem(){
   memPassedEl.value=p.passed||'';
   if(memIntroEl.value!==(p.intro||'')) memIntroEl.value=p.intro||'';
   memClearEl.textContent='이 자리 비우기';
-  memOnbBtnEl.textContent=hasDogMade()?'강아지 변경 (사진·털색·견종)':'사진으로 우리 아이 강아지 만들기';
+  { const on=dogMeta.tier===uiTier, t=shelfState.tiers[uiTier]; memOnbBtnEl.style.display=(t&&(t.filled||t.name||t.photo))?'':'none'; memOnbBtnEl.disabled=on; memOnbBtnEl.textContent=on?'지금 방에 있는 아이예요':'이 아이를 방 아이로 데려오기'; }   // 12-24: 추모함 칸 → 방 아이(한 칸만)
 }
 function openMem(t){
   if(visitNope('추모함은 집주인만 꾸밀 수 있어요')) return;
