@@ -11,14 +11,17 @@
   const BODIES={
     pome:{dir:'assets/room3d/',tint:'warm'},
     pomerig:{dir:'assets/room3d/breeds/pomerig/',tint:'warm'},   // 시안: 그림 1장 움직이기(?rig=1, 미리보기에서만)                       // 크림 포메 인형(원본)
-    maltese:{dir:'assets/room3d/breeds/maltese/',tint:'light'},     // 흰 말티즈 인형(귀 처진 몸)
+    /* 12-24 말티즈 = 새 그림(긴 생머리) + 모든 모션을 피클 영상에서 뽑음. natDims: 모션 캔버스가 그림마다 달라 그림 크기를 그대로 쓴다.
+       v: 그림 캐시 갱신. bowlUV: 밥·물 먹을 때 입 위치(캔버스 비율, 코 위치 + 예전과 같은 아래 여유) */
+    maltese:{dir:'assets/room3d/breeds/maltese/',tint:'light',natDims:true,v:'1224vm',bowlUV:{eat:{u:0.231,v:1.133},drink:{u:0.138,v:0.972}}},
     poodle:{dir:'assets/room3d/breeds/poodle/',tint:'warm',baseL:0.57},  // 살구색 토이푸들 인형(곱슬 털, baseL = 털 밝기 중앙값 실측)
     chihuahua:{dir:'assets/room3d/breeds/chihuahua/',tint:'warm',baseL:0.67},  // 크림 치와와 인형(큰 귀, 가슴 흰 털은 채도가 낮아 거의 그대로)
     shihtzu:{dir:'assets/room3d/breeds/shihtzu/',tint:'warm',baseL:0.55,multi:true,sat:[0.26,0.40]},  // 흰+황갈 시츄 인형(황갈 얼룩만 털색이 바뀐다)
     jindo:{dir:'assets/room3d/breeds/jindo/',tint:'light'},                 // 흰 진돗개 인형(선 귀, 말린 꼬리)
     yorkie:{dir:'assets/room3d/breeds/yorkie/',tint:'warm',baseL:0.58,multi:true,sat:[0.25,0.40]},      // 황갈+회청 요크셔 인형(황갈 털만 털색이 바뀐다)
     bichon:{dir:'assets/room3d/breeds/bichon/',tint:'light'},               // 흰 비숑 인형(동그란 솜뭉치 머리, 곱슬 털)
-    corgi:{dir:'assets/room3d/breeds/corgi/',tint:'warm',baseL:0.63,multi:true,sat:[0.28,0.42]},       // 황갈+흰 웰시코기 인형(큰 선 귀, 황갈 털만 털색이 바뀐다)
+    /* 12-24 코기 = 새 그림(사용자가 고른 펠트 코기) + 모든 모션 피클 영상. natDims·v·bowlUV는 말티즈와 같은 뜻 */
+    corgi:{dir:'assets/room3d/breeds/corgi/',tint:'warm',baseL:0.64,multi:true,sat:[0.28,0.42],natDims:true,v:'1224vc',bowlUV:{eat:{u:0.25,v:1.107},drink:{u:0.232,v:1.051}}},       // 황갈+흰 웰시코기 인형(큰 선 귀, 황갈 털만 털색이 바뀐다)
     golden:{dir:'assets/room3d/breeds/golden/',tint:'warm',baseL:0.64},     // 금빛 골든리트리버 인형(처진 귀)
     beagle:{dir:'assets/room3d/breeds/beagle/',tint:'warm',baseL:0.48,multi:true,sat:[0.28,0.42]}      // 검정·황갈·흰 비글 인형(황갈 털만 털색이 바뀐다)
   };
@@ -55,7 +58,7 @@
     jindo:{orig:['백구',[244,242,236]],list:[['연황구',[232,200,146]],['황구',[214,160,96]],['재구',[176,171,166]]]},
     yorkie:{orig:['탠',[200,136,75]],list:[['골드탠',[216,164,96]],['진한 탠',[178,110,58]]]},
     chihuahua:{orig:['폰',[205,160,110]],list:[['크림',[240,220,182]],['레드',[192,112,62]],['초콜릿',[118,76,52]],['화이트',W_],['블랙',BK_]]},
-    corgi:{orig:['레드',[222,130,52]],list:[['폰',[222,168,104]],['진한 레드',[172,98,54]]]},
+    corgi:{orig:['레드',[214,154,88]],list:[['폰',[234,198,142]],['진한 레드',[176,96,48]]]},
     golden:{orig:['골든',[214,154,66]],list:[['크림',[240,222,180]],['라이트 골든',[230,192,124]],['다크 골든',[192,124,60]]]},
     beagle:{orig:['탠',[180,116,62]],list:[['폰',[214,166,112]],['레드',[182,102,54]]]},
     mix:{orig:['원래',[205,160,110]],list:[['화이트',W_],['크림',[236,208,160]],['폰',[214,160,96]],['브라운',[150,96,58]],['그레이',[170,168,165]],['블랙',BK_]]}
@@ -98,7 +101,7 @@
     if(B.tint==='light'){
       /* 흰 몸: 채도가 거의 없는 밝은 털만 바꾼다. 눈·코(어둡다)·혀·발바닥(분홍·갈색, 채도 있다)은 그대로 */
       for(let i=0;i<p.length;i+=4){
-        if(p[i+3]===0) continue;
+        if(p[i+3]===0||p[i+3]===254) continue;   // 254 = 사람 손(쓰담 컷) — 털색 안 입힘
         const r=p[i], gg=p[i+1], b=p[i+2];
         const mx=Math.max(r,gg,b), mn=Math.min(r,gg,b);
         const sat=(mx-mn)/(mx+0.001);
@@ -116,7 +119,7 @@
     /* 여러 색 몸(multi)은 흰 털(채도 0.1~0.25)까지 물들지 않게 채도 문턱을 올린다(B.sat = [시작, 끝]) */
     const s0=B.sat?B.sat[0]:0.06, sw=B.sat?(B.sat[1]-B.sat[0]):0.12;
     for(let i=0;i<p.length;i+=4){
-      if(p[i+3]===0) continue;
+      if(p[i+3]===0||p[i+3]===254) continue;   // 254 = 사람 손(쓰담 컷) — 털색 안 입힘
       const r=p[i], gg=p[i+1], b=p[i+2];
       const mx=Math.max(r,gg,b), mn=Math.min(r,gg,b);
       const sat=(mx-mn)/(mx+0.001);
@@ -135,7 +138,8 @@
      여기 없는 몸은 예전 8컷 그림(pome_walk_f1~8). dims = 캔버스 [폭,높이,아래 여백](기본 300×272, 픽셀 배율은 예전과 같음) */
   const WALKV={
     pome:{n:20,v:'1224v1'}, jindo:{n:21,v:'1224v1'}, chihuahua:{n:20,v:'1224v1'}, shihtzu:{n:23,v:'1224v1'},
-    yorkie:{n:24,v:'1224v1'}, golden:{n:24,v:'1224v1'}, beagle:{n:24,v:'1224v1'}
+    yorkie:{n:24,v:'1224v1'}, golden:{n:24,v:'1224v1'}, beagle:{n:24,v:'1224v1'},
+    maltese:{n:21,v:'1224vm',dims:[300,290,0]}, corgi:{n:24,v:'1224vc'}
   };
   function walkSpec(body){ const j=WALKV[body]; return j?{n:j.n,dt:j.dt||1/24,v:j.v,dims:j.dims||[300,272,0]}:null; }
   window.GureumDog={DOG_KEY,BODIES,BREEDS,bodyOf,validCoat,readLook,recolorCanvas,COAT_BASE_L,COAT_LIGHT_L,WALKV,walkSpec,COATS,coatsOf,snapCoat,coatName};

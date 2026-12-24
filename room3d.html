@@ -3634,7 +3634,7 @@ async function swapDogBody(body){
   const spec=walkSpecOf(body);
   for(const [n,t] of Object.entries(SPR)){
     if(!t||/^wk\d+$/.test(n)) continue;          // 걷기 컷은 아래에서 새 몸 컷 수대로
-    jobs.push(loadImg(dir+'mot_'+n+'.webp?v=1223k7').then(im=>[t,im]));   // 12-23 전 동작 크기 맞춤(캐시 갱신)
+    jobs.push(loadImg(dir+'mot_'+n+'.webp?v='+motVer(body)).then(im=>[t,im]));   // 12-23 전 동작 크기 맞춤(캐시 갱신)
   }
   for(let i=1;i<=spec.n;i++) jobs.push(loadImg(dir+spec.file(i)).then(im=>['wk'+i,im]));
   let got;
@@ -6033,9 +6033,9 @@ function loadMotionTex(){
       const n=q.shift();
       for(let k=0;k<3;k++){
         try{
-          const b=dogBodyWant, t=await loadDogTex(BODIES[b].dir+'mot_'+n+'.webp?v=1223k7');
+          const b=dogBodyWant, t=await loadDogTex(BODIES[b].dir+'mot_'+n+'.webp?v='+motVer(b));
           if(b!==dogBodyWant){                    // 받는 사이 몸이 바뀌었으면 새 몸 그림으로 다시
-            const im=await loadImg(BODIES[dogBodyWant].dir+'mot_'+n+'.webp?v=1223k7');
+            const im=await loadImg(BODIES[dogBodyWant].dir+'mot_'+n+'.webp?v='+motVer(dogBodyWant));
             t.userData.src=im; t.image=dogLook.coat?recolorCanvas(im,dogLook.coat,dogBodyWant):im; t.needsUpdate=true;
           }
           SPR[n]=t; break;
@@ -6050,6 +6050,14 @@ function loadMotionTex(){
   return Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]).then(()=>{ window.__MOT_READY__=true; });
 }
 /* 포즈 지정 — 걷기·추가 모션이 같은 메시·머티리얼을 공유한다 */
+/* 12-24 영상으로 뽑은 몸(BODIES[].natDims)은 견종마다 모션 캔버스 크기가 다르다(긴 털·꼬리) → 그림 실제 크기를 쓴다.
+   픽셀 배율·바닥 여백·가로 보정은 표(MOT_TABLE·MOT_SCALE·MOT_OFFX) 그대로라 체구와 바닥선은 다른 몸과 같다. */
+function motVer(b){ return (BODIES[b]&&BODIES[b].v)||'1223k7'; }
+function texDims(tex,base){
+  const B=BODIES[dogBody], im=tex&&(tex.userData&&tex.userData.src||tex.image);
+  if(B&&B.natDims&&im&&(im.naturalWidth||im.width)) return [im.naturalWidth||im.width, im.naturalHeight||im.height, base[2]];
+  return base;
+}
 function setDogPose(g,n){
   if(!dogMat||!dogMesh) return false;
   const grp=(g==='walk')?null:MOTS[g];
@@ -6057,7 +6065,7 @@ function setDogPose(g,n){
   if(!names) return false;
   const key=names[((n|0)%names.length+names.length)%names.length];
   const tex=SPR[key]; if(!tex) return false;
-  const dims=(g==='walk')?WALK.dims:MOT_TABLE[names[0]];
+  const dims=(g==='walk')?WALK.dims:texDims(tex,MOT_TABLE[names[0]]);
   const ms=MOT_SCALE[g]||1;                 // 모션별 체구 1:1 보정
   const k=DOG_H/250*ms;
   const gk=g+'|'+dims[0]+'x'+dims[1]+'|'+ms.toFixed(3);
@@ -7049,7 +7057,7 @@ function bowlWorld(kind){
 /* 포즈 그룹의 캔버스(u,v)가 강아지 발밑 원점에서 얼마나 떨어졌는지 */
 const _camR=new THREE.Vector3(), _camU=new THREE.Vector3();
 function poseCanvasOffset(g,u,v,face,out){
-  const dims=(g==='walk')?WALK.dims:MOT_TABLE[MOTS[g].names[0]];
+  const dims=(g==='walk')?WALK.dims:texDims(SPR[MOTS[g].names[0]],MOT_TABLE[MOTS[g].names[0]]);
   const ms=MOT_SCALE[g]||1, k=DOG_H/250*ms;
   const w=dims[0]*k, h=dims[1]*k, gnd=(dims[2]||0)*k;
   const lx=(MOT_OFFX[g]||0)*w+(u-0.5)*w;
@@ -7080,7 +7088,7 @@ function bowlSpot(kind){
   const k=(kind==='water')?'water':'food';
   const g=(k==='water')?'drink':'eat';
   const bw=bowlWorld(k); if(!bw) return null;
-  const uv=BOWL_UV[g];
+  const BU=BODIES[dogBody]&&BODIES[dogBody].bowlUV, uv=(BU&&BU[g])||BOWL_UV[g];   // 영상 몸은 입 위치가 달라 몸마다 따로
   let sp=dogSpotForCanvasPoint(g,uv.u,uv.v,bw,'left',0);
   if(!sp) return null;
   const y0=groundAt(sp.x,sp.z);

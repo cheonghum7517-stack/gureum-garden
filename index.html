@@ -812,9 +812,11 @@ const dog=standCard(0); const DOG_H=0.58; dog.scale.set(DOG_H*284/250,DOG_H*STAN
    방(room3d)과 같은 표로 '픽셀 1개 = 같은 크기'에 맞추고, 모션별 체구 배율(MOT_SCALE)도 방과 같게 쓴다. 걷기 크기는 예전 그대로. */
 const DOG_GRP={walk:{d:[284,250,0],ms:0.96},stand:{d:[301,248,7],ms:1.05},idleq:{d:[301,248,7],ms:1.176},snk:{d:[301,248,7],ms:1.05},belly:{d:[345,220,7],ms:1.071}};
 const DOG_SINK=0.04*DOG_H*STAND_K;                    // 발이 그림자에 살짝 묻히게(예전과 같은 깊이)
-let myWalkV=null;                                     // 12-24 영상 걷기(dog-look.js walkSpec) — 없으면 예전 8컷
+let myWalkV=null, myNat=false;   // myNat: 영상으로 뽑은 몸 = 모션 캔버스가 견종마다 달라 그림 실제 크기를 씀
+const natD=(tex,d,nat)=>{const im=nat&&tex&&tex.image;return(im&&im.width)?[im.width,im.height,d[2]]:d};
+                                    // 12-24 영상 걷기(dog-look.js walkSpec) — 없으면 예전 8컷
 function dogFrame(tex,g,y0,hop){
-  const G=DOG_GRP[g], k=DOG_H/250*G.ms/0.96, d=(g==='walk'&&myWalkV)?myWalkV.dims:G.d;
+  const G=DOG_GRP[g], k=DOG_H/250*G.ms/0.96, d=(g==='walk'&&myWalkV)?myWalkV.dims:natD(tex,G.d,myNat);
   if(dog.material.map!==tex){dog.material.map=tex;dog.material.needsUpdate=true}
   dog.scale.set(d[0]*k,d[1]*k*STAND_K,1);
   dog.position.y=y0-DOG_SINK-d[2]*k*STAND_K+(hop||0);
@@ -834,8 +836,8 @@ async function loadDogLook(){
     g.translate(c.width,0);g.scale(-1,1);g.drawImage(src,0,0);return tex(c)};
   const ws=G.walkSpec?G.walkSpec(body):null;
   const walk=await Promise.all(ws?Array.from({length:ws.n},(_,i)=>img(dir+'walkv_f'+(i+1)+'.webp?v='+ws.v)):[1,2,3,4,5,6,7,8].map(i=>img(dir+'pome_walk_f'+i+'.webp?v=1223w2')));
-  myWalkV=ws;
-  const idle=await img(dir+(body==='pome'?'mot_idle1.webp':'mot_idle_l01.webp?v=1223k3'));
+  myWalkV=ws; myNat=!!G.BODIES[body].natDims; const mv='?v='+(G.BODIES[body].v||'1223k3');
+  const idle=await img(dir+(body==='pome'?'mot_idle1.webp':'mot_idle_l01.webp'+mv));
   walk.forEach(im=>{if(im){dogTex.push(paint(im,false));dogTexR.push(paint(im,true))}});
   if(idle){dogIdle=paint(idle,false);dogIdleR=paint(idle,true)}
   window.__villageDog={breed:look.breed,body,coat:look.coat,frames:dogTex.length};
@@ -843,7 +845,7 @@ async function loadDogLook(){
   setTimeout(async()=>{
     const pad=i=>String(i).padStart(2,'0');
     const sets=[['idleq',12,i=>'mot_idleq_s'+pad(i)],['snk',5,i=>'mot_snk'+i],['belly',12,i=>'mot_belly_s'+pad(i)]];
-    for(const [g,n,f] of sets){const ims=await Promise.all(Array.from({length:n},(_,i)=>img(dir+f(i+1)+'.webp?v=1223k3')));
+    for(const [g,n,f] of sets){const ims=await Promise.all(Array.from({length:n},(_,i)=>img(dir+f(i+1)+'.webp'+mv)));
       ims.forEach(im=>{if(im){dogAct[g].push(paint(im,false));dogAct[g+'R'].push(paint(im,true))}})}
     window.__villageDog.act={idleq:dogAct.idleq.length,snk:dogAct.snk.length,belly:dogAct.belly.length};
   },1200);
@@ -1549,10 +1551,10 @@ const NET=(()=>{
       const tex=cv=>{const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t};
       const paint=(im,flip)=>{const src=G.recolorCanvas(im,coat||null,body);if(!flip)return tex(src);const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d');g.translate(c.width,0);g.scale(-1,1);g.drawImage(src,0,0);return tex(c)};
       const pad=i=>String(i).padStart(2,'0'); const s={walk:[],walkR:[],idle:null,idleR:null,idleq:[],idleqR:[],snk:[],snkR:[],belly:[],bellyR:[]};
-      const ws=G.walkSpec?G.walkSpec(body):null; s.walkV=ws;
+      const ws=G.walkSpec?G.walkSpec(body):null; s.walkV=ws; s.nat=!!G.BODIES[body].natDims; const mv='?v='+(G.BODIES[body].v||'1223k3');
       const lists=[ws?['walk',ws.n,i=>'walkv_f'+i+'.webp?v='+ws.v+'#']:['walk',8,i=>'pome_walk_f'+i+'.webp?v=1223w2#'],['idleq',12,i=>'mot_idleq_s'+pad(i)],['snk',5,i=>'mot_snk'+i],['belly',12,i=>'mot_belly_s'+pad(i)]];
-      for(const [g,n,f] of lists){const ims=await Promise.all(Array.from({length:n},(_,i)=>img(dir+f(i+1)+'.webp?v=1223k3')));ims.forEach(im=>{if(im){s[g].push(paint(im,false));s[g+'R'].push(paint(im,true))}})}
-      const idle=await img(dir+(body==='pome'?'mot_idle1.webp':'mot_idle_l01.webp?v=1223k3')); if(idle){s.idle=paint(idle,false);s.idleR=paint(idle,true)}
+      for(const [g,n,f] of lists){const ims=await Promise.all(Array.from({length:n},(_,i)=>img(dir+f(i+1)+'.webp'+mv)));ims.forEach(im=>{if(im){s[g].push(paint(im,false));s[g+'R'].push(paint(im,true))}})}
+      const idle=await img(dir+(body==='pome'?'mot_idle1.webp':'mot_idle_l01.webp'+mv)); if(idle){s.idle=paint(idle,false);s.idleR=paint(idle,true)}
       return s;
     })();
     SETS.set(key,pr); return pr;
@@ -1578,7 +1580,7 @@ const NET=(()=>{
     if(!set||!set.walk.length){mesh.visible=sh.visible=false;return}
     mesh.visible=sh.visible=true;
     const R=q.face>0, y0=heightAt(q.x,q.z)+FOOT; mesh.position.x=q.x; mesh.position.z=q.z;
-    const put=(tex,g,hop)=>{const G=DOG_GRP[g],k=DOG_H/250*G.ms/0.96,d=(g==='walk'&&set.walkV)?set.walkV.dims:G.d;if(mesh.material.map!==tex){mesh.material.map=tex;mesh.material.needsUpdate=true}
+    const put=(tex,g,hop)=>{const G=DOG_GRP[g],k=DOG_H/250*G.ms/0.96,d=(g==='walk'&&set.walkV)?set.walkV.dims:natD(tex,G.d,set.nat);if(mesh.material.map!==tex){mesh.material.map=tex;mesh.material.needsUpdate=true}
       mesh.scale.set(d[0]*k,d[1]*k*STAND_K,1);mesh.position.y=y0-DOG_SINK-d[2]*k*STAND_K+(hop||0)};
     if(q.react&&!q.moving){const r=q.react;r.t+=dt;const L=set[R?r.g+'R':r.g];
       if(r.t>=r.dur||!L.length)q.react=null;
