@@ -3576,7 +3576,7 @@ const WALKV={
 const WALK_OLD={video:false,n:8,dt:FRAME_DT,speed:DOG_SPEED,dims:[284,250,0],file:i=>`pome_walk_f${i}.webp?v=1223w7`};
 function walkSpecOf(b){
   const j=WALKV[b]; if(!j) return WALK_OLD;
-  return {video:true,n:j.n,dt:j.dt,speed:j.speed||DOG_SPEED,dims:[300,272,0],file:i=>`walkv_f${i}.webp?v=${j.v}`};
+  return {video:true,n:j.n,dt:j.dt,speed:j.speed||DOG_SPEED,dims:j.dims||[300,272,0],file:i=>`walkv_f${i}.webp?v=${j.v}`};
 }
 let WALK=WALK_OLD;
 let WALK_NAMES=Array.from({length:8},(_,i)=>'wk'+(i+1));
