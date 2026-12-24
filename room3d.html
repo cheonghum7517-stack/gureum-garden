@@ -2069,6 +2069,22 @@ function saveShelf(){
 let FIRST_VISIT=false;
 try{ FIRST_VISIT=!localStorage.getItem(SHELF_KEY)&&!localStorage.getItem('gureum_room3d_dog_v1'); }catch(e){}
 shelfState=loadShelfState();
+/* 마을에서 '우리 아이 데려오기'로 등록한 아이(12-24, index.html PUP_KEY) — 추모함 첫 칸이 비어 있으면 이름·견종·사진을 옮기고 지운다.
+   모습(견종·털색)은 마을이 이미 gureum_room3d_dog_v1에 넣어 두어서 처음 화면(온보딩)은 다시 안 뜬다 */
+try{
+  const q=JSON.parse(localStorage.getItem('gureum_village_pup_v1')||'null'), t0=shelfState.tiers[0];
+  if(q&&typeof q==='object'){
+    if(t0&&(!localStorage.getItem(SHELF_KEY)||!t0.filled||(t0.name==='포메'&&!t0.photo))){   // 아직 기본 방(견본 '포메')이면
+      if(typeof q.name==='string'&&q.name.trim()) t0.name=q.name.trim().slice(0,12); else if(t0.name==='포메') t0.name='';
+      if(typeof q.breed==='string'&&q.breed) t0.breed=q.breed.slice(0,16);
+      if(typeof q.photo==='string'&&q.photo.startsWith('data:image/')) t0.photo=q.photo;
+      t0.filled=true;
+      localStorage.setItem(SHELF_KEY,JSON.stringify(shelfState));
+      setTimeout(()=>{ try{ cloudDirty(); }catch(e){} },0);
+    }
+    localStorage.removeItem('gureum_village_pup_v1');
+  }
+}catch(e){}
 
 /* --- 일기장 저장소(단별) — 자리를 비워도 일기는 남는다 --- */
 let diaryStore={0:[],1:[],2:[]};
