@@ -1262,7 +1262,7 @@ function openTrade(){
     const it=document.createElement('div');it.className='it';
     const i=document.createElement('img');i.src=SNACK_IMG(sid);i.alt='';i.className='ic';it.appendChild(i);
     const nm=document.createElement('div');nm.className='nm';nm.append(BAG_SNACK[sid]);
-    const sub=document.createElement('span');sub.className='sub';sub.textContent=c.name+' '+n+'개 → 간식 1개 · 가진 '+c.name+' '+have+'개 · 가방의 간식 '+own+'개';nm.appendChild(sub);it.appendChild(nm);
+    const sub=document.createElement('span');sub.className='sub';sub.textContent=c.name+' '+n+'개로 하나 · 가진 '+c.name+' '+have+'개 · 가방에 '+own+'개';nm.appendChild(sub);it.appendChild(nm);
     const b=document.createElement('button');b.className='pri';b.textContent='바꾸기';b.disabled=have<n;b.onclick=()=>tradeSnack(sid);it.appendChild(b);
     list.appendChild(it)});
   $('fishHelp').textContent='밭 한 번 거두면 간식 하나쯤 돼요 · 바꾼 간식은 방에서 아이에게 줘요';
@@ -1273,7 +1273,8 @@ async function tradeSnack(sid){if(fishBusy)return;const t=GAME.SNACK_TRADES.find
   if((loadWallet().bag['crop:'+t[1]]|0)<t[2]){toast(c.name+'이(가) '+t[2]+'개 있어야 해요 · 텃밭에서 길러요',3000);return}
   fishBusy=true;const r=await fishAct('trade_snack',sid);fishBusy=false;
   if(!r.ok){toast(fishWhy(r.why),3000);return}
-  toast(c.name+' '+t[2]+'개를 '+BAG_SNACK[sid]+'(으)로 바꿨어요 · 가방에 담았어요',2600);openTrade();dogCheer('buy')}
+  const nm=BAG_SNACK[sid],z=nm.charCodeAt(nm.length-1)-0xAC00,ro=(z<0||z%28===0||z%28===8)?'로':'으로';
+  toast(c.name+' '+t[2]+'개를 '+nm+ro+' 바꿨어요 · 가방에 담았어요',2600);openTrade();dogCheer('buy')}
 /* 던지기 */
 const WATER_Y=0.07;
 const fishLine=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(13*3),3));
