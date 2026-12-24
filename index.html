@@ -228,7 +228,7 @@
 </style>
 <script src="/assets/shared/game-rules.js?v=20261223c"></script>
 <script src="/assets/shared/paw-wallet.js?v=20261223b"></script>
-<script src="/assets/shared/dog-look.js?v=20261224e"></script>
+<script src="/assets/shared/dog-look.js?v=20261224f"></script>
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -1147,8 +1147,8 @@ $('seedX').onclick=closeSheets;
 /* ---------- 10-2. 낚시 (12-22·23 사용자 확정) ----------
    · 물가·데크·다리 어디서든. 사람이 미끼 끼우기 → 던지기 → 기다리기 → 입질 → 당기기 → 잡았다(그림 8컷, 남·여)
    · 낚싯줄·찌는 코드로 그린다. 찌는 물 위에서 까딱이다가 입질 때 물속으로 쏙 잠긴다(사용자: "찌가 내려가면서 연못에 파묻혀야").
-   · 미끼 2종: 지렁이(기본, 발도장 2) · 떡밥 경단(단호박이나 블루베리 1개와 바꿈, 희귀·전설 확률 3배). 던질 때마다 1개씩 쓴다.
-   · 물고기 20종(흔함10·귀함6·희귀3·전설1), 팔면 3·6·15·40. 하루 5번. 처음 잡은 종은 도감에 남는다(once의 fish:<id>).
+   · 미끼 5종(game-rules.js BAITS): 지렁이(발도장 1·땅파기 공짜)·당근·고구마·단호박·블루베리. 던질 때마다 1개씩 쓴다.
+   · 물고기 20종(흔함10·귀함6·희귀3·전설1), 팔면 2·6·15·40, 종류마다 하루 20마리까지. 횟수 제한 없음. 처음 잡은 종은 도감에 남는다(once의 fish:<id>).
    · 계정: 서버 paw_wallet(buy_bait·trade_bait·fish·sell_fish)이 미끼·횟수를 세고 물고기를 정한다(supabase-wallet.sql과 숫자를 같게).
      게스트: 같은 규칙을 이 기기 지갑에서. */
 const FISHING=true;
@@ -1408,7 +1408,7 @@ function placeInfo(p){
     return{at:h.plotFront,show:()=>card(p.no+'호 텃밭','집주인만 가꿀 수 있는 텃밭이에요.',[['닫기',closeSheets]])};
   }
   if(p.kind==='lake'){let at=FISH;if(p.x!==undefined){const c=nearestFree(p.x,p.z);if(c)at={x:cellC(c[0]),z:cellC(c[1])}}
-    return{at,show:()=>FISHING?card('연못','물가나 데크·다리 어디서든 하루 5번 낚시해요. 미끼를 끼워 던지고, 찌가 쏙 잠기면 당겨요.',[['낚시하기',()=>openFish(),true],['닫기',closeSheets]])
+    return{at,show:()=>FISHING?card('연못','물가·데크·다리 어디서든 횟수 제한 없이 낚시해요. 미끼를 끼워 던지고, 찌가 쏙 잠기면 바로 당겨요. 지렁이는 연못가 땅을 파면 공짜로 나와요. 잡은 물고기는 종류마다 하루 20마리까지 팔 수 있어요.',[['낚시하기',()=>openFish(),true],['닫기',closeSheets]])
       :card('연못','데크를 따라 걷거나 정자에서 쉬어 가요.',[['닫기',closeSheets,true]])}}
   if(p.kind==='shop')return{at:SHOP.door,show:()=>card('마을 상점','씨앗·간식·추모함 소품을 발도장으로 사고, 남은 수확물을 팔아요. (시안이라 아직 동작 없음)',[['구경하기',()=>toast('상점은 다음 단계에서 열려요 (시안)'),true],['닫기',closeSheets]])};
   if(p.kind==='stop')return{at:STOP,show:()=>card('구름 정류장','링크로 놀러 온 손님이 여기 도착해요.',[['닫기',closeSheets]])};
