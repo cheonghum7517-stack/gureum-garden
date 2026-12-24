@@ -3615,7 +3615,7 @@ function dogMetaMigrate(){
   let raw=null; try{ raw=localStorage.getItem(DOG_KEY); }catch(e){}
   if(!raw) return;                                                     // 아이를 아직 안 만든 방
   const p=shelfState&&shelfState.tiers&&shelfState.tiers[0];
-  if(p&&p.filled&&p.name&&p.name!=='포메') dogMeta.name=String(p.name).slice(0,12);
+  if(p&&p.filled&&p.name&&p.name!=='포메'){ dogMeta.name=String(p.name).slice(0,12); dogMeta.tier=0; }   // 예전엔 첫 칸 아이가 곧 방 아이였음
   if(p&&p.photo) dogMeta.photo=p.photo;
   dogMeta.has=true; if(!VISIT) saveDogLook();   // 손님 화면은 읽기만
 }
