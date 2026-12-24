@@ -5750,6 +5750,7 @@ window.__ground=(x,z)=>groundAt(x,z);
 window.__box=id=>{const p=propById(id); if(!p) return null; const b=solidBox(p);
   return [+b.min.x.toFixed(2),+b.max.x.toFixed(2),+b.min.z.toFixed(2),+b.max.z.toFixed(2),+b.max.y.toFixed(2)];};
 window.__dogAt=(x,z)=>{ setDogPos(x,z); dog.path=[]; dog.tween=null; dog.pendingSettle=null; dog.pendingBowl=null; report(); return window.__REPORT__.dog; };
+window.__swapBody=(b)=>swapDogBody(b);   // 검사용: 그림만 다른 견종 몸으로(저장 안 함)
 window.__dogFrame=(i)=>{ dog.frame=i%WALK_NAMES.length; syncDogFrame(dog.frame); };
 window.__dogReact=dogReact;
 window.__framing=(tx,ty,tz,half)=>{
