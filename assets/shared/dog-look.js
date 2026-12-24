@@ -14,13 +14,13 @@
     maltese:{dir:'assets/room3d/breeds/maltese/',tint:'light'},     // 흰 말티즈 인형(귀 처진 몸)
     poodle:{dir:'assets/room3d/breeds/poodle/',tint:'warm',baseL:0.57},  // 살구색 토이푸들 인형(곱슬 털, baseL = 털 밝기 중앙값 실측)
     chihuahua:{dir:'assets/room3d/breeds/chihuahua/',tint:'warm',baseL:0.67},  // 크림 치와와 인형(큰 귀, 가슴 흰 털은 채도가 낮아 거의 그대로)
-    shihtzu:{dir:'assets/room3d/breeds/shihtzu/',tint:'warm',baseL:0.735,multi:true},  // 흰+황갈 시츄 인형(황갈 얼룩만 털색이 바뀐다)
+    shihtzu:{dir:'assets/room3d/breeds/shihtzu/',tint:'warm',baseL:0.55,multi:true,sat:[0.26,0.40]},  // 흰+황갈 시츄 인형(황갈 얼룩만 털색이 바뀐다)
     jindo:{dir:'assets/room3d/breeds/jindo/',tint:'light'},                 // 흰 진돗개 인형(선 귀, 말린 꼬리)
-    yorkie:{dir:'assets/room3d/breeds/yorkie/',tint:'warm',baseL:0.58,multi:true},      // 황갈+회청 요크셔 인형(황갈 털만 털색이 바뀐다)
+    yorkie:{dir:'assets/room3d/breeds/yorkie/',tint:'warm',baseL:0.58,multi:true,sat:[0.25,0.40]},      // 황갈+회청 요크셔 인형(황갈 털만 털색이 바뀐다)
     bichon:{dir:'assets/room3d/breeds/bichon/',tint:'light'},               // 흰 비숑 인형(동그란 솜뭉치 머리, 곱슬 털)
-    corgi:{dir:'assets/room3d/breeds/corgi/',tint:'warm',baseL:0.63,multi:true},       // 황갈+흰 웰시코기 인형(큰 선 귀, 황갈 털만 털색이 바뀐다)
+    corgi:{dir:'assets/room3d/breeds/corgi/',tint:'warm',baseL:0.63,multi:true,sat:[0.28,0.42]},       // 황갈+흰 웰시코기 인형(큰 선 귀, 황갈 털만 털색이 바뀐다)
     golden:{dir:'assets/room3d/breeds/golden/',tint:'warm',baseL:0.64},     // 금빛 골든리트리버 인형(처진 귀)
-    beagle:{dir:'assets/room3d/breeds/beagle/',tint:'warm',baseL:0.58,multi:true}      // 검정·황갈·흰 비글 인형(황갈 털만 털색이 바뀐다)
+    beagle:{dir:'assets/room3d/breeds/beagle/',tint:'warm',baseL:0.48,multi:true,sat:[0.28,0.42]}      // 검정·황갈·흰 비글 인형(황갈 털만 털색이 바뀐다)
   };
   const BREEDS=[
     {id:'pome',label:'포메라니안',body:'pome'},{id:'maltese',label:'말티즈',body:'maltese'},
@@ -41,6 +41,38 @@
   const COAT_LIGHT_L=0.88;                                // 흰 말티즈 인형 털 밝기 중앙값(실측)
   function validCoat(c){
     return (Array.isArray(c)&&c.length===3&&c.every(v=>Number.isFinite(v)&&v>=0&&v<=255))?c.map(v=>Math.round(v)):null;
+  }
+  /* 12-24 견종별 털색 칸 — 실제로 흔한 털색만(견종 표준·흔한 색 조사). 자유 색 고르기는 없다.
+     orig = 털색을 안 입힌 인형 그대로의 이름과 대표색(사진 색을 가장 가까운 칸으로 맞출 때 쓴다).
+     여러 색 견종(시츄·요크셔·코기·비글)은 황갈 부분만 바뀐다. */
+  const W_=[250,246,238], BK_=[60,55,54];
+  const COATS={
+    pome:{orig:['크림',[235,210,176]],list:[['오렌지',[228,154,76]],['레드',[200,112,54]],['화이트',W_],['블랙',BK_]]},
+    maltese:{orig:['화이트',[244,242,236]],list:[['아이보리',[246,236,212]]]},
+    bichon:{orig:['화이트',[244,242,236]],list:[['크림',[244,230,200]]]},
+    poodle:{orig:['애프리콧',[193,135,77]],list:[['크림',[238,216,174]],['레드',[178,94,52]],['브라운',[120,76,52]],['화이트',W_],['실버',[178,178,178]],['블랙',BK_]]},
+    shih:{orig:['골드',[205,160,112]],list:[['레드골드',[192,112,56]],['브라운',[122,80,56]],['블랙',BK_]]},
+    jindo:{orig:['백구',[244,242,236]],list:[['연황구',[232,200,146]],['황구',[214,160,96]],['재구',[176,171,166]]]},
+    yorkie:{orig:['탠',[200,136,75]],list:[['골드탠',[216,164,96]],['진한 탠',[178,110,58]]]},
+    chihuahua:{orig:['폰',[205,160,110]],list:[['크림',[240,220,182]],['레드',[192,112,62]],['초콜릿',[118,76,52]],['화이트',W_],['블랙',BK_]]},
+    corgi:{orig:['레드',[222,130,52]],list:[['폰',[222,168,104]],['진한 레드',[172,98,54]]]},
+    golden:{orig:['골든',[214,154,66]],list:[['크림',[240,222,180]],['라이트 골든',[230,192,124]],['다크 골든',[192,124,60]]]},
+    beagle:{orig:['탠',[180,116,62]],list:[['폰',[214,166,112]],['레드',[182,102,54]]]},
+    mix:{orig:['원래',[205,160,110]],list:[['화이트',W_],['크림',[236,208,160]],['폰',[214,160,96]],['브라운',[150,96,58]],['그레이',[170,168,165]],['블랙',BK_]]}
+  };
+  function coatsOf(breed){ return COATS[breed]||COATS.mix; }
+  /* 사진에서 뽑은 색 → 그 견종 칸 중 가장 가까운 색(원래 색이 가장 가까우면 null = 털색 안 입힘) */
+  function snapCoat(breed,c){
+    c=validCoat(c); if(!c) return null;
+    const P=coatsOf(breed), d=(a)=>{const r=(a[0]+c[0])/2, dr=a[0]-c[0], dg=a[1]-c[1], db=a[2]-c[2];
+      return (2+r/256)*dr*dr+4*dg*dg+(2+(255-r)/256)*db*db;};
+    let best=null, bd=d(P.orig[1]);
+    for(const e of P.list){ const v=d(e[1]); if(v<bd){bd=v;best=e[1].slice();} }
+    return best;
+  }
+  function coatName(breed,c){
+    const P=coatsOf(breed); if(!c) return P.orig[0];
+    const e=P.list.find(x=>x[1].join()===validCoat(c).join()); return e?e[0]:null;
   }
   /* 이 기기에 저장된 우리 아이 모습 */
   function readLook(){
@@ -81,13 +113,15 @@
       g.putImageData(d,0,0);
       return c;
     }
+    /* 여러 색 몸(multi)은 흰 털(채도 0.1~0.25)까지 물들지 않게 채도 문턱을 올린다(B.sat = [시작, 끝]) */
+    const s0=B.sat?B.sat[0]:0.06, sw=B.sat?(B.sat[1]-B.sat[0]):0.12;
     for(let i=0;i<p.length;i+=4){
       if(p[i+3]===0) continue;
       const r=p[i], gg=p[i+1], b=p[i+2];
       const mx=Math.max(r,gg,b), mn=Math.min(r,gg,b);
       const sat=(mx-mn)/(mx+0.001);
       const L=(0.299*r+0.587*gg+0.114*b)/255;
-      let w1=(sat-0.06)/0.12; w1=w1<0?0:(w1>1?1:w1);
+      let w1=(sat-s0)/sw; w1=w1<0?0:(w1>1?1:w1);
       let w2=(L-0.18)/0.15;   w2=w2<0?0:(w2>1?1:w2);
       const wt=w1*w2; if(wt<=0) continue;
       const k=L/(B.baseL||COAT_BASE_L);
@@ -104,5 +138,5 @@
     yorkie:{n:24,v:'1224v1'}, golden:{n:24,v:'1224v1'}, beagle:{n:24,v:'1224v1'}
   };
   function walkSpec(body){ const j=WALKV[body]; return j?{n:j.n,dt:j.dt||1/24,v:j.v,dims:j.dims||[300,272,0]}:null; }
-  window.GureumDog={DOG_KEY,BODIES,BREEDS,bodyOf,validCoat,readLook,recolorCanvas,COAT_BASE_L,COAT_LIGHT_L,WALKV,walkSpec};
+  window.GureumDog={DOG_KEY,BODIES,BREEDS,bodyOf,validCoat,readLook,recolorCanvas,COAT_BASE_L,COAT_LIGHT_L,WALKV,walkSpec,COATS,coatsOf,snapCoat,coatName};
 })();

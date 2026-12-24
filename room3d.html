@@ -263,6 +263,7 @@
   .onbSw button{width:30px;height:30px;border-radius:50%;border:2px solid #fff;padding:0;
     box-shadow:0 0 0 1px rgba(150,120,85,.5)}
   .onbSw button.on{box-shadow:0 0 0 2.5px var(--accent)}
+  .onbSwName{margin:-6px 0 10px;min-height:14px;font-size:11px;font-weight:700;color:var(--ink2)}
   .onbSw button.orig{background:#fffaf1;color:var(--ink2);font:800 9px/1 inherit;letter-spacing:-.06em;white-space:nowrap;border:2px dashed rgba(160,130,95,.55)}   /* 원래 색(털색 안 입힘) */
   .onbF{display:flex;flex-direction:column;gap:4px;text-align:left;font-size:11px;font-weight:700;
     color:var(--ink2);margin-bottom:10px}
@@ -735,7 +736,7 @@
   #guestNb.on{display:block}
 </style>
 <script src="/assets/shared/paw-wallet.js?v=20261223b"></script>
-<script src="/assets/shared/dog-look.js?v=20261224w"></script>
+<script src="/assets/shared/dog-look.js?v=20261224c"></script>
 </head>
 <body>
 <div id="stage">
@@ -865,6 +866,7 @@
         </div>
         <p class="onbTip" id="onbTip">사진에서 털을 콕 누르면 그 색으로 바뀌어요</p>
         <div class="onbSw" id="onbSw"></div>
+        <p class="onbSwName" id="onbSwName"></p>
         <label class="onbF">아이 이름<input id="onbName" maxlength="12" placeholder="이름을 적어요" autocomplete="off"></label>
         <div class="onbF">견종<div class="onbBreeds" id="onbBreeds"></div></div>
         <button id="onbGo" class="onbMain" type="button">우리 방으로</button>
@@ -8166,7 +8168,8 @@ const onbPhotoCv=document.getElementById('onbPhoto'), onbDogCv=document.getEleme
 const onbHeroCv=document.getElementById('onbHero');
 const onbPinEl=document.getElementById('onbPin'), onbSwEl=document.getElementById('onbSw');
 const onbNameEl=document.getElementById('onbName'), onbBreedsEl=document.getElementById('onbBreeds');
-const ONB_SWATCH=[[250,246,238],[236,208,160],[214,160,96],[150,96,58],[170,168,165],[58,52,50]];
+/* 털색 칸은 견종마다 따로(assets/shared/dog-look.js COATS — 실제로 흔한 털색만). 사진 색은 가장 가까운 칸으로 맞춘다 */
+const {coatsOf,snapCoat,coatName}=window.GureumDog;
 let onbOpen=false, onbFile=null, onbCoat=null, onbAutoCoat=null, onbBreed='pome', onbEdit=false, onbNoPhoto=false;
 const onbGoEl=document.getElementById('onbGo'), onbBackEl=document.getElementById('onbBack');
 const onbS2TitleEl=document.getElementById('onbS2Title');
@@ -8188,18 +8191,20 @@ function onbRenderSw(){
   onbSwEl.innerHTML='';
   /* 맨 앞 = 원래 색(털색을 안 입힌 인형 그대로). 여러 색 견종은 견종을 고르면 이걸로 돌아간다 */
   const o=document.createElement('button'); o.type='button'; o.className='orig'+(onbCoat?'':' on');
-  o.textContent='원래'; o.setAttribute('aria-label','원래 색');
+  const P=coatsOf(onbBreed||'mix');
+  o.textContent='원래'; o.setAttribute('aria-label','원래 색 '+P.orig[0]); o.title=P.orig[0];
   o.onclick=()=>{ onbSetCoat(null,null); };
   onbSwEl.appendChild(o);
-  const list=(onbAutoCoat?[onbAutoCoat]:[]).concat(ONB_SWATCH);
-  list.forEach((c,i)=>{
+  P.list.forEach(([nm,c])=>{
     const b=document.createElement('button'); b.type='button';
     b.style.background='rgb('+c.join(',')+')';
-    b.setAttribute('aria-label',(i===0&&onbAutoCoat)?'사진에서 뽑은 색':'털색 '+(i+1));
+    b.setAttribute('aria-label',nm); b.title=nm;
     if(onbCoat&&onbCoat.join()===c.join()) b.className='on';
     b.onclick=()=>{ onbSetCoat(c,null); };
     onbSwEl.appendChild(b);
   });
+  const nm=coatName(onbBreed||'mix',onbCoat);
+  document.getElementById('onbSwName').textContent=nm?('털색 · '+nm):'';
 }
 function onbSetCoat(c,pin){
   onbCoat=validCoat(c);
@@ -8215,9 +8220,9 @@ function onbRenderBreeds(){
     el.textContent=b.label; if(b.id===onbBreed) el.className='on';
     el.onclick=()=>{
       onbBreed=b.id; onbRenderBreeds(); onbGoState();
-      /* 여러 색 견종(시츄·요크셔·코기·비글)은 털색을 입히면 황갈 무늬만 바뀌어 어색하다 → 원래 색으로 */
-      if(BODIES[bodyOf(onbBreed)].multi) onbSetCoat(null,null);
-      else onbDrawDog(onbDogCv,onbCoat,onbBreed);
+      /* 견종마다 털색 칸이 다르다 — 사진이 있으면 사진 색을 새 견종 칸에 다시 맞추고, 없으면 그 견종에 없는 색은 원래 색으로 */
+      if(onbAutoCoat) onbSetCoat(snapCoat(onbBreed,onbAutoCoat),null);
+      else onbSetCoat(onbCoat&&coatName(onbBreed,onbCoat)?onbCoat:null,null);
     };
     onbBreedsEl.appendChild(el);
   }
@@ -8300,7 +8305,7 @@ onbFileEl.addEventListener('change',()=>{
     im.onload=()=>{
       onbFile=f; onbSetNoPhoto(false);
       onbAutoCoat=onbDrawPhoto(im);
-      onbShowStep(2); onbRenderBreeds(); onbSetCoat((onbBreed&&BODIES[bodyOf(onbBreed)].multi)?null:onbAutoCoat,null); onbGoState();
+      onbShowStep(2); onbRenderBreeds(); onbSetCoat(snapCoat(onbBreed||'mix',onbAutoCoat),null); onbGoState();
     };
     im.src=fr.result;
   };
@@ -8314,7 +8319,7 @@ document.getElementById('onbPhotoBox').addEventListener('pointerdown',ev=>{
   const x0=Math.max(0,x-3), y0=Math.max(0,y-3), w=Math.min(7,S-x0), h=Math.min(7,S-y0);
   const d=onbPhotoCv.getContext('2d',{willReadFrequently:true}).getImageData(x0,y0,w,h).data;
   let R=0,G=0,B=0,n=0; for(let i=0;i<d.length;i+=4){ R+=d[i]; G+=d[i+1]; B+=d[i+2]; n++; }
-  onbSetCoat([R/n,G/n,B/n],[fx*100,fy*100]);
+  onbSetCoat(snapCoat(onbBreed||'mix',[R/n,G/n,B/n]),[fx*100,fy*100]);
 });
 onbGoEl.onclick=async()=>{
   if(!onbFile&&!onbEdit&&!onbNoPhoto) return;
