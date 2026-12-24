@@ -928,7 +928,7 @@ function openBag(tab){
     const b=document.createElement('b');b.textContent=nm;const s=document.createElement('span');s.textContent=(img?'×':'')+n+(img?'':'개');d.append(b,s);if(fx){const e=document.createElement('i');e.textContent=fx.split(' · ').join('\n');d.appendChild(e)}list.appendChild(d)});
   if(!have.length){const e=document.createElement('div');e.className='empty';e.textContent='아직 비어 있어요. '+help;list.appendChild(e)}
   $('bagHelp').textContent='발도장 '+w.kk+'개 · 방과 마을이 같은 가방을 써요.';
-  ['card','goSheet','seedSheet'].forEach(id=>$(id).classList.remove('on'));$('bagSheet').classList.add('on');
+  ['card','goSheet','seedSheet','fishSheet'].forEach(id=>$(id).classList.remove('on'));$('bagSheet').classList.add('on');
 }
 $('cBag').onclick=()=>openBag(); $('bagX').onclick=closeSheets;
 /* 로그인(12-21): 옛 메인과 같은 Supabase 계정 로그인(카카오·Google). 방(room3d)도 이 세션을 같이 씀.
