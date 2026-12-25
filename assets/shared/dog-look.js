@@ -14,7 +14,7 @@
     /* 12-24 말티즈 = 새 그림(긴 생머리) + 모든 모션을 피클 영상에서 뽑음. natDims: 모션 캔버스가 그림마다 달라 그림 크기를 그대로 쓴다.
        v: 그림 캐시 갱신. mouthUV: 밥·물 먹을 때 입(코 끝) 위치(캔버스 비율) — 그릇 옆 테두리에 맞춘다 */
     maltese:{dir:'assets/room3d/breeds/maltese/',tint:'light',natDims:true,v:'1224vm',mouthUV:{eat:{u:0.235,v:0.941},drink:{u:0.139,v:0.761}}},
-    poodle:{dir:'assets/room3d/breeds/poodle/',tint:'warm',baseL:0.57},  // 살구색 토이푸들 인형(곱슬 털, baseL = 털 밝기 중앙값 실측)
+    poodle:{dir:'assets/room3d/breeds/poodle/',tint:'warm',baseL:0.57,natDims:true,v:'1225vp',mouthUV:{eat:{u:0.19,v:0.95},drink:{u:0.16,v:0.94}}},   // 12-25 피클 영상 모션 전부  // 살구색 토이푸들 인형(곱슬 털, baseL = 털 밝기 중앙값 실측)
     chihuahua:{dir:'assets/room3d/breeds/chihuahua/',tint:'warm',baseL:0.67},  // 크림 치와와 인형(큰 귀, 가슴 흰 털은 채도가 낮아 거의 그대로)
     shihtzu:{dir:'assets/room3d/breeds/shihtzu/',tint:'warm',baseL:0.55,multi:true,sat:[0.26,0.40]},  // 흰+황갈 시츄 인형(황갈 얼룩만 털색이 바뀐다)
     jindo:{dir:'assets/room3d/breeds/jindo/',tint:'light'},                 // 흰 진돗개 인형(선 귀, 말린 꼬리)
@@ -139,7 +139,7 @@
   const WALKV={
     pome:{n:20,v:'1224v1'}, jindo:{n:21,v:'1224v1'}, chihuahua:{n:20,v:'1224v1'}, shihtzu:{n:23,v:'1224v1'},
     yorkie:{n:24,v:'1224v1'}, golden:{n:24,v:'1224v1'}, beagle:{n:24,v:'1224v1'},
-    maltese:{n:21,v:'1224vm',dims:[300,290,0]}, corgi:{n:24,v:'1224vc'}, bichon:{n:22,v:'1225vb'}
+    maltese:{n:21,v:'1224vm',dims:[300,290,0]}, corgi:{n:24,v:'1224vc'}, bichon:{n:22,v:'1225vb'}, poodle:{n:19,v:'1225vp',dims:[300,300,0]}
   };
   function walkSpec(body){ const j=WALKV[body]; return j?{n:j.n,dt:j.dt||1/24,v:j.v,dims:j.dims||[300,272,0]}:null; }
   window.GureumDog={DOG_KEY,BODIES,BREEDS,bodyOf,validCoat,readLook,recolorCanvas,COAT_BASE_L,COAT_LIGHT_L,WALKV,walkSpec,COATS,coatsOf,snapCoat,coatName};
