@@ -536,7 +536,7 @@ function rrect(e,r){                                // 섬 모양을 e만큼 넓
 function rrectPath(e,r){const p=new THREE.Path();const s=rrect(e,r);p.curves=s.curves;return p}
 const FALL_X=[-8.6,5.2];                            // 남쪽 둑 폭포 자리(x)
 // 섬 가장자리에 붙어 있던 구름을 바깥 둑 밖으로 옮김(안 그러면 물길 밑에 묻힘)
-clouds.children.slice(0,70).forEach(m=>{const p=m.position,d=EDGE-HALF;if(Math.abs(p.x)>HALF)p.x+=Math.sign(p.x)*d;else if(p.z>HALF)p.z+=d;else if(p.z<-HALF_N)p.z-=d});
+clouds.children.slice(0,70).forEach(m=>{const p=m.position,d=EDGE-HALF;if(Math.abs(p.x)>HALF)p.x+=Math.sign(p.x)*d;else if(p.z>HALF)m.visible=false;else if(p.z<-HALF_N)p.z-=d});   // 남쪽은 폭포·섬 밑바위가 보이게 뺌
 {
   // 물길: 섬 밑까지 한 장으로 깔고(섬이 위를 덮음) 바깥 둑 안쪽선까지
   const wt=new THREE.TextureLoader().load('assets/village/water_felt.webp');
@@ -580,8 +580,8 @@ clouds.children.slice(0,70).forEach(m=>{const p=m.position,d=EDGE-HALF;if(Math.a
   const spillM=new THREE.MeshStandardMaterial({map:wt,roughness:1,side:THREE.DoubleSide});
   FALL_X.forEach(x=>{
     const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.95,LIP+0.35),spillM); sp.rotation.x=-Math.PI/2; sp.position.set(x,0.03,RING_OUT+LIP/2+0.05); scene.add(sp);
-    const H=5.2, f=new THREE.Mesh(new THREE.PlaneGeometry(0.9,H),fallM); f.position.set(x,0.02-H/2,EDGE+0.2); f.renderOrder=1; scene.add(f);
-    for(let k=0;k<3;k++){const m=new THREE.Mesh(sg,mat.cloud);m.scale.set(0.7-k*0.12,0.32,0.5);m.position.set(x+(k-1)*0.45,-4.6+k*0.1,EDGE+0.35);scene.add(m)}   // 물안개
+    const H=6.5, f=new THREE.Mesh(new THREE.PlaneGeometry(1.0,H),fallM); f.position.set(x,0.02-H/2,EDGE+0.2); f.renderOrder=1; scene.add(f);
+    for(let k=0;k<3;k++){const m=new THREE.Mesh(sg,mat.cloud);m.scale.set(0.7-k*0.12,0.32,0.5);m.position.set(x+(k-1)*0.45,-5.6+k*0.1,EDGE+0.35);scene.add(m)}   // 물안개
   });
 }
 // 화면 뒤 하늘 한 장(별·달·햇살) — 카메라를 따라다니는 판이라 멀리 있는 하늘처럼 보임
@@ -609,10 +609,11 @@ clouds.children.slice(0,70).forEach(m=>{const p=m.position,d=EDGE-HALF;if(Math.a
 // 멀리 아래 구름바다 + 작은 하늘섬들
 {
   const rnd=mulberry(77), sg=new THREE.SphereGeometry(1,12,8), o=new THREE.Object3D(), list=[];
-  for(let i=0;i<260;i++){const x=(rnd()*2-1)*58, z=(rnd()*2-1)*50-6;
-    if(Math.abs(x)<EDGE-2&&z>-HALF_N-12&&z<4)continue;                 // 섬 바로 밑(안 보이는 곳)은 건너뜀
-    list.push([x,-10-rnd()*2.5,z,2+rnd()*2.8])}
-  const sea=new THREE.InstancedMesh(sg,M('#fffaf2',{roughness:1}),list.length);
+  for(let i=0;i<120;i++){const x=(rnd()*2-1)*58, z=(rnd()*2-1)*50-6;    // 듬성듬성(사이로 하늘이 보이게)
+    if(Math.abs(x)<EDGE-2&&z>-HALF_N-14&&z<4)continue;                 // 섬 바로 밑(안 보이는 곳)은 건너뜀
+    list.push([x,-12-rnd()*2.5,z,1.4+rnd()*1.7])}
+  const seaM=M('#fffaf2',{roughness:1,emissive:'#f3ebdd',emissiveIntensity:0.3}); SKY.seaM=seaM;   // 그늘을 옅게(멀리 있는 구름처럼 부드럽게)
+  const sea=new THREE.InstancedMesh(sg,seaM,list.length);
   list.forEach(([x,y,z,s],i)=>{o.position.set(x,y,z);o.scale.set(s*1.5,s*0.5,s*1.1);o.updateMatrix();sea.setMatrixAt(i,o.matrix)});
   scene.add(sea); SKY.sea=sea; SKY.seaBase=list;
   const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);
@@ -654,8 +655,8 @@ clouds.children.slice(0,70).forEach(m=>{const p=m.position,d=EDGE-HALF;if(Math.a
     per.forEach((p,i)=>{const j=(IR()-.5)*3, y=yy[0]+IR()*(yy[1]-yy[0]), ax=p.x+(IR()-.5)*2, az=p.y+j;
       if(az>HALF+3&&Math.abs(ax)<EDGE)return;                         // 남쪽 바로 아래는 폭포·섬 밑바위가 보이는 자리라 비움
       isle(ax,y,az+y*cot,r0+IR()*(r1-r0),kinds[(i+seed0)%kinds.length],seed0+i)})};
-  ring(5.5,16,0.75,1.25,[-5,-7],1);      // 가까운 둘레(가장자리에서 낚시하며 보임)
-  ring(15,14,1.2,1.8,[-7,-9.5],40);      // 먼 둘레(마을 전체 보기에서 보임)
+  ring(5.5,12,0.75,1.25,[-5,-7],1);      // 가까운 둘레(가장자리에서 낚시하며 보임)
+  ring(15,8,1.2,1.8,[-7,-9.5],40);      // 먼 둘레(마을 전체 보기에서 보임)
 }
 function skyTick(dt,n){
   SKY.time+=dt;
@@ -665,6 +666,7 @@ function skyTick(dt,n){
   SKY.isles.forEach(s=>{s.g.position.y=s.y+Math.sin(SKY.time*s.sp+s.ph)*0.25});  // 하늘섬 둥실
   SKY.lamps.forEach(m=>m.emissiveIntensity=n*2.4);
   SKY.glow.forEach(sp=>{sp.visible=n>0.02;sp.material.opacity=n*0.9});
+  if(SKY.seaM)SKY.seaM.emissiveIntensity=0.3*(1-n);
   if(SKY.sea)SKY.sea.position.x=Math.sin(SKY.time*0.03)*1.5;                     // 구름바다 아주 천천히
 }
 
