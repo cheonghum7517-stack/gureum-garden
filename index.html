@@ -563,7 +563,7 @@ function waterMat(){
         vec3 day=mix(vec3(.35,.67,.74),vec3(.62,.86,.86),smoothstep(.35,.75,w));
         vec3 nit=mix(vec3(.09,.15,.28),vec3(.17,.27,.42),smoothstep(.35,.75,w));
         float rip=smoothstep(.62,.7,vn(p*3.2+vec2(uT*.25,-uT*.15)+a*2.))*.55;          // 잔물결 결
-        float sp=vn(p*11.+uT*.5)*vn(p*17.-uT*.37); sp=smoothstep(.42,.6,sp)*(.55+.45*sin(uT*5.+p.x*31.+p.y*17.));
+        float sp=vn(p*11.+uT*.5)*vn(p*17.-uT*.37); sp=smoothstep(.46+uN*.14,.62+uN*.12,sp)*(.55+.45*sin(uT*5.+p.x*31.+p.y*17.));
         vec3 col=mix(day,nit,uN);
         col+=mix(vec3(1.,.99,.94),vec3(.75,.82,1.),uN)*(rip*.16*(1.-uN*.4)+sp*mix(.85,.55,uN));
         gl_FragColor=vec4(col,1.);}`});
@@ -628,10 +628,10 @@ function waterMat(){
       vec3 land(vec2 p,float far,float nt,out float isLand,out float town){
         float e=fbm(p*.045+vec2(7.,3.));
         float riv=abs(fb3(p*.11+vec2(2.,9.))-.5);
-        vec3 c; isLand=step(.44,e); town=0.;
-        if(e<.44){c=mix(vec3(.23,.45,.62),vec3(.42,.70,.78),smoothstep(.34,.44,e));      // 바다(얕을수록 옥빛)
+        vec3 c; isLand=step(.40,e); town=0.;
+        if(e<.40){c=mix(vec3(.23,.45,.62),vec3(.42,.70,.78),smoothstep(.30,.40,e));      // 바다(얕을수록 옥빛)
           c+=vec3(.06)*smoothstep(.6,.9,vn(p*2.+uT*.05))*(1.-far);}
-        else if(e<.455)c=vec3(.88,.82,.66);                                              // 해변
+        else if(e<.415)c=vec3(.88,.82,.66);                                              // 해변
         else{
           vec2 g=p*vec2(1.3,1.1)+vec2(.3*sin(p.y*.2),0.); vec2 ci=floor(g); float k=h21(ci);
           vec3 f1=vec3(.56,.70,.38),f2=vec3(.70,.76,.42),f3=vec3(.48,.62,.34),f4=vec3(.80,.74,.46);
@@ -646,7 +646,7 @@ function waterMat(){
           c=mix(c,vec3(.95,.95,.97),smoothstep(.72,.75,e));                                // 눈
           float r=smoothstep(.022,.008,riv)*step(e,.62);
           c=mix(c,vec3(.36,.62,.74),r*(1.-far*.6));                                        // 강
-          town=max(smoothstep(.38,.58,fb3(p*.07+13.)),smoothstep(.52,.455,e)*.9)*step(e,.6);   // 바닷가는 늘 마을                             // 마을·도시가 모인 곳
+          town=max(smoothstep(.38,.58,fb3(p*.07+13.)),smoothstep(.48,.415,e)*.9)*step(e,.6);   // 바닷가는 늘 마을                             // 마을·도시가 모인 곳
           c=mix(c,vec3(.78,.74,.68),town*.35*(1.-far));
         }
         return c;
