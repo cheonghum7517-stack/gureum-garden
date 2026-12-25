@@ -45,13 +45,14 @@
     background:linear-gradient(to bottom,rgba(253,246,232,.8),rgba(253,246,232,0))}
   body.night #top{background:linear-gradient(to bottom,rgba(20,26,48,.72),rgba(20,26,48,0))}
   #top h1{margin:0;font-size:15px;font-weight:800;letter-spacing:.02em}
-  /* 12-25 배경음악 켜고 끄기(오른쪽 위 동그란 버튼) — 동작은 assets/shared/bgm.js */
-  #bgmBtn{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top));width:36px;height:36px;padding:0;border-radius:50%;
+  /* 12-25 배경음악·효과음 켜고 끄기(오른쪽 위 동그란 버튼 둘) — 동작은 assets/shared/sound.js */
+  #bgmBtn,#sfxBtn{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top));width:36px;height:36px;padding:0;border-radius:50%;
     border:1px solid var(--line);background:var(--glass);color:var(--ink);pointer-events:auto;cursor:pointer;display:grid;place-items:center}
-  #bgmBtn svg{width:18px;height:18px}
-  #bgmBtn .slash{display:none}
-  #bgmBtn.off{opacity:.6}#bgmBtn.off .slash{display:inline}
-  body.night #bgmBtn{background:rgba(34,42,70,.9);border-color:rgba(160,175,215,.35);color:#e8e2d6}
+  #sfxBtn{right:54px}
+  #bgmBtn svg,#sfxBtn svg{width:18px;height:18px}
+  #bgmBtn .slash,#sfxBtn .slash{display:none}
+  #bgmBtn.off,#sfxBtn.off{opacity:.6}#bgmBtn.off .slash,#sfxBtn.off .slash{display:inline}
+  body.night #bgmBtn,body.night #sfxBtn{background:rgba(34,42,70,.9);border-color:rgba(160,175,215,.35);color:#e8e2d6}
   #top p{margin:2px 0 6px;font-size:11.5px;color:var(--ink2)}
   body.night #top p{color:#a9b4d4}
   .chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
@@ -262,7 +263,7 @@
 <script src="/assets/shared/game-rules.js?v=20261224a"></script>
 <script src="/assets/shared/paw-wallet.js?v=20261223b"></script>
 <script src="/assets/shared/dog-look.js?v=20261225n"></script>
-<script src="/assets/shared/bgm.js?v=20261225a"></script>
+<script src="/assets/shared/sound.js?v=20261225b"></script>
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -272,6 +273,7 @@
 <div id="top">
   <h1>구름마을 <span style="font-weight:600;font-size:11px;color:var(--ink2)">(시안)</span></h1>
   <button id="bgmBtn" type="button" aria-label="배경음악 끄기" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg></button>
+  <button id="sfxBtn" type="button" aria-label="효과음 끄기" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg></button>
   <p id="sub">땅을 톡 누르면 걸어가요 · 아이가 따라와요</p>
   <div class="chips"><span class="chip" id="cDate">날짜</span><span class="chip" id="cCoin">발도장 0</span><button class="chip" id="cChar">여자</button><button class="chip" id="cBag">가방</button></div>
   <button id="cPup" type="button">우리 아이 데려오기</button>
@@ -407,7 +409,7 @@ window.__errs=[];addEventListener('error',e=>{__errs.push(String(e.message||e));
 addEventListener('unhandledrejection',e=>__errs.push(String(e.reason)));
 if(/[?&]qa=1/.test(location.search))setInterval(()=>{let d=document.getElementById('qa');if(!d){d=document.createElement('div');d.id='qa';
   d.style.cssText='position:fixed;right:4px;top:4px;z-index:99;font:11px monospace;background:#fff;padding:2px 4px';document.body.appendChild(d)}
-  d.textContent='errors:'+__errs.length+(__errs[0]?' '+__errs[0]:'')+(window.GureumBgm?' bgm:'+JSON.stringify(GureumBgm._state()):'')},1000);
+  d.textContent='errors:'+__errs.length+(__errs[0]?' '+__errs[0]:'')+(window.GureumSound?' snd:'+JSON.stringify(GureumSound._state()):'')},1000);
 </script>
 <script type="module">
 import * as THREE from './assets/room3d/three.module.js';
@@ -917,6 +919,7 @@ function dogCheer(kind){
   if(!dogAct[g].length)return;
   lastCheer=pick;lastCheerAt=performance.now();
   pup.react={pick,g,t:0,dur:pick==='roll'?2.2:pick==='wag'?1.6:1.5};
+  gsfx(pick==='roll'?'d_happy':pick==='wag'?'d_pet':'d_bark');   // 12-25: 아이 목소리(전부 소형견)
   NET.act({a:'cheer',p:pick});
 }
 
@@ -1120,7 +1123,7 @@ function farmState(){
   const done=w.length>=c.days;
   return{st:done&&last<t?'ready':'growing',c,n:w.length,wateredToday:last===t,grow:Math.min(1,w.length/c.days)};
 }
-function paintCoin(){$('cCoin').textContent='발도장 '+loadWallet().kk}
+function paintCoin(){const k=loadWallet().kk;if(paintCoin.k!=null&&k!==paintCoin.k)gsfx(k>paintCoin.k?'coin':'buy');paintCoin.k=k;$('cCoin').textContent='발도장 '+k}   // 12-25 발도장 늘면 짤랑, 쓰면 구매 소리
 const cropMat={};                                                     // 작물별 [새싹, 자라는 중, 다 자람] 그림 재질
 CROPS.forEach(c=>{cropMat[c.id]=[1,2,3].map(i=>{const t=new THREE.TextureLoader().load('assets/village/crop_'+c.id+'_'+i+'.webp',()=>paintFarm());
   t.colorSpace=THREE.SRGBColorSpace; const m=new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}); artMats.push(m); return m})});   // 깊이 안 씀: 투명한 네모가 밭 그림을 가리던 것
@@ -1175,7 +1178,7 @@ function plantNow(id){
   if(farm||w.kk<c.price)return;
   w.kk-=c.price; if(!(PW&&PW.mode==='account'))GAME.local(w,'plant'); if(!saveWallet(w)){toast('저장이 안 돼서 심지 못했어요');return}
   if(PW)PW.send('buy_seed',id);
-  farm={crop:id,planted:todayKST(),water:[]}; saveFarm(); paintFarm(); paintCoin();
+  farm={crop:id,planted:todayKST(),water:[]}; saveFarm(); paintFarm(); paintCoin(); gsfx('plant');
   $('seedSheet').classList.remove('on'); toast(c.name+' 씨앗을 심었어요 · 발도장 '+c.price+'개'); farmCard(); dogCheer('plant');
 }
 function water(){
@@ -1186,7 +1189,7 @@ function waterNow(){
   const f=farmState(); if(f.st!=='growing'||f.wateredToday)return;
   if(PW&&PW.mode==='account')PW.send('water');else{const w=loadWallet();GAME.local(w,'water');saveWallet(w)}
   farm.water=(farm.water||[]).concat(todayKST()); saveFarm(); paintFarm();
-  toast('물을 줬어요 · 물 준 날 '+farm.water.length+'/'+f.c.days+'일'); farmCard();
+  toast('물을 줬어요 · 물 준 날 '+farm.water.length+'/'+f.c.days+'일'); farmCard(); gsfx('coin',0.7);
 }
 function harvest(){
   const f=farmState(); if(f.st!=='ready')return;
@@ -1198,6 +1201,7 @@ function harvestNow(){
   if(!(PW&&PW.mode==='account'))GAME.local(w,'harvest');
   if(!saveWallet(w)){toast('저장이 안 돼서 거두지 못했어요');return}
   if(PW)PW.send('give',key,f.c.yield);
+  gsfx('harvest');
   farm=null; saveFarm(); paintFarm();
   toast(f.c.name+' '+f.c.yield+'개를 거뒀어요 · 상점에서 간식으로 바꿀 수 있어요',3200); farmCard(); dogCheer('harvest');
 }
@@ -1434,10 +1438,11 @@ async function finishCast(){                                       // 입질이 
   const r=await fishAct('fish',fs.kind+(fs.hooked?'':':miss'));
   if(!fs)return;
   if(!r.ok){stopFishing();toast(fishWhy(r.why),3200);return}
-  if(!fs.hooked){stopFishing();toast('놓쳤어요… 찌가 잠기면 바로 당겨요 · 미끼는 물고기가 먹었어요',3200);return}
-  if(r.why==='escaped'||!r.got){stopFishing();toast('아깝다! 당겼는데 물고기가 도망갔어요',3000);NET.act({a:'end'});return}
+  if(!fs.hooked){stopFishing();gsfx('miss');toast('놓쳤어요… 찌가 잠기면 바로 당겨요 · 미끼는 물고기가 먹었어요',3200);return}
+  if(r.why==='escaped'||!r.got){stopFishing();gsfx('miss');toast('아깝다! 당겼는데 물고기가 도망갔어요',3000);NET.act({a:'end'});return}
   fs.got=r.got;fs.first=!(fs.dexBefore||[]).includes(r.got);
   fs.phase='catch';fs.t=0;bobber.visible=false;fishLine.visible=false;
+  gsfx('catch');if(fs.first)setTimeout(()=>gsfx('firstfind'),700);
   dogCheer(fs.first||FISH_BY[r.got].r>=2?'big':'catch');
   NET.act({a:'catch',g:r.got});
   const tex=await loadT(fishImg(r.got));
@@ -1461,10 +1466,10 @@ function stopFrame(c,d){ const o=STOP_FRAME[c]; return o&&o[d]!=null?o[d]:0; }
 function fishTick(dt,ah){
   {const q=performance.now();dt=Math.min(0.3,(q-(fs.lt||q))/1000);fs.lt=q}   // 실제 시간 기준(느린 폰에서도 10~16초가 그대로)
   fs.t+=dt;const P=fs.phase;
-  if(P==='bait'&&fs.t>1.1){fs.phase='cast1';fs.t=0;fs.dexBefore=fishView().dex.map(f=>f.id)}
+  if(P==='bait'&&fs.t>1.1){fs.phase='cast1';fs.t=0;gsfx('cast');fs.dexBefore=fishView().dex.map(f=>f.id)}
   else if(P==='cast1'&&fs.t>0.5){fs.phase='cast2';fs.t=0}
   else if(P==='cast2'&&fs.t>0.8){fs.phase='wait';fs.t=0}
-  else if(P==='wait'&&fs.t>fs.wait){fs.phase='bite';fs.t=0;ripple(fs.tx,fs.tz,1);fishBtn.textContent='지금 당겨요!';fishBtn.classList.add('bite');NET.act({a:'bite'})}
+  else if(P==='wait'&&fs.t>fs.wait){fs.phase='bite';fs.t=0;gsfx('bite');ripple(fs.tx,fs.tz,1);fishBtn.textContent='지금 당겨요!';fishBtn.classList.add('bite');NET.act({a:'bite'})}
   else if(P==='bite'&&(fs.hooked||fs.t>2.0)){finishCast();}
   else if(P==='catch'&&fs.t>1.7){showCatch();return}
   if(!fs)return;
@@ -1578,7 +1583,7 @@ if(!guest&&!owner)$('bHome').style.display='none';          // 집 없는 게스
 function goPlace(p,jump){
   const info=placeInfo(p);if(!info)return;
   if(jump){
-    const f=$('fade');f.classList.add('on');
+    gsfx('warp');const f=$('fade');f.classList.add('on');
     setTimeout(()=>{placeAt(info.at.x,info.at.z);f.classList.remove('on');info.show()},300);
   }else walkTo(info.at.x,info.at.z,info.show);
 }
@@ -1860,7 +1865,7 @@ const BOARD_UI=(()=>{
       const lk=document.createElement('button');lk.textContent='♡ 좋아요 '+p.like_n;if(liked.has(p.id)){lk.classList.add('liked');lk.textContent='♥ 좋아요 '+p.like_n}
       lk.onclick=async()=>{if(!me)return askLogin('좋아요 누르기');if(p.user_id===me.id)return toast(whyMsg.own);if(liked.has(p.id))return toast(whyMsg.already);
         lk.disabled=true;const r=await rpc('board_like',{pid:p.id});lk.disabled=false;
-        if(r&&r.ok){liked.add(p.id);p.like_n=r.like_n;lk.classList.add('liked');lk.textContent='♥ 좋아요 '+p.like_n;toast('좋아요 · 글쓴이에게 발도장 1개가 갔어요')}else say(r)};
+        if(r&&r.ok){liked.add(p.id);p.like_n=r.like_n;lk.classList.add('liked');lk.textContent='♥ 좋아요 '+p.like_n;gsfx('like');toast('좋아요 · 글쓴이에게 발도장 1개가 갔어요')}else say(r)};
       const cm=document.createElement('button');cm.textContent='댓글 '+p.comment_n;cm.onclick=()=>{el.classList.toggle('open');if(el.classList.contains('open'))loadComments(p,el)};
       const sp=document.createElement('span');sp.className='sp';
       acts.append(lk,cm,sp);
@@ -1947,7 +1952,7 @@ function paintLevel(){
   const used=Object.values(p.pts||{}).reduce((a,b)=>a+(b|0),0), free=lv-1-used;
   el.textContent='Lv.'+lv+(free>0?' · +'+free:'');
   meTag.el.textContent=myNameplate();
-  if(paintLevel.lv&&lv>paintLevel.lv){toast('레벨이 올랐어요! Lv.'+lv+' · 스킬포인트 1개가 생겼어요',3200);dogCheer('big')}
+  if(paintLevel.lv&&lv>paintLevel.lv){toast('레벨이 올랐어요! Lv.'+lv+' · 스킬포인트 1개가 생겼어요',3200);gsfx('levelup');dogCheer('big')}
   paintLevel.lv=lv;
   if($('statSheet').classList.contains('on'))openStats();
   if(typeof NET!=='undefined')NET.meta();
@@ -1988,6 +1993,7 @@ async function paintHouseNames(){
 }
 /* 작업 시간(땅파기·심기·물 주기·수확): 머리 위 막대가 차는 동안 서 있음. 걸으면 취소 */
 let work=null;
+const WORK_SFX_GAP={dig:1.14,plant:1.6,water:1.3,harvest:1.6};
 const workBar=(()=>{const el=document.createElement('div');el.id='workBar';el.innerHTML='<b></b><i><s></s></i>';document.body.appendChild(el);return el})();
 function startWork(label,secs,onDone,kind){
   if(work||fs){toast('하던 걸 먼저 마쳐요');return}
@@ -2004,6 +2010,7 @@ function workTick(dt,ah){
   const v=new THREE.Vector3(me.x,ah+FOOT+CHARS[charKey].h*1.42,me.z).project(cam);
   workBar.style.left=((v.x+1)/2*innerWidth)+'px'; workBar.style.top=((1-v.y)/2*innerHeight)+'px';
   if(!(work.kind==='dig'&&digFrame(avatar,charKey,work.t,me.face,me.x,me.z,ah,work.dur-work.t<0.9)))avatar.rotation.z=Math.sin(work.t*5)*0.06;   // 땅파기는 그림, 밭일은 몸을 까딱이는 걸로
+  if(work.t>=(work.sn||0)){work.sn=work.t+(WORK_SFX_GAP[work.kind]||1.5);gsfx(work.kind)}   // 12-25 하는 동안 그 일 소리(땅파기 사각·물 졸졸 등)
   if(u>=1){const f=work.done;stopWork();f&&f()}
 }
 /* 땅파기 그림(12-23 뮤즈): 남·여 4컷. [몸 기준 x 비율, 폭, 높이] — 사람 키 300px 기준으로 줄여 둠(낚시 그림과 같은 크기) */
@@ -2023,7 +2030,7 @@ digBtn.onclick=()=>{
   startWork('땅 파는 중',10*GAME.workMul(myPts().dig),async()=>{
     const r=await fishAct('dig');
     if(!r.ok){toast(fishWhy(r.why),2800);return}
-    toast('지렁이 1마리를 찾았어요 · 가진 지렁이 '+(loadWallet().bag['bait:basic']|0)+'마리',2600); dogCheer('plant');
+    gsfx('worm');toast('지렁이 1마리를 찾았어요 · 가진 지렁이 '+(loadWallet().bag['bait:basic']|0)+'마리',2600); dogCheer('plant');
   },'dig');
 };
 
@@ -2106,7 +2113,7 @@ function tick(now){
   const ah=heightAt(me.x,me.z);
   avatar.position.set(me.x,ah+FOOT,me.z); avSh.position.set(me.x,ah+FOOT-0.005,me.z);
   {const dir=me.dir==='side'&&me.face>0?'right':(me.dir||'front'), fr=avTex[charKey][dir];if(fr.length){
-    if(moving){me.ft=(me.ft||0)+dt;if(me.ft>0.1){me.ft=0;me.fi=((me.fi||0)+1)%fr.length}}else me.fi=stopFrame(charKey,dir);   // 멈추면 두 발이 가장 모인 컷
+    if(moving){me.ft=(me.ft||0)+dt;if(me.ft>0.1){me.ft=0;me.fi=((me.fi||0)+1)%fr.length;if(me.fi%4===0)gsfx(me.fi?'step2':'step1',0.6)}}else me.fi=stopFrame(charKey,dir);   // 멈추면 두 발이 가장 모인 컷
     const t=fr[me.fi||0]||fr[0];if(avatar.material.map!==t){avatar.material.map=t;avatar.material.needsUpdate=true}
     const [w,h]=avSize(t);avatar.scale.set(w,h*STAND_K,1)}}
   // 아이 따라오기: 발자국을 0.9m 뒤에서 따라감, 멈추면 옆에 앉듯 서기
@@ -2127,7 +2134,7 @@ function tick(now){
    if(Math.abs(dx)>0.18||(pup.moving&&Math.abs(dx)>0.04&&Math.abs(dx)>Math.abs(dz)*0.6))pup.face=dx>0?1:-1;   // 방향이 자잘하게 뒤집히지 않게
    if(pup.moving){if(myWalkV){pup.ft=(pup.ft||0)+dt;while(pup.ft>=myWalkV.dt-1e-4){pup.ft-=myWalkV.dt;pup.frame=(pup.frame+1)%myWalkV.n}}   // 영상 걷기: 영상 속도 그대로(12-24)
      else{pup.dist=(pup.dist||0)+step;if(pup.dist>0.07){pup.dist=0;pup.frame=(pup.frame+1)%8}}}
-   if(pup.meet&&d<0.1&&!pup.react&&dogAct.snk.length){pup.face=pup.meet.face;pup.react={pick:'wag',g:'snk',t:0,dur:2.8,sniff:true}}}   // 마주 보고 킁킁
+   if(pup.meet&&d<0.1&&!pup.react&&dogAct.snk.length){pup.face=pup.meet.face;pup.react={pick:'wag',g:'snk',t:0,dur:2.8,sniff:true};gsfx('d_sniff')}}   // 마주 보고 킁킁
   const dh=heightAt(pup.x,pup.z); dog.position.x=pup.x; dog.position.z=pup.z;
   if(dogTex.length){
     const R=pup.face>0&&dogTexR.length===dogTex.length, W=R?dogTexR:dogTex, y0=dh+FOOT;
@@ -2195,7 +2202,7 @@ function tick(now){
   requestAnimationFrame(t=>{last=t;tick(t)});
 })();
 window.__village={HOUSES,me,pup,findPath,walkTo,goPlace,cam,NET,BOARD_UI,get work(){return work},get fs(){return fs},get view(){return viewMode}};
-GureumBgm.mount({button:'bgmBtn',src:'/assets/village/bgm.mp3?v=20261225a'});
+GureumSound.mount({bgmButton:'bgmBtn',sfxButton:'sfxBtn',bgm:'/assets/village/bgm.mp3?v=20261225a',sfx:'/assets/shared/sfx.mp3?v=20261225b',sheets:'.sheet'});
 </script>
 </body>
 </html>

@@ -281,6 +281,14 @@
   body.night .onbBreeds button{background:rgba(52,62,98,.8);border-color:rgba(160,175,215,.3)}
   body.night .onbBreeds button.on{background:rgba(96,84,64,.9);border-color:#c9a670}
   /* 강아지 고치기 — 상단 오른쪽 작은 버튼(온보딩에서 정한 사진·털색·이름·견종을 다시 고친다) */
+  /* 12-25 배경음악·효과음 켜고 끄기(오른쪽, '아이 꾸미기' 아래) — 동작은 assets/shared/sound.js */
+  #bgmBtn,#sfxBtn{position:absolute;right:10px;z-index:21;width:38px;height:38px;padding:0;border-radius:50%;
+    border:1px solid var(--line);background:var(--glass);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+  #bgmBtn{top:calc(52px + env(safe-area-inset-top))}#sfxBtn{top:calc(96px + env(safe-area-inset-top))}
+  #bgmBtn svg,#sfxBtn svg{width:18px;height:18px}
+  #bgmBtn .slash,#sfxBtn .slash{display:none}
+  #bgmBtn.off,#sfxBtn.off{opacity:.6}#bgmBtn.off .slash,#sfxBtn.off .slash{display:inline}
+  body.night #bgmBtn,body.night #sfxBtn{background:rgba(34,42,70,.9);border-color:rgba(160,175,215,.35);color:#e8e2d6}
   #editDog{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:21;
     display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;
     background:var(--glass);color:var(--ink);padding:7px 11px 7px 9px;font:700 11.5px/1 inherit;font-family:inherit;
@@ -741,6 +749,7 @@
 </style>
 <script src="/assets/shared/paw-wallet.js?v=20261223b"></script>
 <script src="/assets/shared/dog-look.js?v=20261225n"></script>
+<script src="/assets/shared/sound.js?v=20261225b"></script>
 </head>
 <body>
 <div id="stage">
@@ -755,6 +764,8 @@
     <h1>내 아이의 방</h1>
     <p>마루를 톡 누르면 아이가 걸어가요</p>
   </header>
+  <button id="bgmBtn" type="button" aria-label="배경음악 끄기" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg></button>
+  <button id="sfxBtn" type="button" aria-label="효과음 끄기" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg></button>
   <div id="noHouse" hidden><span>아직 내 집이 없어요 · 마을에서 집을 분양받으면 발도장이 모여요</span><a href="./">마을로 가기</a></div>
   <a id="doorExit" href="/" aria-label="정원으로 나가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/></svg>나가기</a>
   <button id="kkBtn" type="button" aria-label="발도장 상점 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.2c-2.9 0-5.6 2.6-5.6 5.1 0 1.6 1.3 2.4 2.8 2.4 1.1 0 1.8-.5 2.8-.5s1.7.5 2.8.5c1.5 0 2.8-.8 2.8-2.4 0-2.5-2.7-5.1-5.6-5.1z"/><ellipse cx="6.2" cy="10.4" rx="1.9" ry="2.3"/><ellipse cx="9.9" cy="6.9" rx="1.9" ry="2.4"/><ellipse cx="14.1" cy="6.9" rx="1.9" ry="2.4"/><ellipse cx="17.8" cy="10.4" rx="1.9" ry="2.3"/></svg><span id="kkNum">0</span><span class="pop" id="kkPop"></span></button>
@@ -4502,6 +4513,7 @@ function endPointer(ev){
       } else { clearPendingGoals(); walkTo(d.point.x,d.point.z,{user:true}); }
     }
   }else if(d.kind==='prop'){
+    gsfx('place');
     syncPropHeights();
     rebuildNav(); saveFurni(); report();
     if(d.prop && d.prop.userData.wallOnly){
@@ -5117,7 +5129,7 @@ function setSlot(t,k,kind){
   if(!p) return false;
   k=Math.max(0,Math.min(7,k|0));
   p.slots[k]=ITEM_LABEL[kind]?kind:null;
-  if(p.slots[k]) p.filled=true;
+  if(p.slots[k]){ p.filled=true; gsfx('memorial'); }
   saveShelf(); rebuildTier(t); updateSlotHints(); updateShelfBar(); report();
   return true;
 }
@@ -5509,6 +5521,7 @@ document.getElementById('diarySave').onclick=()=>{
   diaryTextEl.value=''; diaryPhoto=null; diaryDateEl.value=todayISO();
   renderDiary();
   const paid=ok&&diaryKk();                                  // 일기 보상: 하루 한 번 발도장 5(12-25 사용자)
+  if(ok) gsfx('diary');
   diaryTip(!ok?'저장 공간이 부족해서 남기지 못했어요':paid?'일기를 남겼어요 · 발도장 '+KK_DIARY+'개':'일기를 남겼어요');
 };
 
@@ -5594,6 +5607,7 @@ document.getElementById('guestSave').onclick=()=>{
   const ok=saveGuest();
   guestTextEl.value='';
   renderGuest();
+  if(ok) gsfx('letter');
   guestTip(ok?'한마디를 남겼어요':'저장 공간이 부족해서 남기지 못했어요');
 };
 
@@ -5752,6 +5766,7 @@ sbFlowerEl.onclick=()=>{
   flowerTextEl.value='';
   renderFlower();
   rebuildTier(flowerTier); updateSlotHints(); report();
+  gsfx('memorial');
   flowerTip('헌화를 남겼어요 — 국화꽃이 한 송이 놓였어요');
 };
 
@@ -6151,6 +6166,8 @@ function pingPongSeq(n){
 }
 /* 60fps 프로시저럴 보간값 — 프레임이 바뀌는 사이에도 몸이 숨쉬고 끄덕인다 */
 const dogAnim={sx:1,sy:1,rz:0,dy:0,tx:0};
+/* 동작 → 소리(assets/shared/sound.js). idleq·stand(가만히)는 소리 없음 */
+const DOG_SFX={eat:'d_eat',drink:'d_drink',pet:'d_pet',belly:'d_happy',sleep:'d_sleep',down:'lie',chew:'d_bone',play:'d_bark',carry:'d_pant',snack:'d_happy'};
 function startDogAct(g,o){
   o=o||{};
   hidePin();
@@ -6168,6 +6185,7 @@ function startDogAct(g,o){
   dog.busy=true;
   endFetchIfIdle();
   setDogPose(g, dog.act.list?dog.act.list[0]:0);
+  if(DOG_SFX[g]&&!o.quiet) gsfx(DOG_SFX[g]);   // 12-25: 동작마다 아이 소리(전부 소형견 목소리)
   if(!o.noDex) dexMoment(g);       // 추억 도감: 처음 하는 동작이면 아이 순간 카드(기뻐하기 반응은 카드 없이)
   return true;
 }
@@ -6309,6 +6327,7 @@ let gladLast='', gladAt=0;
 function dogGlad(){
   if(VISIT||!dog.ready) return;
   const now=performance.now(); if(now-gladAt<1500) return; gladAt=now;
+  gsfx('d_bark');
   hearts(2);
   if(dog.act||dog.busy||dog.moving||dog.path.length||dog.fetch||dog.pendingSleep||dog.pendingCushion) return;
   const all=['play','belly','idleq'].filter(motionReady); if(!all.length) return;
@@ -6351,7 +6370,7 @@ if(PW) wallet.day=PW.normDay(wallet.day);                         // 예전 날�
 function paw(act,arg,n){ if(PW) PW.send(act,arg,n); }
 let walletBootDone=()=>{}; const walletBooted=new Promise(r=>{ walletBootDone=r; setTimeout(r,12000); });
 const kkBtnEl=document.getElementById('kkBtn'), kkNumEl=document.getElementById('kkNum'), kkPopEl=document.getElementById('kkPop');
-function paintKk(){ if(kkNumEl) kkNumEl.textContent=String(wallet.kk); }
+function paintKk(){ const k=wallet.kk; if(paintKk.k!=null&&k!==paintKk.k) gsfx(k>paintKk.k?'coin':'buy'); paintKk.k=k; if(kkNumEl) kkNumEl.textContent=String(k); }   // 12-25 발도장 늘면 짤랑, 쓰면 구매 소리
 function saveWallet(){ try{ localStorage.setItem(WALLET_KEY,JSON.stringify(wallet)); }catch(e){} paintKk(); if(shopOpen) renderShop(); }
 function kkPop(t){
   if(!kkPopEl) return;
@@ -7061,7 +7080,7 @@ function doTrick(id){
   setTimeout(()=>{
     if(!motionReady(a.g)){ dogReact(); return; }
     faceLeft();
-    startDogAct(a.g,{list:[a.k],dur:1.8,onEnd:()=>{ hearts(4); say(t.line); addHappy('trick',3); stopDogAct(); }});
+    gsfx('d_bark');startDogAct(a.g,{list:[a.k],dur:1.8,quiet:true,onEnd:()=>{ hearts(4); say(t.line); addHappy('trick',3); stopDogAct(); }});
   },450);
   return '';
 }
@@ -7239,6 +7258,7 @@ function launchBall(p,vx,vz){
   ballPhys.vy=0.55+sp*0.42;
   ballPhys.rest=0; ballPhys.life=0; ballPhys.noFetch=false;
   p.userData.dragging=false;
+  gsfx('ball');
 }
 function updateBallPhys(dt){
   const p=propById('ball');
@@ -8800,6 +8820,8 @@ async function ownerCheers(){
   }
 }
 cloudReady.then(()=>ownerCheers()).catch(()=>{});
+GureumSound.mount({bgmButton:'bgmBtn',sfxButton:'sfxBtn',bgm:'/assets/village/bgm.mp3?v=20261225a',sfx:'/assets/shared/sfx.mp3?v=20261225b',
+  sheets:'#onb,#mem,#slot,#shop,#dex,#trick,#diary,#guest,#vbook,#flower'});   // 12-25 브금·효과음(마을과 같은 곡)
 window.__visit=()=>({visit:VISIT,room:!!visitRoom,hasRoom:!!(visitRoom&&visitRoom.has_room),err:visitErr,uid:vb.uid,house:vb.house,cheers:vb.cheers,store:VISIT?'memory':'device'});
 
 loadDog().then(()=>{ window.__READY__=true; return cloudReady; }).then(r=>{ if(r&&r.reloading) return; if(FIRST_VISIT) openOnb(); else if(/[?&]edit=1(&|#|$)/.test(location.search)&&!VISIT) openOnb({edit:hasDogMade()}); }).catch(e=>{
