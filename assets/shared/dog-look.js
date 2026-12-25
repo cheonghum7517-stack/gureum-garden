@@ -24,8 +24,8 @@
     corgi:{dir:'assets/room3d/breeds/corgi/',tint:'warm',baseL:0.64,multi:true,sat:[0.28,0.42],natDims:true,v:'1224vc',mouthUV:{eat:{u:0.247,v:0.911},drink:{u:0.234,v:0.841}}},       // 황갈+흰 웰시코기 인형(큰 선 귀, 황갈 털만 털색이 바뀐다)
     golden:{dir:'assets/room3d/breeds/golden/',tint:'warm',baseL:0.64,natDims:true,v:'1225vg',mouthUV:{eat:{u:0.19,v:0.9},drink:{u:0.19,v:0.86}}},   // 12-25 피클 영상 모션 전부     // 금빛 골든리트리버 인형(처진 귀)
     beagle:{dir:'assets/room3d/breeds/beagle/',tint:'warm',baseL:0.48,multi:true,sat:[0.28,0.42],natDims:true,v:'1225vbg',mouthUV:{eat:{u:0.15,v:0.92},drink:{u:0.11,v:0.8}}},      // 검정·황갈·흰 비글 인형(황갈 털만 털색이 바뀐다)
-    mix:{dir:'assets/room3d/breeds/mix/',tint:'warm',baseL:0.6,multi:true,sat:[0.3,0.45],natDims:true,v:'1225vx',mouthUV:{eat:{u:0.2,v:0.9},drink:{u:0.21,v:0.84}}},   // 12-25 흰+황갈 믹스 인형(선 귀, 말린 꼬리) — 황갈 얼룩만 털색이 바뀐다, 피클 영상 모션 전부
-    pug:{dir:'assets/room3d/breeds/pug/',tint:'warm',baseL:0.68,natDims:true,v:'1225vq',mouthUV:{eat:{u:0.2,v:0.94},drink:{u:0.22,v:0.86}}}   // 12-25 폰 퍼그 인형(검은 얼굴) — 검은 부분은 그대로, 피클 영상 모션 전부
+    mix:{dir:'assets/room3d/breeds/mix/',tint:'warm',baseL:0.6,multi:true,sat:[0.3,0.45],natDims:true,v:'1225vx2',mouthUV:{eat:{u:0.2,v:0.9},drink:{u:0.21,v:0.84}}},   // 12-25 흰+황갈 믹스 인형(선 귀, 말린 꼬리) — 황갈 얼룩만 털색이 바뀐다, 피클 영상 모션 전부
+    pug:{dir:'assets/room3d/breeds/pug/',tint:'warm',baseL:0.68,natDims:true,v:'1225vq2',mouthUV:{eat:{u:0.2,v:0.94},drink:{u:0.22,v:0.86}}}   // 12-25 폰 퍼그 인형(검은 얼굴) — 검은 부분은 그대로, 피클 영상 모션 전부
   };
   const BREEDS=[
     {id:'pome',label:'포메라니안',body:'pome'},{id:'maltese',label:'말티즈',body:'maltese'},
@@ -142,7 +142,7 @@
      여기 없는 몸은 예전 8컷 그림(pome_walk_f1~8). dims = 캔버스 [폭,높이,아래 여백](기본 300×272, 픽셀 배율은 예전과 같음) */
   const WALKV={
     pome:{n:20,v:'1224v1'}, jindo:{n:21,v:'1224v1'}, chihuahua:{n:20,v:'1224v1'}, shihtzu:{n:23,v:'1224v1'},
-    yorkie:{n:24,v:'1224v1'}, golden:{n:24,v:'1224v1'}, beagle:{n:24,v:'1224v1'}, mix:{n:17,v:'1225vx'}, pug:{n:19,v:'1225vq'},
+    yorkie:{n:24,v:'1224v1'}, golden:{n:24,v:'1224v1'}, beagle:{n:24,v:'1224v1'}, mix:{n:17,v:'1225vx2'}, pug:{n:19,v:'1225vq2'},
     maltese:{n:21,v:'1224vm',dims:[300,290,0]}, corgi:{n:24,v:'1224vc'}, bichon:{n:22,v:'1225vb'}, poodle:{n:19,v:'1225vp',dims:[300,300,0]}
   };
   function walkSpec(body){ const j=WALKV[body]; return j?{n:j.n,dt:j.dt||1/24,v:j.v,dims:j.dims||[300,272,0]}:null; }
