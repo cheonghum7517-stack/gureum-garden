@@ -6,7 +6,8 @@ def handmask(a):
     r,g,b=[a[...,i].astype(float) for i in range(3)]; al=a[...,3]
     mx=np.maximum(np.maximum(r,g),b); mn=np.minimum(np.minimum(r,g),b); d=mx-mn+1e-6
     h=np.where(mx==r,((g-b)/d)%6,np.where(mx==g,(b-r)/d+2,(r-g)/d+4))*60; s=(mx-mn)/(mx+1e-6); L=mx/255
-    skin=(al>20)&(h>=5)&(h<=28)&(s>0.2)&(s<0.47)&(L>0.55)
+    import os; HM=float(os.environ.get("HAND_HMAX","28")); SMIN=float(os.environ.get("HAND_SMIN","0.2"))
+    skin=(al>20)&(h>=5)&(h<=HM)&(s>SMIN)&(s<0.47)&(L>0.55)
     skin=ndi.binary_opening(ndi.binary_closing(skin,iterations=1),iterations=1)
     lb,n=ndi.label(skin)
     seeds=set(np.unique(lb[:,:3]))|set(np.unique(lb[:3,:int(a.shape[1]*0.6)]))

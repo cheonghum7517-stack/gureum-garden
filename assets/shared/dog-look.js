@@ -9,7 +9,7 @@
 (function(){
   const DOG_KEY='gureum_room3d_dog_v1';
   const BODIES={
-    pome:{dir:'assets/room3d/',tint:'warm'},
+    pome:{dir:'assets/room3d/',tint:'warm',natDims:true,v:'1225vm',mouthUV:{eat:{u:0.23,v:0.94},drink:{u:0.23,v:0.93}}},   // 12-25 피클 영상 모션 전부
     pomerig:{dir:'assets/room3d/breeds/pomerig/',tint:'warm'},   // 시안: 그림 1장 움직이기(?rig=1, 미리보기에서만)                       // 크림 포메 인형(원본)
     /* 12-24 말티즈 = 새 그림(긴 생머리) + 모든 모션을 피클 영상에서 뽑음. natDims: 모션 캔버스가 그림마다 달라 그림 크기를 그대로 쓴다.
        v: 그림 캐시 갱신. mouthUV: 밥·물 먹을 때 입(코 끝) 위치(캔버스 비율) — 그릇 옆 테두리에 맞춘다 */

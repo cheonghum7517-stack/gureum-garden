@@ -254,7 +254,7 @@
 </style>
 <script src="/assets/shared/game-rules.js?v=20261224a"></script>
 <script src="/assets/shared/paw-wallet.js?v=20261223b"></script>
-<script src="/assets/shared/dog-look.js?v=20261225b"></script>
+<script src="/assets/shared/dog-look.js?v=20261225c"></script>
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -883,7 +883,7 @@ async function loadDogLook(){
   const ws=G.walkSpec?G.walkSpec(body):null;
   const walk=await Promise.all(ws?Array.from({length:ws.n},(_,i)=>img(dir+'walkv_f'+(i+1)+'.webp?v='+ws.v)):[1,2,3,4,5,6,7,8].map(i=>img(dir+'pome_walk_f'+i+'.webp?v=1223w2')));
   myWalkV=ws; myNat=!!G.BODIES[body].natDims; const mv='?v='+(G.BODIES[body].v||'1223k3');
-  const idle=await img(dir+(body==='pome'?'mot_idle1.webp':'mot_idle_l01.webp'+mv));
+  const idle=await img(dir+'mot_idle_l01.webp'+mv);
   walk.forEach(im=>{if(im){dogTex.push(paint(im,false));dogTexR.push(paint(im,true))}});
   if(idle){dogIdle=paint(idle,false);dogIdleR=paint(idle,true)}
   window.__villageDog={breed:look.breed,body,coat:look.coat,frames:dogTex.length};
@@ -1684,7 +1684,7 @@ const NET=(()=>{
       const ws=G.walkSpec?G.walkSpec(body):null; s.walkV=ws; s.nat=!!G.BODIES[body].natDims; const mv='?v='+(G.BODIES[body].v||'1223k3');
       const lists=[ws?['walk',ws.n,i=>'walkv_f'+i+'.webp?v='+ws.v+'#']:['walk',8,i=>'pome_walk_f'+i+'.webp?v=1223w2#'],['idleq',12,i=>'mot_idleq_s'+pad(i)],['snk',5,i=>'mot_snk'+i],['belly',12,i=>'mot_belly_s'+pad(i)]];
       for(const [g,n,f] of lists){const ims=await Promise.all(Array.from({length:n},(_,i)=>img(dir+f(i+1)+'.webp'+mv)));ims.forEach(im=>{if(im){s[g].push(paint(im,false));s[g+'R'].push(paint(im,true))}})}
-      const idle=await img(dir+(body==='pome'?'mot_idle1.webp':'mot_idle_l01.webp'+mv)); if(idle){s.idle=paint(idle,false);s.idleR=paint(idle,true)}
+      const idle=await img(dir+'mot_idle_l01.webp'+mv); if(idle){s.idle=paint(idle,false);s.idleR=paint(idle,true)}
       return s;
     })();
     SETS.set(key,pr); return pr;
