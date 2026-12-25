@@ -954,7 +954,7 @@
         <span class="sub" id="shopSub"></span>
         <button id="shopClose">닫기</button>
       </div>
-      <p class="slotHelp" id="shopHelp">아이를 돌보면 발도장이 모여요 · 하루 첫 방문 10개, 밥·물·쓰다듬기·공놀이·개껌 한 번에 2개(하루 10개까지) · 추모함을 완성하면 50개</p>
+      <p class="slotHelp" id="shopHelp">아이를 돌보면 발도장이 모여요 · 하루 첫 방문 10개, 밥·물·쓰다듬기·공놀이·개껌 한 번에 2개(하루 10개까지) · 일기는 하루 한 번 5개 · 추모함을 완성하면 50개</p>
       <div class="shopTabs"><button type="button" id="shopTabSnack" class="on">간식</button><button type="button" id="shopTabDeco">방 장식</button></div>
       <div class="shopGrid" id="shopGrid"></div>
       <div id="shopTip"></div>
@@ -5508,7 +5508,8 @@ document.getElementById('diarySave').onclick=()=>{
   const ok=saveDiary();
   diaryTextEl.value=''; diaryPhoto=null; diaryDateEl.value=todayISO();
   renderDiary();
-  diaryTip(ok?'일기를 남겼어요':'저장 공간이 부족해서 남기지 못했어요');
+  const paid=ok&&diaryKk();                                  // 일기 보상: 하루 한 번 발도장 5(12-25 사용자)
+  diaryTip(!ok?'저장 공간이 부족해서 남기지 못했어요':paid?'일기를 남겼어요 · 발도장 '+KK_DIARY+'개':'일기를 남겼어요');
 };
 
 /* ---------- 우편함 = 방명록 ---------- */
@@ -6359,7 +6360,7 @@ function kkPop(t){
 }
 function todayKey(){ return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'}); }   // 한국 날짜(서버와 같게)
 if(PW){
-  PW.onSync(w=>{ wallet.kk=w.kk; wallet.bag=w.bag; wallet.once=w.once; wallet.day=w.day; wallet.care=w.care; saveWallet(); });
+  PW.onSync(w=>{ wallet.kk=w.kk; wallet.bag=w.bag; wallet.once=w.once; wallet.day=w.day; wallet.care=w.care; if(w.prof) wallet.prof=w.prof; saveWallet(); });
   PW.onReject(()=>showChip('발도장이 계정과 안 맞아서 계정 값으로 맞췄어요',2600));
 }
 /* 집이 있어야 방이 '내 방' — 마을에서 분양받은 집 번호(마을과 같은 키). 집이 없으면 구경만 되고 발도장은 안 모인다
@@ -6411,6 +6412,18 @@ function memItemTake(t,id){
   if(memItemOwned(id)>0){ wallet.bag['mem:'+id]=memItemOwned(id)-1; saveWallet(); paw('use','mem:'+id); return 'bag'; }
   if(wallet.kk<MEM_ITEM_PRICE) return null;
   wallet.kk-=MEM_ITEM_PRICE; saveWallet(); kkPop('-'+MEM_ITEM_PRICE); paw('buy_mem',id); dogGlad(); return 'buy';
+}
+/* 일기 보상 (2026-12-25 사용자: "하루에 딱 한번만", 값은 우리가 정함 → 5 = 간식 하나 값)
+   · 한국 날짜로 하루 한 번, 글이나 사진이 있는 일기만(빈 일기는 저장 자체가 안 됨). 받은 날은 wallet.prof.diary_day
+   · 계정이면 서버 paw_wallet('diary')가 같은 날 두 번 주지 않는다(supabase-wallet.sql c_diary와 같게) */
+const KK_DIARY=5;
+function diaryKk(){
+  if(VISIT||!myHouse()) return false;
+  if(!wallet.prof||typeof wallet.prof!=='object') wallet.prof={};
+  const t=todayKey();
+  if(wallet.prof.diary_day===t) return false;
+  wallet.prof.diary_day=t; wallet.kk+=KK_DIARY; saveWallet(); kkPop('+'+KK_DIARY); paw('diary'); dogGlad();
+  return true;
 }
 function awardTribute(houseNo){
   return awardOnce('tribute:'+houseNo,KK_TRIBUTE,houseNo+'호 아이를 추모했어요 · 발도장 '+KK_TRIBUTE+'개를 받았어요');

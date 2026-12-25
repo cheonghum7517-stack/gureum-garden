@@ -72,6 +72,7 @@ grant select on public.paw_wallets to authenticated;
 --   once       memorial         -   추모함 완성 +50 (처음 한 번)
 --   once       tribute:<1~16>   -   다른 집 추모하기 +5 (집마다 처음 한 번, 내 집은 안 됨)
 --   once       adopt            -   첫 분양 선물 +40 (계정마다 한 번, 집이 있어야)
+--   diary      -                -   일기 쓰기 +5 (한국 날짜 기준 하루 한 번, 받은 날은 prof.diary_day)   (12-25)
 --   memfree    <단 0~2>         -   추모함 단마다 첫 소품 공짜(한 번)
 --   buy_deco   <장식 id>        -   방 장식 사기(하나씩만): 발도장 빼고 가방에 deco:<id>=1. 방에 놓고 빼는 건 이 기기에서만
 --   buy_snack  <간식 id>        -   간식 사기: 발도장 빼고 가방에 1
@@ -123,6 +124,7 @@ declare
   c_imp_kk   constant int := 300;
   c_imp_item constant int := 20;
   c_adopt    constant int := 40;     -- 첫 분양 선물(12-21 경제표)
+  c_diary    constant int := 5;      -- 일기 보상(12-25: 하루 한 번, 간식 하나 값)
   decos  constant jsonb := '{"bed":30,"rug":450,"ball":10,"bone":150,"lamp":500,"plant":400,"standlamp":550,"frame":400,"cloudcushion":500,"heartcushion":450,"toybasket":500,"starlights":550,"vase":400}';   -- paw_items 표가 없을 때만 쓰는 예비값(12-23 10배)
   snacks constant jsonb := '{"sweetpotato":5,"jerky":8,"cheese":6,"strawberry":4,"watermelon":4,"cake":30}';
   seeds  constant jsonb := '{"carrot":2,"sweetpotato":3,"pumpkin":4,"blueberry":5}';
@@ -208,6 +210,10 @@ begin
       end if;
     end if;
 
+  elsif act = 'diary' then                                           -- 일기 쓰기: 하루 한 번
+    if coalesce(pf ->> 'diary_day', '') = today then ok := false; why := 'done today';
+    else pf := pf || jsonb_build_object('diary_day', today); w.kk := w.kk + c_diary; end if;
+
   elsif act = 'memfree' then
     if key !~ '^[0-2]$' then return jsonb_build_object('ok', false, 'why', 'bad key'); end if;
     if w.once ? ('memfree:' || key) then ok := false; why := 'already';
@@ -277,6 +283,7 @@ begin
           w.day := today;
           if jsonb_typeof(g -> 'care') = 'number' then w.care := greatest(w.care, least(floor((g ->> 'care')::numeric)::int, c_care_max)); end if;
         end if;
+        if g #>> '{prof,diary_day}' = today then pf := pf || jsonb_build_object('diary_day', today); end if;   -- 오늘 일기 보상을 이미 받았으면 또 주지 않음
         if jsonb_typeof(g -> 'once') = 'object' then                       -- 이미 받은 보상은 다시 못 받게 이름만 합침
           for k in select jsonb_object_keys(g -> 'once') loop
             if k ~ '^(memorial|adopt|tribute:([1-9]|1[0-6])|memfree:[0-2])$' then w.once := w.once || jsonb_build_object(k, 1); end if;
