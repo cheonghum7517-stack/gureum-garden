@@ -284,7 +284,7 @@
   /* 12-25 배경음악·효과음 켜고 끄기(오른쪽, '아이 꾸미기' 아래) — 동작은 assets/shared/sound.js */
   #bgmBtn,#sfxBtn{position:absolute;right:10px;z-index:21;width:38px;height:38px;padding:0;border-radius:50%;
     border:1px solid var(--line);background:var(--glass);color:var(--ink);cursor:pointer;display:grid;place-items:center}
-  #bgmBtn{top:calc(52px + env(safe-area-inset-top))}#sfxBtn{top:calc(96px + env(safe-area-inset-top))}
+  #bgmBtn{top:calc(60px + env(safe-area-inset-top))}#sfxBtn{top:calc(104px + env(safe-area-inset-top))}
   #bgmBtn svg,#sfxBtn svg{width:18px;height:18px}
   #bgmBtn .slash,#sfxBtn .slash{display:none}
   #bgmBtn.off,#sfxBtn.off{opacity:.6}#bgmBtn.off .slash,#sfxBtn.off .slash{display:inline}
@@ -6327,7 +6327,7 @@ let gladLast='', gladAt=0;
 function dogGlad(){
   if(VISIT||!dog.ready) return;
   const now=performance.now(); if(now-gladAt<1500) return; gladAt=now;
-  gsfx('d_bark');
+  if(Math.random()<0.5) gsfx('d_bark',0.8);   // 동작 끝날 때마다 짖으면 시끄러워서 반만
   hearts(2);
   if(dog.act||dog.busy||dog.moving||dog.path.length||dog.fetch||dog.pendingSleep||dog.pendingCushion) return;
   const all=['play','belly','idleq'].filter(motionReady); if(!all.length) return;
