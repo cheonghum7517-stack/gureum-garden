@@ -638,14 +638,15 @@ function waterMat(){
           vec3 field=k<.3?f1:k<.55?f2:k<.8?f3:f4;
           field=mix(field,mix(f1,f2,.5),far*.8);                                           // 멀면 조각보 무늬를 흐리게(깜빡임 방지)
           float edgeL=1.-smoothstep(.0,.06,min(min(fract(g.x),1.-fract(g.x)),min(fract(g.y),1.-fract(g.y))));
-          field=mix(field,field*.86,edgeL*(1.-far));
+          field=mix(field,field*.9,edgeL*(1.-far)*.6);
+          field*=.9+.2*vn(p*2.6);                                                            // 밭마다 얼룩
           float fo=fb3(p*.35+5.);
           c=mix(field,vec3(.28,.45,.27),smoothstep(.55,.62,fo));                           // 숲
           c=mix(c,vec3(.55,.50,.44),smoothstep(.62,.68,e));                                // 산(바위)
           c=mix(c,vec3(.95,.95,.97),smoothstep(.72,.75,e));                                // 눈
           float r=smoothstep(.022,.008,riv)*step(e,.62);
           c=mix(c,vec3(.36,.62,.74),r*(1.-far*.6));                                        // 강
-          town=smoothstep(.40,.62,fb3(p*.07+13.))*step(e,.6);                             // 마을·도시가 모인 곳
+          town=smoothstep(.47,.64,fb3(p*.07+13.))*step(e,.6);                             // 마을·도시가 모인 곳
           c=mix(c,vec3(.78,.74,.68),town*.35*(1.-far));
         }
         return c;
@@ -662,7 +663,7 @@ function waterMat(){
         // 구름: 땅보다 가까워 더 빨리 흐름(떠가는 느낌)
         vec2 q=base*.62+dir*uT*.018;
         float f=fbm(q), fl=fbm(q+vec2(-.05,.06));
-        float cl=.12*(1.-far); float d=smoothstep(.54+cl,.74+cl,f), lit=clamp(.55+(f-fl)*7.,0.,1.);
+        float cl=.05*(1.-far); float d=smoothstep(.54+cl,.74+cl,f), lit=clamp(.55+(f-fl)*7.,0.,1.);
         float thin=smoothstep(.44+cl,.54+cl,f)*(1.-d);                             // 구름 가장자리 엷은 안개
         // 낮
         vec3 haze=vec3(.80,.87,.92);
@@ -674,13 +675,15 @@ function waterMat(){
         float sd=length((vUv-vec2(.2,.92))*vec2(asp,1.)); skyD+=vec3(.12,.09,.04)*exp(-sd*sd*9.);
         // 밤: 땅은 어둡게, 마을 불빛(점)이 모여 반짝임, 바다엔 달빛
         vec3 gN=mix(vec3(.03,.05,.11),vec3(.06,.08,.13),lI);
-        vec2 lg=lp*3.2; vec2 li=floor(lg); float lr=h21(li);
-        float pts=0.; if(lr>.55){vec2 lo=vec2(h21(li+2.3),h21(li+5.1))*.7+.15; float ld=length(fract(lg)-lo);
-          pts=smoothstep(.2,0.,ld)*(.7+.3*sin(uT*(1.+lr*3.)+lr*70.));}
+        float pts=0.,lr=0.;                                                    // 불빛: 비스듬한 두 겹 격자에 띄엄띄엄(줄 맞춰 보이지 않게)
+        for(int k=0;k<2;k++){float an=k==0?.55:-.9, sc=k==0?3.4:5.3; mat2 R=mat2(cos(an),sin(an),-sin(an),cos(an));
+          vec2 lg=R*lp*sc+float(k)*17.3; vec2 li=floor(lg); float r=h21(li);
+          if(r>.62){vec2 lo=vec2(h21(li+2.3),h21(li+5.1))*.8+.1; float ld=length(fract(lg)-lo);
+            pts+=smoothstep(.17,0.,ld)*(.65+.35*sin(uT*(1.+r*3.)+r*70.)); lr=max(lr,r);}}
         float dens=tw*lI;
         gN+=vec3(1.,.74,.42)*(pts*dens*2.2+dens*.16)*(1.-far*.6);
         gN+=vec3(.55,.62,.8)*smoothstep(.62,.8,vn(lp*1.7+uT*.06))*(1.-lI)*.18*(1.-far);   // 바다에 달빛 일렁임
-        gN+=vec3(1.,.8,.5)*pts*.25*lI*step(lr,.6)*(1.-far);                  // 들판 사이 띄엄띄엄 집 불빛
+        gN+=vec3(1.,.8,.5)*pts*.22*lI*step(lr,.66)*(1.-far);                 // 들판 사이 띄엄띄엄 집 불빛
         vec3 cN=mix(vec3(.13,.16,.29),vec3(.46,.53,.72),lit);
         vec3 seaN=mix(gN,vec3(.2,.24,.38),thin*.5); seaN=mix(seaN,cN,d); seaN=mix(seaN,vec3(.15,.18,.32),far*far*.65);
         vec3 skyN=mix(vec3(.17,.2,.36),vec3(.05,.07,.17),smoothstep(HZ,1.,y));
@@ -2340,7 +2343,7 @@ function tick(now){
   camGoalNow();
   // 12-25: 가장자리 둑길에서 낚시하면 화면이 바깥쪽으로 비켜서고 조금 넓어짐(바깥 풍경 보며 멍때리기)
   let hGoal=halfHGoal;
-  if(viewMode==='follow'&&fs&&inRing(fs.tx,fs.tz)){const e=edgeInfo(me.x,me.z),k=e.nz>0.7?1.2:2.4;camGoal.x+=e.nx*k;camGoal.z+=e.nz*k;hGoal*=1.25}   // 남쪽은 바깥이 섬 밑이라 조금만
+  if(viewMode==='follow'&&fs&&inRing(fs.tx,fs.tz)){const e=edgeInfo(me.x,me.z),k=e.nz>0.7?1.2:1.5;camGoal.x+=e.nx*k;camGoal.z+=e.nz*k;hGoal*=1.25}   // 남쪽은 바깥이 섬 밑이라 조금만
   camTarget.lerp(camGoal,Math.min(1,dt*(fs?1.6:5)));
   if(Math.abs(halfH-hGoal)>0.001){halfH+=(hGoal-halfH)*Math.min(1,dt*(fs?1.6:5));resizeCam()}
   placeCam();
