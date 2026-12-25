@@ -592,10 +592,10 @@ function waterMat(){
   all.forEach(([p,y],i)=>{const s=0.1+rnd()*0.11;o.position.set(p.x+(rnd()-.5)*0.08,y,p.y+(rnd()-.5)*0.08);o.scale.set(s*1.3,s*0.6,s);o.rotation.y=rnd()*3;o.updateMatrix();
     stones.setMatrixAt(i,o.matrix);stones.setColorAt(i,sc[i%3])});
   scene.add(stones);
-  // 섬 밑 흙바위: 정투영(44°)에선 1m 내려가면 화면에서 1m쯤 아래로 보여서, 1m에 0.7m씩만 안으로 들여야 둑 아래로 층이 보임
+  // 섬 밑 흙바위: 정투영(44°)에선 1m 내려가면 화면에서 1m쯤 아래로 보여서, 1m에 0.4m씩만 안으로 들여야 둑 아래로 층이 보임
   const cz=-(HALF_N-HALF)/2, ex=EDGE, ez=EDGE+(HALF_N-HALF)/2;
-  [[0.3,-1.42,'#b08c66'],[1.1,-2.5,'#9e7b57'],[1.9,-3.58,'#8c6b4b'],[2.7,-4.66,'#7a5c41']].forEach(([ins,y,c],i)=>{
-    const hx=ex-ins-i*0.4,hz=ez-ins-i*0.4,r=2.2+i*0.6,sh=new THREE.Shape();
+  [[0.15,-1.42,'#b08c66'],[0.6,-2.5,'#9e7b57'],[1.05,-3.58,'#8c6b4b'],[1.5,-4.66,'#7a5c41']].forEach(([ins,y,c],i)=>{
+    const hx=ex-ins,hz=ez-ins,r=2.2+i*0.6,sh=new THREE.Shape();
     sh.moveTo(-hx+r,-hz);sh.lineTo(hx-r,-hz);sh.quadraticCurveTo(hx,-hz,hx,-hz+r);sh.lineTo(hx,hz-r);sh.quadraticCurveTo(hx,hz,hx-r,hz);sh.lineTo(-hx+r,hz);sh.quadraticCurveTo(-hx,hz,-hx,hz-r);sh.lineTo(-hx,-hz+r);sh.quadraticCurveTo(-hx,-hz,-hx+r,-hz);
     const g=new THREE.ExtrudeGeometry(sh,{depth:0.8,bevelEnabled:true,bevelSize:.3,bevelThickness:.15,bevelSegments:3,curveSegments:10}); g.rotateX(Math.PI/2);
     const m=new THREE.Mesh(g,M(c,{roughness:1})); m.position.set(0,y,cz); scene.add(m)});
@@ -645,13 +645,13 @@ function waterMat(){
           c=mix(c,vec3(.95,.95,.97),smoothstep(.72,.75,e));                                // 눈
           float r=smoothstep(.022,.008,riv)*step(e,.62);
           c=mix(c,vec3(.36,.62,.74),r*(1.-far*.6));                                        // 강
-          town=smoothstep(.55,.72,fb3(p*.07+13.))*step(e,.6);                             // 마을·도시가 모인 곳
+          town=smoothstep(.40,.62,fb3(p*.07+13.))*step(e,.6);                             // 마을·도시가 모인 곳
           c=mix(c,vec3(.78,.74,.68),town*.35*(1.-far));
         }
         return c;
       }
       void main(){
-        float asp=uRes.x/uRes.y, y=vUv.y, HZ=.9;                          // 지평선(화면 높이 90%)
+        float asp=uRes.x/uRes.y, y=vUv.y, HZ=.84;                          // 지평선(화면 높이 90%)
         float t=max(HZ-y,0.)+.03; float z=.5/t;                             // 화면 아래일수록 가까움(원근)
         vec2 base=vec2((vUv.x-.5)*asp*z*.9, z) + uCam*vec2(.03,-.025);
         vec2 dir=normalize(vec2(.35,1.));
@@ -662,30 +662,31 @@ function waterMat(){
         // 구름: 땅보다 가까워 더 빨리 흐름(떠가는 느낌)
         vec2 q=base*.62+dir*uT*.018;
         float f=fbm(q), fl=fbm(q+vec2(-.05,.06));
-        float d=smoothstep(.47,.70,f), lit=clamp(.55+(f-fl)*7.,0.,1.);
-        float thin=smoothstep(.36,.47,f)*(1.-d);                             // 구름 가장자리 엷은 안개
+        float d=smoothstep(.54,.74,f), lit=clamp(.55+(f-fl)*7.,0.,1.);
+        float thin=smoothstep(.44,.54,f)*(1.-d);                             // 구름 가장자리 엷은 안개
         // 낮
         vec3 haze=vec3(.80,.87,.92);
-        vec3 groundD=mix(gD,haze,.30+far*.55);                               // 저 아래라 푸르스름한 공기
+        vec3 groundD=mix(gD,haze,.16+far*.62);                               // 저 아래라 푸르스름한 공기
         vec3 cD=mix(vec3(.82,.82,.90),vec3(1.,.975,.94),lit);
         vec3 seaD=mix(groundD,vec3(.95,.95,.96),thin*.6); seaD=mix(seaD,cD,d);
         seaD=mix(seaD,vec3(.97,.94,.90),far*far*.7);
         vec3 skyD=mix(vec3(.98,.93,.86),vec3(.66,.82,.93),smoothstep(HZ,1.,y));
-        float sd=length((vUv-vec2(.2,.93))*vec2(asp,1.)); skyD+=vec3(.12,.09,.04)*exp(-sd*sd*9.);
+        float sd=length((vUv-vec2(.2,.92))*vec2(asp,1.)); skyD+=vec3(.12,.09,.04)*exp(-sd*sd*9.);
         // 밤: 땅은 어둡게, 마을 불빛(점)이 모여 반짝임, 바다엔 달빛
         vec3 gN=mix(vec3(.03,.05,.11),vec3(.06,.08,.13),lI);
         vec2 lg=lp*3.2; vec2 li=floor(lg); float lr=h21(li);
         float pts=0.; if(lr>.55){vec2 lo=vec2(h21(li+2.3),h21(li+5.1))*.7+.15; float ld=length(fract(lg)-lo);
           pts=smoothstep(.2,0.,ld)*(.7+.3*sin(uT*(1.+lr*3.)+lr*70.));}
         float dens=tw*lI;
-        gN+=vec3(1.,.74,.42)*(pts*dens*1.6+dens*.10)*(1.-far*.7);
+        gN+=vec3(1.,.74,.42)*(pts*dens*2.2+dens*.16)*(1.-far*.6);
+        gN+=vec3(.55,.62,.8)*smoothstep(.62,.8,vn(lp*1.7+uT*.06))*(1.-lI)*.18*(1.-far);   // 바다에 달빛 일렁임
         gN+=vec3(1.,.8,.5)*pts*.25*lI*step(lr,.6)*(1.-far);                  // 들판 사이 띄엄띄엄 집 불빛
         vec3 cN=mix(vec3(.13,.16,.29),vec3(.46,.53,.72),lit);
         vec3 seaN=mix(gN,vec3(.2,.24,.38),thin*.5); seaN=mix(seaN,cN,d); seaN=mix(seaN,vec3(.15,.18,.32),far*far*.65);
         vec3 skyN=mix(vec3(.17,.2,.36),vec3(.05,.07,.17),smoothstep(HZ,1.,y));
         vec2 sg=vUv*vec2(asp,1.)*90.; vec2 si=floor(sg); float sr=h21(si);
         if(sr>.972){float sdd=length(fract(sg)-vec2(h21(si+1.7),h21(si+8.3))*.6-.2); skyN+=vec3(1.,.97,.9)*smoothstep(.14,0.,sdd)*(.6+.4*sin(uT*(.7+sr*2.)+sr*50.));}
-        float md=length((vUv-vec2(.8,.955))*vec2(asp,1.));
+        float md=length((vUv-vec2(.8,.915))*vec2(asp,1.));
         skyN+=vec3(.22,.24,.3)*exp(-md*md*120.); skyN=mix(skyN,vec3(.98,.96,.88),smoothstep(.024,.02,md));
         float hz=smoothstep(HZ-.012,HZ+.01,y);
         gl_FragColor=vec4(mix(mix(seaD,skyD,hz),mix(seaN,skyN,hz),uN),1.);
