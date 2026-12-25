@@ -16,9 +16,9 @@
     maltese:{dir:'assets/room3d/breeds/maltese/',tint:'light',natDims:true,v:'1224vm',mouthUV:{eat:{u:0.235,v:0.941},drink:{u:0.139,v:0.761}}},
     poodle:{dir:'assets/room3d/breeds/poodle/',tint:'warm',baseL:0.57,natDims:true,v:'1225vp',mouthUV:{eat:{u:0.19,v:0.95},drink:{u:0.16,v:0.94}}},   // 12-25 피클 영상 모션 전부  // 살구색 토이푸들 인형(곱슬 털, baseL = 털 밝기 중앙값 실측)
     chihuahua:{dir:'assets/room3d/breeds/chihuahua/',tint:'warm',baseL:0.67,natDims:true,v:'1225vc2',mouthUV:{eat:{u:0.22,v:0.93},drink:{u:0.22,v:0.86}}},   // 12-25 피클 영상 모션 전부  // 크림 치와와 인형(큰 귀, 가슴 흰 털은 채도가 낮아 거의 그대로)
-    shihtzu:{dir:'assets/room3d/breeds/shihtzu/',tint:'warm',baseL:0.55,multi:true,sat:[0.26,0.40],natDims:true,v:'1225vs',mouthUV:{eat:{u:0.24,v:0.94},drink:{u:0.28,v:0.94}}},   // 12-25 피클 영상 모션 전부  // 흰+황갈 시츄 인형(황갈 얼룩만 털색이 바뀐다)
+    shihtzu:{dir:'assets/room3d/breeds/shihtzu/',tint:'warm',baseL:0.55,multi:true,sat:[0.26,0.40],natDims:true,v:'1225vs',mouthUV:{eat:{u:0.2,v:0.92},drink:{u:0.2,v:0.91}}},   // 12-25 피클 영상 모션 전부  // 흰+황갈 시츄 인형(황갈 얼룩만 털색이 바뀐다)
     jindo:{dir:'assets/room3d/breeds/jindo/',tint:'light',natDims:true,v:'1225vj',mouthUV:{eat:{u:0.26,v:0.92},drink:{u:0.2,v:0.88}}},   // 12-25 피클 영상 모션 전부                 // 흰 진돗개 인형(선 귀, 말린 꼬리)
-    yorkie:{dir:'assets/room3d/breeds/yorkie/',tint:'warm',baseL:0.58,multi:true,sat:[0.25,0.40]},      // 황갈+회청 요크셔 인형(황갈 털만 털색이 바뀐다)
+    yorkie:{dir:'assets/room3d/breeds/yorkie/',tint:'warm',baseL:0.58,multi:true,sat:[0.25,0.40],natDims:true,v:'1225vy',mouthUV:{eat:{u:0.21,v:0.93},drink:{u:0.21,v:0.92}}},   // 12-25 피클 영상 모션 전부      // 황갈+회청 요크셔 인형(황갈 털만 털색이 바뀐다)
     bichon:{dir:'assets/room3d/breeds/bichon/',tint:'light',natDims:true,v:'1225vb',mouthUV:{eat:{u:0.21,v:0.9},drink:{u:0.15,v:0.83}}},   // 12-25 피클 영상 모션 전부               // 흰 비숑 인형(동그란 솜뭉치 머리, 곱슬 털)
     /* 12-24 코기 = 새 그림(사용자가 고른 펠트 코기) + 모든 모션 피클 영상. natDims·v·mouthUV는 말티즈와 같은 뜻 */
     corgi:{dir:'assets/room3d/breeds/corgi/',tint:'warm',baseL:0.64,multi:true,sat:[0.28,0.42],natDims:true,v:'1224vc',mouthUV:{eat:{u:0.247,v:0.911},drink:{u:0.234,v:0.841}}},       // 황갈+흰 웰시코기 인형(큰 선 귀, 황갈 털만 털색이 바뀐다)
