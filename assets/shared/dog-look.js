@@ -23,7 +23,7 @@
     /* 12-24 코기 = 새 그림(사용자가 고른 펠트 코기) + 모든 모션 피클 영상. natDims·v·mouthUV는 말티즈와 같은 뜻 */
     corgi:{dir:'assets/room3d/breeds/corgi/',tint:'warm',baseL:0.64,multi:true,sat:[0.28,0.42],natDims:true,v:'1224vc',mouthUV:{eat:{u:0.247,v:0.911},drink:{u:0.234,v:0.841}}},       // 황갈+흰 웰시코기 인형(큰 선 귀, 황갈 털만 털색이 바뀐다)
     golden:{dir:'assets/room3d/breeds/golden/',tint:'warm',baseL:0.64,natDims:true,v:'1225vg',mouthUV:{eat:{u:0.19,v:0.9},drink:{u:0.19,v:0.86}}},   // 12-25 피클 영상 모션 전부     // 금빛 골든리트리버 인형(처진 귀)
-    beagle:{dir:'assets/room3d/breeds/beagle/',tint:'warm',baseL:0.48,multi:true,sat:[0.28,0.42]}      // 검정·황갈·흰 비글 인형(황갈 털만 털색이 바뀐다)
+    beagle:{dir:'assets/room3d/breeds/beagle/',tint:'warm',baseL:0.48,multi:true,sat:[0.28,0.42],natDims:true,v:'1225vbg',mouthUV:{eat:{u:0.15,v:0.92},drink:{u:0.11,v:0.8}}}      // 검정·황갈·흰 비글 인형(황갈 털만 털색이 바뀐다)
   };
   const BREEDS=[
     {id:'pome',label:'포메라니안',body:'pome'},{id:'maltese',label:'말티즈',body:'maltese'},
