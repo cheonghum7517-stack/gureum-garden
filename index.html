@@ -46,9 +46,9 @@
   body.night #top{background:linear-gradient(to bottom,rgba(20,26,48,.72),rgba(20,26,48,0))}
   #top h1{margin:0;font-size:15px;font-weight:800;letter-spacing:.02em}
   /* 12-25 배경음악·효과음 켜고 끄기(오른쪽 위 동그란 버튼 둘) — 동작은 assets/shared/sound.js */
-  #bgmBtn,#sfxBtn{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top));width:36px;height:36px;padding:0;border-radius:50%;
+  #bgmBtn,#sfxBtn{position:absolute;right:12px;top:calc(164px + env(safe-area-inset-top));width:36px;height:36px;padding:0;border-radius:50%;
     border:1px solid var(--line);background:var(--glass);color:var(--ink);pointer-events:auto;cursor:pointer;display:grid;place-items:center}
-  #sfxBtn{right:54px}
+  #sfxBtn{top:calc(206px + env(safe-area-inset-top))}   /* 위쪽 제목·칩 줄과 겹치지 않게 오른쪽에 세로로 */
   #bgmBtn svg,#sfxBtn svg{width:18px;height:18px}
   #bgmBtn .slash,#sfxBtn .slash{display:none}
   #bgmBtn.off,#sfxBtn.off{opacity:.6}#bgmBtn.off .slash,#sfxBtn.off .slash{display:inline}
