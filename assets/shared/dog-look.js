@@ -15,7 +15,7 @@
        v: 그림 캐시 갱신. mouthUV: 밥·물 먹을 때 입(코 끝) 위치(캔버스 비율) — 그릇 옆 테두리에 맞춘다 */
     maltese:{dir:'assets/room3d/breeds/maltese/',tint:'light',natDims:true,v:'1224vm',mouthUV:{eat:{u:0.235,v:0.941},drink:{u:0.139,v:0.761}}},
     poodle:{dir:'assets/room3d/breeds/poodle/',tint:'warm',baseL:0.57,natDims:true,v:'1225vp',mouthUV:{eat:{u:0.19,v:0.95},drink:{u:0.16,v:0.94}}},   // 12-25 피클 영상 모션 전부  // 살구색 토이푸들 인형(곱슬 털, baseL = 털 밝기 중앙값 실측)
-    chihuahua:{dir:'assets/room3d/breeds/chihuahua/',tint:'warm',baseL:0.67,natDims:true,v:'1225vc',mouthUV:{eat:{u:0.22,v:0.93},drink:{u:0.22,v:0.86}}},   // 12-25 피클 영상 모션 전부  // 크림 치와와 인형(큰 귀, 가슴 흰 털은 채도가 낮아 거의 그대로)
+    chihuahua:{dir:'assets/room3d/breeds/chihuahua/',tint:'warm',baseL:0.67,natDims:true,v:'1225vc2',mouthUV:{eat:{u:0.22,v:0.93},drink:{u:0.22,v:0.86}}},   // 12-25 피클 영상 모션 전부  // 크림 치와와 인형(큰 귀, 가슴 흰 털은 채도가 낮아 거의 그대로)
     shihtzu:{dir:'assets/room3d/breeds/shihtzu/',tint:'warm',baseL:0.55,multi:true,sat:[0.26,0.40],natDims:true,v:'1225vs',mouthUV:{eat:{u:0.24,v:0.94},drink:{u:0.28,v:0.94}}},   // 12-25 피클 영상 모션 전부  // 흰+황갈 시츄 인형(황갈 얼룩만 털색이 바뀐다)
     jindo:{dir:'assets/room3d/breeds/jindo/',tint:'light',natDims:true,v:'1225vj',mouthUV:{eat:{u:0.26,v:0.92},drink:{u:0.2,v:0.88}}},   // 12-25 피클 영상 모션 전부                 // 흰 진돗개 인형(선 귀, 말린 꼬리)
     yorkie:{dir:'assets/room3d/breeds/yorkie/',tint:'warm',baseL:0.58,multi:true,sat:[0.25,0.40]},      // 황갈+회청 요크셔 인형(황갈 털만 털색이 바뀐다)
