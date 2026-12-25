@@ -658,16 +658,16 @@ function waterMat(){
         vec2 dir=normalize(vec2(.35,1.));
         float far=smoothstep(2.5,14.,z);
         // 땅: 구름보다 훨씬 아래라 천천히, 더 넓게
-        float lI,tw; vec2 lp=base*2.2+dir*uT*.05;
+        float lI,tw; vec2 lp=base*6.5+dir*uT*.03;                          // 아주 높이 떠 있어서 땅 무늬는 잘게
         vec3 gD=land(lp,far,uN,lI,tw);
         // 구름: 땅보다 가까워 더 빨리 흐름(떠가는 느낌)
         vec2 q=base*.62+dir*uT*.018;
         float f=fbm(q), fl=fbm(q+vec2(-.05,.06));
-        float cl=.05*(1.-far); float d=smoothstep(.54+cl,.74+cl,f), lit=clamp(.55+(f-fl)*7.,0.,1.);
+        float cl=.03*(1.-far); float d=smoothstep(.54+cl,.74+cl,f), lit=clamp(.55+(f-fl)*7.,0.,1.);
         float thin=smoothstep(.44+cl,.54+cl,f)*(1.-d);                             // 구름 가장자리 엷은 안개
         // 낮
         vec3 haze=vec3(.80,.87,.92);
-        vec3 groundD=mix(gD,haze,.16+far*.62);                               // 저 아래라 푸르스름한 공기
+        vec3 groundD=mix(gD,haze,.26+far*.56);                               // 저 아래라 푸르스름한 공기
         vec3 cD=mix(vec3(.82,.82,.90),vec3(1.,.975,.94),lit);
         vec3 seaD=mix(groundD,vec3(.95,.95,.96),thin*.6); seaD=mix(seaD,cD,d);
         seaD=mix(seaD,vec3(.97,.94,.90),far*far*.7);
@@ -678,7 +678,7 @@ function waterMat(){
         float pts=0.,lr=0.;                                                    // 불빛: 비스듬한 두 겹 격자에 띄엄띄엄(줄 맞춰 보이지 않게)
         for(int k=0;k<2;k++){float an=k==0?.55:-.9, sc=k==0?3.4:5.3; mat2 R=mat2(cos(an),sin(an),-sin(an),cos(an));
           vec2 lg=R*lp*sc+float(k)*17.3; vec2 li=floor(lg); float r=h21(li);
-          if(r>.62){vec2 lo=vec2(h21(li+2.3),h21(li+5.1))*.8+.1; float ld=length(fract(lg)-lo);
+          if(r>.7){vec2 lo=vec2(h21(li+2.3),h21(li+5.1))*.8+.1; float ld=length(fract(lg)-lo);
             pts+=smoothstep(.17,0.,ld)*(.65+.35*sin(uT*(1.+r*3.)+r*70.)); lr=max(lr,r);}}
         float dens=tw*lI;
         gN+=vec3(1.,.74,.42)*(pts*dens*2.2+dens*.16)*(1.-far*.6);
