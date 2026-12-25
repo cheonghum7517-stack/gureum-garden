@@ -7283,7 +7283,9 @@ function eatNow(kind){
   };
   if(!motionReady(g)){ up(); return; }
   // 그릇에 머리 박고 먹기(키 0·1) → 마지막에 고개 들고 입맛 다시기(키 2). 예전엔 1초마다 고개를 들었다 숙였다 했다
-  startDogAct(g,{list:[0,1],dur:2.0,fps:2.8,onEnd:()=>{ startDogAct(g,{list:[2],dur:0.8,onEnd:up}); }});
+  // 12-25: 서 있다가 첫 컷(고개 박은 컷)으로 툭 떨어지던 것 → 고개 든 컷(키 2)에서 숙이며 들어간다
+  startDogAct(g,{list:[2,0],hold:true,dur:0.95,fps:3.8,onEnd:()=>{
+    startDogAct(g,{list:[0,1],dur:1.7,fps:2.8,onEnd:()=>{ startDogAct(g,{list:[2],dur:0.8,onEnd:up}); }}); }});
 }
 
 /* ---------- 11-6. 공 던지기 · 물어오기 ---------- */
