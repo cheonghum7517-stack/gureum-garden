@@ -748,7 +748,7 @@
   #guestNb.on{display:block}
 </style>
 <script src="/assets/shared/paw-wallet.js?v=20261223b"></script>
-<script src="/assets/shared/dog-look.js?v=20261225n"></script>
+<script src="/assets/shared/dog-look.js?v=20261225o"></script>
 <script src="/assets/shared/sound.js?v=20261225b"></script>
 </head>
 <body>
@@ -6064,7 +6064,7 @@ const MOT_SCALE={walk:0.96, eat:1.098, drink:1.054, pet:0.97, belly:1.071,
 /* 모션별 몸통 가로 중심 보정(캔버스 폭 대비 비율) — 포즈가 바뀔 때 옆으로 튀지 않게 */
 const MOT_OFFX={walk:0, eat:0.02, drink:0.01, pet:-0.01, belly:0, sleep:0, lie:0,
   idleq:0, stand:0, chew:0, play:0, carry:0, down:0, snack:0};
-const CARRY_WALK=[...MOTS.carry.keys[0],...MOTS.carry.keys[1]];
+const CARRY_WALK=(()=>{ const b=[...MOTS.carry.keys[0],...MOTS.carry.keys[1]]; return [...b,...b.slice(1,-1).reverse()]; })();   // 왕복 — 끝 컷에서 첫 컷으로 튀지 않게
 const SPR={};                       // 키 → THREE.Texture
 const INTERACT_IDS=['ball','bone','bowls','pad','bed'];
 let dogPoseKey='';
@@ -6126,6 +6126,7 @@ function setDogPose(g,n){
   if(!names) return false;
   const key=names[((n|0)%names.length+names.length)%names.length];
   const tex=SPR[key]; if(!tex) return false;
+  dog.poseG=g; dog.poseN=((n|0)%names.length+names.length)%names.length;
   const dims=(g==='walk')?WALK.dims:texDims(tex,MOT_TABLE[names[0]]);
   const ms=MOT_SCALE[g]||1;                 // 모션별 체구 1:1 보정
   const k=DOG_H/250*ms;
@@ -6188,16 +6189,35 @@ function pingPongSeq(n){
 const dogAnim={sx:1,sy:1,rz:0,dy:0,tx:0};
 /* 동작 → 소리(assets/shared/sound.js). idleq·stand(가만히)는 소리 없음 */
 const DOG_SFX={eat:'d_eat',drink:'d_drink',pet:'d_pet',belly:'d_happy',sleep:'d_sleep',down:'lie',chew:'d_bone',play:'d_bark',carry:'d_pant',snack:'d_happy'};
+/* 키 번호 목록 → 프레임이 한 칸씩 이어지는 길. 앞으로 가는 키는 정방향, 되돌아가는 키는 역방향으로 걷는다 */
+function keyPath(m,keys,from){
+  const path=[]; let cur=(from==null)?null:from;
+  for(const k of keys){
+    const r=m.keys[Math.min(m.keys.length-1,Math.max(0,k))]; const s0=r[0], e0=r[r.length-1];
+    if(cur==null){ for(const f of r) path.push(f); cur=e0; continue; }
+    if(cur<s0){ for(let f=cur+1;f<=e0;f++) path.push(f); cur=e0; }
+    else if(cur>e0){ for(let f=cur-1;f>=s0;f--) path.push(f); cur=s0; }
+    else if(cur<e0){ for(let f=cur+1;f<=e0;f++) path.push(f); cur=e0; }
+    else{ for(let f=cur-1;f>=s0;f--) path.push(f); cur=s0; if(s0===e0) path.push(s0); }
+  }
+  return path.length?path:[cur];
+}
 function startDogAct(g,o){
   o=o||{};
   hidePin();
   if(!motionReady(g)) return false;
   const m=MOTS[g];
   const sub=m.sub||1;
-  // 늘린 모션: list는 원본 키 번호 → 그 키의 프레임들로 펼치고, 재생 속도는 키 속도×sub
-  const list=o.list?(m.keys?o.list.flatMap(i=>m.keys[Math.min(m.keys.length-1,i)]):o.list):null;
+  // 늘린 모션(영상 컷): list의 키 번호를 '한 장씩 이어지는 프레임 길'로 바꾼다.
+  // 12-25 전수 점검: 키를 그냥 이어 붙이면 7→0처럼 끝에서 첫 컷으로 건너뛰어 고개가 번쩍 들렸다 박혔다.
+  // 지금 같은 모션의 어느 컷에 있으면 거기서부터 이어 가고, 반복은 왕복(0→7→0)으로 돈다.
+  let list=null;
+  if(m.keys){
+    const from=(dog.poseG===g)?dog.poseN:null;
+    list=o.list?keyPath(m,o.list,from):m.names.map((_,i)=>i);
+  }else if(o.list) list=o.list;
   const seqN=list?list.length:m.names.length;
-  const ping=m.keys?false:((o.ping!==undefined)?!!o.ping:!o.list);
+  const ping=(o.ping!==undefined)?!!o.ping:(m.keys?(!o.hold&&seqN>1):!o.list);
   dog.act={g, list, fps:(o.fps||m.fps)*sub, t:0,
     dur:(o.dur===undefined)?Infinity:o.dur,
     loop:o.loop!==false, hold:!!o.hold, onEnd:o.onEnd||null, fi:0, fAcc:0, n:m.names.length,
@@ -7342,6 +7362,14 @@ function updateBallPhys(dt){
 }
 /* 공 그림 위치(캔버스 비율, 포메·말티즈 실측) — 놀기 키0은 앞발 사이 바닥의 공, 물고 앉기(키2)는 입에 문 공 */
 const BALL_UV={play:{u:0.20,v:0.876}, carry:{u:0.385,v:0.55}, carryWalk:{u:0.38,v:0.70}};
+/* 12-25 전수 점검: 영상 몸은 견종마다 그림 속 공 자리가 달라, 방의 공이 나타나고 사라질 때 옆으로 튀었다 → 몸마다 실측값(놀기·물기 첫 컷) */
+function ballUV(k){ const B=BODIES[dogBody]&&BODIES[dogBody].ballUV; const kk=(k==='carryWalk')?'carry':k; return (B&&B[kk])||BALL_UV[k]; }
+/* 지금 동작을 첫 컷까지 한 장씩 되감은 뒤 cb — 공을 그림에서 빼거나 넣는 순간을 첫 컷(실측한 공 자리)에 맞춘다 */
+function backToFirst(g,cb){
+  const m=MOTS[g], n=(dog.poseG===g)?dog.poseN:0;
+  if(!m||!m.keys||n<=0){ cb(); return; }
+  startDogAct(g,{list:[0],hold:true,noDex:true,dur:(n+0.6)/(m.fps*(m.sub||1)),onEnd:cb});
+}
 function setFace(f){
   if(dog.face!==f){ dog.face=f; dogPivot.scale.x=(f==='right')?-1:1; }
 }
@@ -7353,7 +7381,7 @@ function faceTowardBall(p){
 /* 그림 속 공이 방의 공 자리에 딱 겹치도록 강아지가 설 자리 */
 function ballSpot(p,face){
   const t=new THREE.Vector3(p.position.x,(p.userData.baseY||0)+supportY(p)+0.078,p.position.z);
-  const uv=BALL_UV.play;
+  const uv=ballUV('play');
   let sp=dogSpotForCanvasPoint('play',uv.u,uv.v,t,face,0);
   if(!sp) return null;
   sp=dogSpotForCanvasPoint('play',uv.u,uv.v,t,face,groundAt(sp.x,sp.z))||sp;
@@ -7389,7 +7417,7 @@ function fetchArrive(){
   if(!motionReady('play')){ if(f.mode==='play') kickBall(); else beginCarry(); return; }
   if(f.mode==='play'){
     say('공 갖고 놀자!');
-    startDogAct('play',{dur:2.2,onEnd:kickBall});
+    startDogAct('play',{dur:2.2,onEnd:()=>backToFirst('play',kickBall)});
   }else{
     startDogAct('play',{list:[0],dur:0.5,fps:2,onEnd:beginCarry});
   }
@@ -7400,7 +7428,7 @@ function kickBall(){
   const face=dog.face;
   dog.fetch=null;
   if(!p) return;
-  const o=poseCanvasOffset('play',BALL_UV.play.u,BALL_UV.play.v,face,new THREE.Vector3());
+  const uv=ballUV('play'); const o=poseCanvasOffset('play',uv.u,uv.v,face,new THREE.Vector3());
   p.position.x=dog.x+o.x; p.position.z=dog.z+o.z;
   p.position.x=Math.max(X0+0.1,Math.min(X1-0.1,p.position.x));
   p.position.z=Math.max(Z0+0.1,Math.min(Z1-0.1,p.position.z));
@@ -7418,7 +7446,8 @@ function beginCarry(){
   dog.carrying=true;
   f.phase='carry';
   hearts(2); say('가져왔어!');
-  if(!walkTo(CENTER.x,CENTER.z)) endCarry();
+  /* 12-25: 물기 영상은 견종 대부분이 앉아서 공을 무는 컷이라, 그 컷으로 걸으면 앉은 채 미끄러졌다 → 그 자리에서 공을 물고 꼬리 치다 내려놓는다 */
+  endCarry();
 }
 function endCarry(){
   const p=propById('ball');
@@ -7426,13 +7455,13 @@ function endCarry(){
   dog.fetch=null;
   if(!p) return;
   const drop=()=>{
-    dropHeldBall(BALL_UV.carry);
+    dropHeldBall(ballUV('carry'));
     addHappy('fetch',12); careKk(); hearts(3); say('자, 여기!');
     setDogPose('stand',0);
     stopDogAct();
   };
   if(!motionReady('carry')){ drop(); return; }
-  startDogAct('carry',{list:[2],dur:1.1,fps:1,onEnd:drop});
+  startDogAct('carry',{dur:2.4,onEnd:()=>backToFirst('carry',drop)});
 }
 /* 입에 문 공을 그 자리에서 바닥으로 톡 떨어뜨려 앞으로 살짝 굴린다(다시 물러 가지 않는다)
    — 그림 속 공이 사라지는 프레임에 방의 공이 나타난다 */
@@ -7463,7 +7492,7 @@ function releaseHeldBall(){
   if(f&&(f.phase==='pick'||f.phase==='play')){       // 아직 입에 넣기 전 — 숨겨 둔 공을 제자리에
     const p=propById('ball'); if(p) p.visible=true;
     dog.ballHeld=false;
-  }else dropHeldBall(BALL_UV.carryWalk);
+  }else dropHeldBall(ballUV('carryWalk'));
   dog.carrying=false; dog.fetch=null;
 }
 /* 화면 앞쪽(카메라를 향하는) 바닥 방향 */
