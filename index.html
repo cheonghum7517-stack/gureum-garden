@@ -646,7 +646,7 @@ function waterMat(){
           c=mix(c,vec3(.95,.95,.97),smoothstep(.72,.75,e));                                // 눈
           float r=smoothstep(.022,.008,riv)*step(e,.62);
           c=mix(c,vec3(.36,.62,.74),r*(1.-far*.6));                                        // 강
-          town=smoothstep(.47,.64,fb3(p*.07+13.))*step(e,.6);                             // 마을·도시가 모인 곳
+          town=smoothstep(.42,.6,fb3(p*.07+13.))*step(e,.6);                             // 마을·도시가 모인 곳
           c=mix(c,vec3(.78,.74,.68),town*.35*(1.-far));
         }
         return c;
@@ -679,11 +679,11 @@ function waterMat(){
         for(int k=0;k<2;k++){float an=k==0?.55:-.9, sc=k==0?3.4:5.3; mat2 R=mat2(cos(an),sin(an),-sin(an),cos(an));
           vec2 lg=R*lp*sc+float(k)*17.3; vec2 li=floor(lg); float r=h21(li);
           if(r>.7){vec2 lo=vec2(h21(li+2.3),h21(li+5.1))*.8+.1; float ld=length(fract(lg)-lo);
-            pts+=smoothstep(.17,0.,ld)*(.65+.35*sin(uT*(1.+r*3.)+r*70.)); lr=max(lr,r);}}
+            pts+=smoothstep(mix(.09,.17,far),0.,ld)*(.65+.35*sin(uT*(1.+r*3.)+r*70.)); lr=max(lr,r);}}
         float dens=tw*lI;
         gN+=vec3(1.,.74,.42)*(pts*dens*2.2+dens*.16)*(1.-far*.6);
         gN+=vec3(.55,.62,.8)*smoothstep(.62,.8,vn(lp*1.7+uT*.06))*(1.-lI)*.18*(1.-far);   // 바다에 달빛 일렁임
-        gN+=vec3(1.,.8,.5)*pts*.22*lI*step(lr,.66)*(1.-far);                 // 들판 사이 띄엄띄엄 집 불빛
+        gN+=vec3(1.,.8,.5)*pts*.55*lI*(1.-dens)*step(lr,.8)*(1.-far*.5);     // 들판 사이 띄엄띄엄 집 불빛
         vec3 cN=mix(vec3(.13,.16,.29),vec3(.46,.53,.72),lit);
         vec3 seaN=mix(gN,vec3(.2,.24,.38),thin*.5); seaN=mix(seaN,cN,d); seaN=mix(seaN,vec3(.15,.18,.32),far*far*.65);
         vec3 skyN=mix(vec3(.17,.2,.36),vec3(.05,.07,.17),smoothstep(HZ,1.,y));
