@@ -4594,7 +4594,27 @@ function setEditMode(on){
   report();
 }
 bEdit.onclick=()=>setEditMode(!editMode);
-bDay.onclick=()=>{ nightTarget=nightTarget?0:1; updateDayBtn(); hideHint(); };
+/* 낮밤(12-25 사용자 "그렇게 해"): 기본은 한국 실제 시간(저녁 7시~아침 6시 밤, 마을과 같은 시각).
+   집주인은 버튼으로 바꿀 수 있고 이 기기에만 저장 — 다음 낮밤이 바뀌는 시각(6시·19시)까지만 유지하고 그 뒤엔 다시 실제 시간.
+   손님(?visit=)은 늘 실제 시간이고 버튼 없음. 점검용: ?night=1 / ?night=0 */
+const DN_KEY='gureum_room3d_daynight_v1';
+const DN_FORCE=(()=>{const m=/[?&]night=([01])/.exec(location.search);return m?+m[1]:null})();
+function kstHour(){return ((Date.now()/1000+9*3600)%86400)/3600}
+function realNight(){const h=kstHour();return (h>=19||h<6)?1:0}
+function nextDnSwitch(){const h=kstHour(), to=h<6?6-h:h<19?19-h:30-h;return Date.now()+to*3600e3}
+function dnOverride(){if(VISIT)return null;try{const o=JSON.parse(localStorage.getItem(DN_KEY)||'null');
+  if(o&&o.until>Date.now()&&(o.n===0||o.n===1))return o;if(o)localStorage.removeItem(DN_KEY)}catch(e){}return null}
+function applyDayNight(first){
+  const o=dnOverride(), want=DN_FORCE!==null?DN_FORCE:(o?o.n:realNight());
+  if(want!==nightTarget){nightTarget=want;updateDayBtn()}
+  if(first)nightMix=want;                                  // 처음 열 때는 서서히 바뀌지 않고 바로
+}
+if(VISIT)bDay.style.display='none';
+bDay.onclick=()=>{ if(VISIT)return; nightTarget=nightTarget?0:1; updateDayBtn(); hideHint();
+  try{ if(nightTarget===realNight())localStorage.removeItem(DN_KEY);
+       else localStorage.setItem(DN_KEY,JSON.stringify({n:nightTarget,until:nextDnSwitch()})); }catch(e){} };
+applyDayNight(true); updateDayBtn();
+setInterval(()=>applyDayNight(false),30000);
 bFollow.onclick=()=>{
   setZoom(zoomMode==='dog'?'room':'dog',{pin:true});
   showChip(zoomMode==='dog'?'아이를 따라갑니다':'방 전체를 봅니다');
