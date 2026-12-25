@@ -2343,7 +2343,10 @@ function tick(now){
   camGoalNow();
   // 12-25: 가장자리 둑길에서 낚시하면 화면이 바깥쪽으로 비켜서고 조금 넓어짐(바깥 풍경 보며 멍때리기)
   let hGoal=halfHGoal;
-  if(viewMode==='follow'&&fs&&inRing(fs.tx,fs.tz)){const e=edgeInfo(me.x,me.z),k=e.nz>0.7?1.2:1.5;camGoal.x+=e.nx*k;camGoal.z+=e.nz*k;hGoal*=1.25}   // 남쪽은 바깥이 섬 밑이라 조금만
+  if(viewMode==='follow'&&fs&&inRing(fs.tx,fs.tz)){            // 사람은 화면 한쪽에 두고 나머지를 물·바깥 풍경으로(폰 세로도)
+    const e=edgeInfo(me.x,me.z), asp=innerWidth/innerHeight; hGoal*=1.6;
+    if(Math.abs(e.nx)>=Math.abs(e.nz))camGoal.x+=Math.sign(e.nx)*0.55*hGoal*asp;
+    else camGoal.z+=e.nz<0?-0.5*hGoal/Math.sin(PITCH):0.22*hGoal/Math.sin(PITCH)}   // 남쪽은 바깥이 섬 밑이라 조금만
   camTarget.lerp(camGoal,Math.min(1,dt*(fs?1.6:5)));
   if(Math.abs(halfH-hGoal)>0.001){halfH+=(hGoal-halfH)*Math.min(1,dt*(fs?1.6:5));resizeCam()}
   placeCam();
