@@ -1862,7 +1862,7 @@ const NET=(()=>{
     else if(a==='catch'&&p.fish){p.fish.ph='catch';p.fish.t=0;p.fish.got=m.g;loadT(fishImg(m.g)).then(t=>{if(p.fish)p.fish.tex=t});p.bubble=FISH_BY[m.g]?FISH_BY[m.g].n+' 낚음!':'낚음!';p.bubbleUntil=now+3500;paintTag(p)}
     else if(a==='end'){if(p.fish&&p.fish.ph==='catch')p.fish.endAt=1.7;else p.fish=null}
     else if(a==='state'&&m.fish){loadFishTex();p.fish={ph:m.fish.ph==='catch'||m.fish.ph==='reel'?'wait':m.fish.ph,t:2,k:m.fish.k,face:m.fish.face,tx:m.fish.tx,tz:m.fish.tz}}
-    else if(a==='farm'){p.bubble={plant:'씨앗 심는 중',water:'물 주는 중',harvest:'거두는 중',dig:'땅 파는 중'}[m.w]||'밭일 중';p.bubbleUntil=now+(m.d?Math.min(12,m.d)*1000:2600);p.workUntil=m.w==='dig'?p.bubbleUntil:0;p.workFrom=now;if(m.w==='dig')loadDigTex();paintTag(p)}
+    else if(a==='farm'){p.bubble={plant:'씨앗 심는 중',water:'물 주는 중',harvest:'거두는 중',dig:'땅 파는 중'}[m.w]||'밭일 중';p.bubbleUntil=now+(m.d?Math.min(12,m.d)*1000:2600);p.workUntil=m.w==='dig'||FARM_KINDS.includes(m.w)?p.bubbleUntil:0;p.workFrom=now;p.workKind=m.w;if(m.w==='dig')loadDigTex();else if(FARM_KINDS.includes(m.w))loadFarmTex();paintTag(p)}
     else if(a==='cheer'&&p.set){const g=m.p==='roll'?'belly':m.p==='wag'?'snk':'idleq';if(p.set[g]&&p.set[g].length)p.pup.react={pick:m.p,g,t:0,dur:m.p==='roll'?2.2:m.p==='wag'?1.6:1.5}}
   }
   function paintCount(){let el=$('cPeers');if(!el){el=document.createElement('span');el.className='chip';el.id='cPeers';const c=document.querySelector('#top .chips');if(c)c.appendChild(el)}
@@ -1978,7 +1978,7 @@ const NET=(()=>{
       const ah=heightAt(p.x,p.z); p.av.visible=p.avSh.visible=p.seen;
       p.av.position.set(p.x,ah+FOOT,p.z); p.avSh.position.set(p.x,ah+FOOT-0.005,p.z);
       if(p.fish)peerFish(p,dt,ah);
-      else if(p.workUntil&&p.workUntil>performance.now()&&!moving&&digFrame(p.av,p.char,(performance.now()-(p.workFrom||0))/1000,p.face,p.x,p.z,ah,p.workUntil-performance.now()<900)){hideFishObj(p)}
+      else if(p.workUntil&&p.workUntil>performance.now()&&!moving&&(p.workKind==='dig'?digFrame(p.av,p.char,(performance.now()-(p.workFrom||0))/1000,p.face,p.x,p.z,ah,p.workUntil-performance.now()<900):farmFrame(p.av,p.char,p.workKind,(performance.now()-(p.workFrom||0))/1000,(p.workUntil-(p.workFrom||0))/1000,p.face,p.x))){hideFishObj(p)}
       else{hideFishObj(p);const dir=p.dir==='side'&&p.face>0?'right':(p.dir||'front'),fr=avTex[p.char][dir];
         if(fr.length){if(moving){p.ft+=dt;if(p.ft>0.1){p.ft=0;p.fi=(p.fi+1)%fr.length}}else p.fi=stopFrame(p.char,dir);
           const t=fr[p.fi]||fr[0];if(p.av.material.map!==t){p.av.material.map=t;p.av.material.needsUpdate=true}
@@ -2180,7 +2180,7 @@ const WORK_SFX_GAP={dig:1.14,plant:1.6,water:1.3,harvest:1.6};
 const workBar=(()=>{const el=document.createElement('div');el.id='workBar';el.innerHTML='<b></b><i><s></s></i>';document.body.appendChild(el);return el})();
 function startWork(label,secs,onDone,kind){
   if(work||fs){toast('하던 걸 먼저 마쳐요');return}
-  if(kind==='dig')loadDigTex();
+  if(kind==='dig')loadDigTex(); else if(FARM_KINDS.includes(kind))loadFarmTex();
   if(me.path){toast('멈춘 다음에 해요');return}
   closeSheets(); work={label,t:0,t0:performance.now(),dur:secs,done:onDone,kind}; workBar.querySelector('b').textContent=label; workBar.classList.add('on');
   NET.act({a:'farm',w:kind,d:+secs.toFixed(1)});
@@ -2192,7 +2192,7 @@ function workTick(dt,ah){
   workBar.querySelector('s').style.width=(u*100)+'%';
   const v=new THREE.Vector3(me.x,ah+FOOT+CHARS[charKey].h*1.42,me.z).project(cam);
   workBar.style.left=((v.x+1)/2*innerWidth)+'px'; workBar.style.top=((1-v.y)/2*innerHeight)+'px';
-  if(!(work.kind==='dig'&&digFrame(avatar,charKey,work.t,me.face,me.x,me.z,ah,work.dur-work.t<0.9)))avatar.rotation.z=Math.sin(work.t*5)*0.06;   // 땅파기는 그림, 밭일은 몸을 까딱이는 걸로
+  if(!(work.kind==='dig'?digFrame(avatar,charKey,work.t,me.face,me.x,me.z,ah,work.dur-work.t<0.9):farmFrame(avatar,charKey,work.kind,work.t,work.dur,me.face,me.x)))avatar.rotation.z=Math.sin(work.t*5)*0.06;   // 땅파기·밭일은 그림, 그림이 없으면 몸을 까딱이는 걸로
   if(work.t>=(work.sn||0)){work.sn=work.t+(WORK_SFX_GAP[work.kind]||1.5);gsfx(work.kind)}   // 12-25 하는 동안 그 일 소리(땅파기 사각·물 졸졸 등)
   if(u>=1){const f=work.done;stopWork();f&&f()}
 }
@@ -2205,6 +2205,27 @@ function digFrame(plane,char,t,face,x,z,ah,ending){       // 파는 중엔 1→2
   const H=CHARS[char].h*M[2]/FPH, W=H*M[1]/M[2], s=face>0?-1:1;
   if(plane.material.map!==tex){plane.material.map=tex;plane.material.needsUpdate=true}
   plane.scale.set(W,H*STAND_K,1); plane.position.x=x+(0.5-M[0])*W*s; return true;
+}
+/* 밭일 그림(12-25 피클 영상): 씨앗 심기·물 주기·거두기 × 여·남. tools/motion/video_avatar.py 가 멈춤 컷과 키·발·몸 가운데를 맞춰 뽑음.
+   [컷 수, 캔버스 폭, 높이, q, 몸 가운데 x 비율, 초당 컷, 시작 구간, 반복 구간, 끝 구간] — 키 = CHARS.h * 높이/(q*256), 바닥 여백 = 높이의 1.2%(standCard와 같음).
+   시작 구간은 한 번, 반복 구간은 작업 시간 동안 돌고, 끝 구간은 끝나기 직전에 한 번. 그림이 없는 모션은 예전처럼 몸을 까딱임 */
+const FARM_KINDS=['plant','water','harvest'], FARM_DIR='assets/village/farm/', FARM_V='';
+const FARM_META={};
+const farmTex={},farmTexR={}; let farmTexReady=null;
+function loadFarmTex(){if(!farmTexReady)farmTexReady=Promise.all(Object.entries(FARM_META).map(async([k,M])=>{
+  const a=await Promise.all(Array.from({length:M[0]},(_,i)=>loadT(FARM_DIR+k+String(i+1).padStart(2,'0')+'.webp'+FARM_V)));
+  if(a.every(Boolean)){farmTex[k]=a;farmTexR[k]=a.map(flipTex)}}));return farmTexReady}
+function farmFrame(plane,char,kind,t,dur,face,x){
+  const k=char+'_'+kind, M=FARM_META[k], T=(face>0?farmTexR:farmTex)[k]; if(!M||!T)return false;
+  const fps=M[5],[i0,i1]=M[6],[l0,l1]=M[7],[o0,o1]=M[8], tIn=(i1-i0)/fps, tOut=(o1-o0)/fps, rem=dur-t;
+  let n;
+  if(o1>o0&&rem<=tOut)n=Math.min(o1-1,o0+Math.floor((tOut-Math.max(0,rem))*fps));
+  else if(t<tIn)n=i0+Math.floor(t*fps);
+  else n=l1>l0?l0+Math.floor((t-tIn)*fps)%(l1-l0):Math.max(0,i1-1);
+  const tex=T[n]; if(!tex)return false;
+  const H=CHARS[char].h*M[2]/(M[3]*256), W=H*M[1]/M[2], s=face>0?-1:1;
+  if(plane.material.map!==tex){plane.material.map=tex;plane.material.needsUpdate=true}
+  plane.scale.set(W,H*STAND_K,1); plane.position.x=x+(0.5-M[4])*W*s; return true;
 }
 const digBtn=$('digBtn');
 const canDig=(x,z)=>{const r=Math.hypot(x,z),L=lakeR(Math.atan2(z,x));return r>L+0.15&&r<L+1.7&&!(Math.abs(x)<0.9&&z>0&&r<L+2.5)};   // 물가 땅(데크·다리·물 위는 안 됨)
