@@ -81,6 +81,7 @@
   /* 12-26 점검(사용자 "전부다하자"): 5레벨마다 선물, 10레벨마다 크게. 서버 paw_wallet 'lvgift'와 같은 표(supabase-wallet.sql)
      · 5: 꼬마 다육이(이미 있으면 발도장 100) · 10: 뜨개 방석(이미 있으면 발도장 130)
      · 15·25·35…: 간식 꾸러미(육포 2·치즈볼 2) · 20·30·40…: 강아지 생일 케이크 1 + 발도장 50 */
+  const ROOM_XP={daily:2,care:1,diary:3};   // 12-26: 방 돌보기 경험치 조금(하루 첫 방문·돌보기(발도장 받을 때만, 하루 5번)·일기) — 서버 daily/care/diary와 같게
   function lvGift(L){
     if(!(L>=5&&L%5===0&&L<=MAX_LV))return null;
     if(L===5)return{deco:'succulent',alt:100,text:'꼬마 다육이'};
@@ -161,5 +162,5 @@
     return{ok,why,got,w};
   }
   window.GureumGame={BOND_SNACK,BOND_LV,bondLevel,PUP_FX,PUP_SKILLS,pupFx,pupUnlock,FISH,PRICE,FXP,FIRST_XP,PLANT_XP,WATER_XP,DIG_XP,HARVEST_XP_DAY,CROP_DAYS,sellXp,FINDS,FIND_BY,DEX_FINDS,ACORN_TRADE,SELL_MAX,BAIT_COST,BAITS,TRADES,SNACK_TRADES,MAX_LV,need,levelOf,xpAt,SKILLS,SKILL_MAX,walkSpeed,workMul,
-    LADDER,ONCE,ONCE_HOW,lvGift,tierOf,titleText,titlesOwned,nickWhy,local};
+    LADDER,ONCE,ONCE_HOW,lvGift,ROOM_XP,tierOf,titleText,titlesOwned,nickWhy,local};
 })();

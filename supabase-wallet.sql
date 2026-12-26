@@ -204,14 +204,14 @@ begin
   if act = 'get' then
     null;
 
-  elsif act = 'daily' then
+  elsif act = 'daily' then                                           -- 12-26: 방 돌보기 경험치(하루 첫 방문 2 · 돌보기 1(발도장 받을 때만) · 일기 3) — game-rules ROOM_XP와 같게
     if w.day = today then ok := false; why := 'done today';
-    else w.day := today; w.care := 0; w.kk := w.kk + c_daily; end if;
+    else w.day := today; w.care := 0; w.kk := w.kk + c_daily; pf := jsonb_set(pf, '{xp}', to_jsonb(coalesce((pf ->> 'xp')::bigint, 0) + 2)); end if;
 
   elsif act = 'care' then
-    if w.day <> today then w.day := today; w.care := 0; w.kk := w.kk + c_daily; end if;   -- 하루 첫 방문이 먼저
+    if w.day <> today then w.day := today; w.care := 0; w.kk := w.kk + c_daily; pf := jsonb_set(pf, '{xp}', to_jsonb(coalesce((pf ->> 'xp')::bigint, 0) + 2)); end if;   -- 하루 첫 방문이 먼저
     if w.care >= c_care_max then ok := false; why := 'care max';
-    else w.care := w.care + c_care; w.kk := w.kk + c_care; end if;
+    else w.care := w.care + c_care; w.kk := w.kk + c_care; pf := jsonb_set(pf, '{xp}', to_jsonb(coalesce((pf ->> 'xp')::bigint, 0) + 1)); end if;
 
   elsif act = 'once' then
     if key = 'memorial' then price := c_memorial;
@@ -259,7 +259,7 @@ begin
 
   elsif act = 'diary' then                                           -- 일기 쓰기: 하루 한 번
     if coalesce(pf ->> 'diary_day', '') = today then ok := false; why := 'done today';
-    else pf := pf || jsonb_build_object('diary_day', today); w.kk := w.kk + c_diary; end if;
+    else pf := pf || jsonb_build_object('diary_day', today); w.kk := w.kk + c_diary; pf := jsonb_set(pf, '{xp}', to_jsonb(coalesce((pf ->> 'xp')::bigint, 0) + 3)); end if;
 
   elsif act = 'memfree' then
     if key !~ '^[0-2]$' then return jsonb_build_object('ok', false, 'why', 'bad key'); end if;

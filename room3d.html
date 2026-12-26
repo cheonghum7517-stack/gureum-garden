@@ -752,7 +752,7 @@
     padding:9px 0;font:800 12px/1 inherit;color:var(--ink)}
   #guestNb.on{display:block}
 </style>
-<script src="/assets/shared/game-rules.js?v=20261226g"></script>
+<script src="/assets/shared/game-rules.js?v=20261226h"></script>
 <script src="/assets/shared/paw-wallet.js?v=20261226x"></script>
 <script src="/assets/shared/dog-look.js?v=20261226m"></script>
 <script src="/assets/shared/room-sync.js?v=20261226a"></script>
@@ -6454,18 +6454,21 @@ const MY_HOUSE_KEY='gureum_village_myhouse';
 function myHouse(){ try{   // 12-26 사용자 "게스트는 그냥 마을 구경만": 로그인 전엔 집이 없음(마을과 같게)
   if(!Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k))) return 0;
   const n=parseInt(localStorage.getItem(MY_HOUSE_KEY)||'0',10); return n>=1&&n<=16?n:0; }catch(e){ return 0; } }
+/* 12-26 점검: 방 돌보기에도 경험치 조금 — 방과 마을이 이어지게(마을 레벨). 숫자는 game-rules ROOM_XP, 서버도 같게 준다 */
+function roomXp(k){ const n=((window.GureumGame&&window.GureumGame.ROOM_XP)||{})[k]|0; if(!n) return;
+  if(!wallet.prof||typeof wallet.prof!=='object') wallet.prof={}; wallet.prof.xp=(wallet.prof.xp|0)+n; }
 function dailyKk(){
   if(!myHouse()) return false;
   const t=todayKey();
   if(wallet.day===t) return false;
-  wallet.day=t; wallet.care=0; wallet.kk+=KK_DAILY; saveWallet(); kkPop('+'+KK_DAILY); paw('daily'); setTimeout(dogGlad,900);
+  wallet.day=t; wallet.care=0; wallet.kk+=KK_DAILY; roomXp('daily'); saveWallet(); kkPop('+'+KK_DAILY); paw('daily'); setTimeout(dogGlad,900);
   return true;
 }
 function careKk(){
   if(!myHouse()) return;
   dailyKk();
   if(wallet.care>=KK_CARE_MAX) return;
-  wallet.care+=KK_CARE; wallet.kk+=KK_CARE; saveWallet(); kkPop('+'+KK_CARE); paw('care');
+  wallet.care+=KK_CARE; wallet.kk+=KK_CARE; roomXp('care'); saveWallet(); kkPop('+'+KK_CARE); paw('care');
 }
 /* 한 번만 주는 보상 (2026-12-20 사용자 지시)
    · 추모함 완성(어느 단이든 사진과 이름을 모두 놓음) → 발도장 50, 처음 한 번
@@ -6509,7 +6512,7 @@ function diaryKk(){
   if(!wallet.prof||typeof wallet.prof!=='object') wallet.prof={};
   const t=todayKey();
   if(wallet.prof.diary_day===t) return false;
-  wallet.prof.diary_day=t; wallet.kk+=KK_DIARY; saveWallet(); kkPop('+'+KK_DIARY); paw('diary'); dogGlad();
+  wallet.prof.diary_day=t; wallet.kk+=KK_DIARY; roomXp('diary'); saveWallet(); kkPop('+'+KK_DIARY); paw('diary'); dogGlad();
   return true;
 }
 function awardTribute(houseNo){
