@@ -528,6 +528,192 @@ const clouds=new THREE.Group(); scene.add(clouds);
   }
 }
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* ---------- 4-1. 하늘에 뜬 우리 마을(12-25 사용자: "맵 테두리에 물 둘러주고 맵 밖 배경 보면서 멍때리면서 낚시", "우리 마을이 하늘섬이라는 느낌",
+   "밤에는 야경", "보면 편안해지는 풍경", "마을 테두리는 약간 강둑느낌으로 넓지않게 해서 낚시 가능하게", "우리 물은 펠트 질감 안나도 될듯")
+   - 걷는 땅은 그대로 + 섬 가장자리를 좁은 둑길로 열어 둑에서 바깥 물길로 낚시(연못과 같은 규칙·서버)
+   - 둑 바깥에 물길 한 바퀴, 그 바깥에 낮은 돌둑, 남쪽 두 군데 작은 폭포가 구름 아래로 떨어짐, 섬 밑은 흙바위
+   - 바깥은 화면 뒤 한 장(셰이더): 아래로 끝없는 구름바다·멀리 지평선 하늘. 밤엔 별·달, 구름 틈 저 아래 마을 불빛
+   - 물(물길·연못·폭포)은 펠트 말고 반짝이며 일렁이는 맑은 물(셰이더)
+   - 가볍게: 바깥은 섬이 안 가린 화소만 그림(깊이 시험), 그림자 안 드리움 */
+const RING=1.6, LIP=0.42;                          // 물길 폭 · 바깥 돌둑 폭(m)
+const RING_IN=HALF+0.25;                           // 섬 가장자리(모서리 둥글림 포함)
+const RING_OUT=RING_IN+RING, EDGE=RING_OUT+LIP;    // 물길 바깥선 · 돌둑 바깥선
+const RING_Y=-0.1;                                 // 물 높이(잔디보다 조금 낮게 = 둑이 살짝 보임)
+const BANK=0.62;                                   // 섬 가장자리 안쪽 둑길 폭
+const SKY={time:0,bg:null,waterMats:[],fallMat:null};
+function rrect(e,r){                                // 섬 모양을 e만큼 넓힌 둥근 사각형(모양 y = 세상 z)
+  const s=new THREE.Shape(), x0=-HALF-e, x1=HALF+e, z0=-HALF_N-e, z1=HALF+e; r+=e;
+  s.moveTo(x0+r,z0); s.lineTo(x1-r,z0); s.quadraticCurveTo(x1,z0,x1,z0+r); s.lineTo(x1,z1-r); s.quadraticCurveTo(x1,z1,x1-r,z1);
+  s.lineTo(x0+r,z1); s.quadraticCurveTo(x0,z1,x0,z1-r); s.lineTo(x0,z0+r); s.quadraticCurveTo(x0,z0,x0+r,z0); return s;
+}
+function rrectPath(e,r){const p=new THREE.Path();p.curves=rrect(e,r).curves;return p}
+// 섬 가장자리까지 거리(안쪽 +), 바깥쪽 방향 — 둑길·물길 낚시 판정용
+function edgeInfo(x,z){                            // 섬(둥근 사각형) 가장자리까지 거리 d(안쪽 +)와 바깥쪽 방향(nx,nz)
+  const cz=-(HALF_N-HALF)/2, hz=(HALF+HALF_N)/2, R=1.6, px=x, pz=z-cz;
+  const qx=Math.abs(px)-(HALF-R), qz=Math.abs(pz)-(hz-R);
+  const ox=Math.max(qx,0), oz=Math.max(qz,0), out=Math.hypot(ox,oz);
+  const sd=out+Math.min(Math.max(qx,qz),0)-R;
+  let nx,nz; if(out>0){nx=Math.sign(px)*ox/out;nz=Math.sign(pz)*oz/out}else if(qx>qz){nx=Math.sign(px)||1;nz=0}else{nx=0;nz=Math.sign(pz)||1}
+  return{d:-sd,nx,nz}}
+const waterYAt=(x,z)=>edgeInfo(x,z).d<-0.2?RING_Y:0.07;                                  // 찌가 뜨는 물 높이(둘레 물길 / 연못)
+const inRing=(x,z)=>{const d=edgeInfo(x,z).d;return d<-0.6&&d>-(RING+0.25-0.3)};       // 둘레 물 위(찌 떨어질 자리)
+const nearRing=(x,z)=>edgeInfo(x,z).d<BANK+0.45;                                         // 둑길 = 바깥 물가
+const FALL_X=[-8.6,5.2];                            // 남쪽 돌둑 폭포 자리(x)
+clouds.visible=false;                              // 예전 둥근 구름은 셰이더 구름바다로 바꿈
+const NOISE_GLSL=`float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+  float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+  float fbm(vec2 p){float v=0.,a=.5;mat2 r=mat2(.8,.6,-.6,.8);for(int i=0;i<5;i++){v+=a*vn(p);p=r*p*2.03+11.7;a*=.5;}return v;}`;
+// 맑은 물: 물빛 얼룩 + 천천히 흐르는 잔물결 + 햇빛(밤엔 달빛) 반짝임
+function waterMat(){
+  const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{uT:{value:0},uN:{value:0}},
+    vertexShader:'varying vec2 vP;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader:`varying vec2 vP;uniform float uT,uN;${NOISE_GLSL}
+      void main(){vec2 p=vP;
+        float a=fbm(p*.35+vec2(uT*.02,uT*.013)), b=vn(p*1.6+vec2(-uT*.18,uT*.11)), c=vn(p*2.7+vec2(uT*.14,uT*.2));
+        float w=a*.65+b*.25+c*.1;
+        vec3 day=mix(vec3(.35,.67,.74),vec3(.62,.86,.86),smoothstep(.35,.75,w));
+        vec3 nit=mix(vec3(.09,.15,.28),vec3(.17,.27,.42),smoothstep(.35,.75,w));
+        float rip=smoothstep(.62,.7,vn(p*3.2+vec2(uT*.25,-uT*.15)+a*2.))*.55;          // 잔물결 결
+        float sp=vn(p*11.+uT*.5)*vn(p*17.-uT*.37); sp=smoothstep(.46+uN*.14,.62+uN*.12,sp)*(.55+.45*sin(uT*5.+p.x*31.+p.y*17.));
+        vec3 col=mix(day,nit,uN);
+        col+=mix(vec3(1.,.99,.94),vec3(.75,.82,1.),uN)*(rip*.16*(1.-uN*.4)+sp*mix(.85,.55,uN));
+        gl_FragColor=vec4(col,1.);}`});
+  SKY.waterMats.push(m); return m;
+}
+{
+  // 둘레 물: 섬 밑까지 한 장으로 깔고(섬이 위를 덮음) 돌둑 안쪽선까지
+  const wg=new THREE.ShapeGeometry(rrect(RING_OUT-HALF,1.6),3); wg.rotateX(Math.PI/2);
+  const water=new THREE.Mesh(wg,waterMat()); water.position.y=RING_Y; scene.add(water);
+  water.userData.place={kind:'lake',ring:true}; pickables.push(water);             // 물길을 누르면 가까운 둑길로 걸어감
+  // 섬 가장자리 둑길: 흙길 띠(모서리는 둥글게), 섬 잔디 위에 살짝
+  const bankShape=rrect(0,1.6); bankShape.holes.push(rrectPath(-BANK,1.6-BANK));
+  const bg=new THREE.ShapeGeometry(bankShape,10); bg.rotateX(Math.PI/2);
+  const bank=new THREE.Mesh(bg,Object.assign(mat.road.clone(),{side:THREE.DoubleSide})); bank.position.y=0.012; bank.receiveShadow=true; ground.add(bank);
+  bank.userData.ground=true; pickables.push(bank);
+  // 바깥 돌둑: 가운데가 뚫린 낮은 판(윗면 잔디·옆면 흙) + 물가 돌
+  const lipShape=rrect(EDGE-HALF,1.6); lipShape.holes.push(rrectPath(RING_OUT-HALF,1.6));
+  const lg=new THREE.ExtrudeGeometry(lipShape,{depth:0.4,bevelEnabled:true,bevelSize:.1,bevelThickness:.08,bevelSegments:2,curveSegments:10});
+  lg.rotateX(Math.PI/2);
+  const lip=new THREE.Mesh(lg,[mat.grass,M('#a8865f',{roughness:1})]); lip.position.y=-0.1; lip.receiveShadow=true; ground.add(lip);
+  const rnd=mulberry(41), sg=new THREE.SphereGeometry(1,9,7);
+  const ptsO=rrect(RING_OUT-HALF+0.1,1.6).getSpacedPoints(380).filter(p=>!(p.y>HALF+1&&FALL_X.some(fx=>Math.abs(p.x-fx)<0.7)));
+  const ptsI=rrect(0.16,1.6).getSpacedPoints(300);                                 // 둑 아래 물가 돌(섬 쪽)
+  const all=[...ptsO.map(p=>[p,-0.03]),...ptsI.map(p=>[p,-0.07])];
+  const stones=new THREE.InstancedMesh(sg,M('#ffffff'),all.length); const o=new THREE.Object3D(); const sc=[new THREE.Color('#cfc3ab'),new THREE.Color('#bfb29a'),new THREE.Color('#ddd2bd')];
+  all.forEach(([p,y],i)=>{const s=0.1+rnd()*0.11;o.position.set(p.x+(rnd()-.5)*0.08,y,p.y+(rnd()-.5)*0.08);o.scale.set(s*1.3,s*0.6,s);o.rotation.y=rnd()*3;o.updateMatrix();
+    stones.setMatrixAt(i,o.matrix);stones.setColorAt(i,sc[i%3])});
+  scene.add(stones);
+  // 섬 밑 흙바위: 정투영(44°)에선 1m 내려가면 화면에서 1m쯤 아래로 보여서, 1m에 0.4m씩만 안으로 들여야 둑 아래로 층이 보임
+  const cz=-(HALF_N-HALF)/2, ex=EDGE, ez=EDGE+(HALF_N-HALF)/2;
+  [[0.05,-0.62,'#a07e59'],[0.45,-1.6,'#937252'],[0.85,-2.58,'#84654a'],[1.25,-3.56,'#755a42'],[1.65,-4.54,'#674f3b']].forEach(([ins,y,c],i)=>{
+    const hx=ex-ins,hz=ez-ins,r=2.2+i*0.6,sh=new THREE.Shape();
+    sh.moveTo(-hx+r,-hz);sh.lineTo(hx-r,-hz);sh.quadraticCurveTo(hx,-hz,hx,-hz+r);sh.lineTo(hx,hz-r);sh.quadraticCurveTo(hx,hz,hx-r,hz);sh.lineTo(-hx+r,hz);sh.quadraticCurveTo(-hx,hz,-hx,hz-r);sh.lineTo(-hx,-hz+r);sh.quadraticCurveTo(-hx,-hz,-hx+r,-hz);
+    const g=new THREE.ExtrudeGeometry(sh,{depth:0.7,bevelEnabled:true,bevelSize:.3,bevelThickness:.14,bevelSegments:3,curveSegments:10}); g.rotateX(Math.PI/2);
+    const m=new THREE.Mesh(g,M(c,{roughness:1})); m.position.set(0,y,cz); scene.add(m)});
+  // 폭포: 돌둑을 넘는 물 + 아래로 떨어지는 물줄기(흐르는 결, 끝은 흐려져 구름 속으로)
+  const fallM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uT:{value:0},uN:{value:0}},
+    vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec2 vU;uniform float uT,uN;${NOISE_GLSL}
+      void main(){float s=vn(vec2(vU.x*9.,vU.y*2.2+uT*1.6))*.6+vn(vec2(vU.x*23.,vU.y*5.+uT*2.4))*.4;
+        vec3 day=mix(vec3(.62,.84,.88),vec3(1.),smoothstep(.45,.8,s)), nit=mix(vec3(.2,.3,.46),vec3(.72,.8,.95),smoothstep(.45,.8,s));
+        float edge=smoothstep(0.,.18,vU.x)*smoothstep(1.,.82,vU.x), fade=smoothstep(0.,.55,vU.y);
+        gl_FragColor=vec4(mix(day,nit,uN),edge*fade*.92);}`});
+  SKY.fallMat=fallM;
+  const spillM=waterMat();
+  FALL_X.forEach(x=>{
+    const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.95,LIP+0.3),spillM); sp.rotation.x=-Math.PI/2; sp.position.set(x,0.03,RING_OUT+LIP/2+0.04); scene.add(sp);
+    const H=6.2, f=new THREE.Mesh(new THREE.PlaneGeometry(1.0,H),fallM); f.position.set(x,0.03-H/2,EDGE+0.14); f.renderOrder=1; scene.add(f);
+  });
+}
+// 바깥 풍경 한 장: 섬이 그려지지 않은 화소에만(깊이 1.0) 그림
+// 12-25 사용자: "우리가 하늘위를 떠다니는 느낌", "낮에는 자연풍경… 하늘에서 내려다본 느낌", "밤엔 야경", "낚시만해도 여행을 하는 느낌"
+//  → 구름 틈 저 아래로 땅(바다·해변·들판 조각보·숲·강·산)이 천천히 지나감(끝없이 이어지는 그림이라 지역이 계속 바뀜). 구름은 더 빨리 흘러 떠가는 느낌
+//  → 밤엔 같은 땅이 어두워지고 마을·도시 불빛이 모여 반짝임. 지평선 위 하늘엔 낮 햇살, 밤 별·달
+{
+  const m=new THREE.ShaderMaterial({depthWrite:false,
+    uniforms:{uN:{value:0},uT:{value:0},uRes:{value:new THREE.Vector2(1,1)},uCam:{value:new THREE.Vector2()}},
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}',
+    fragmentShader:`varying vec2 vUv;uniform float uN,uT;uniform vec2 uRes,uCam;${NOISE_GLSL}
+      float fb3(vec2 p){float v=0.,a=.5;mat2 r=mat2(.8,.6,-.6,.8);for(int i=0;i<3;i++){v+=a*vn(p);p=r*p*2.03+11.7;a*=.5;}return v/.875;}
+      // 땅 색: e = 높이. 바다 → 해변 → 들판(조각보) → 숲 → 산 → 눈
+      vec3 land(vec2 p,float far,float nt,out float isLand,out float town){
+        float e=fbm(p*.045+vec2(7.,3.));
+        float riv=abs(fb3(p*.11+vec2(2.,9.))-.5);
+        vec3 c; isLand=step(.40,e); town=0.;
+        if(e<.40){c=mix(vec3(.23,.45,.62),vec3(.42,.70,.78),smoothstep(.30,.40,e));      // 바다(얕을수록 옥빛)
+          c+=vec3(.06)*smoothstep(.6,.9,vn(p*2.+uT*.05))*(1.-far);}
+        else if(e<.415)c=vec3(.88,.82,.66);                                              // 해변
+        else{
+          vec2 g=p*vec2(1.3,1.1)+vec2(.3*sin(p.y*.2),0.); vec2 ci=floor(g); float k=h21(ci);
+          vec3 f1=vec3(.56,.70,.38),f2=vec3(.70,.76,.42),f3=vec3(.48,.62,.34),f4=vec3(.80,.74,.46);
+          vec3 field=k<.3?f1:k<.55?f2:k<.8?f3:f4;
+          field=mix(field,mix(f1,f2,.5),far*.8);                                           // 멀면 조각보 무늬를 흐리게(깜빡임 방지)
+          float edgeL=1.-smoothstep(.0,.06,min(min(fract(g.x),1.-fract(g.x)),min(fract(g.y),1.-fract(g.y))));
+          field=mix(field,field*.9,edgeL*(1.-far)*.6);
+          field*=.9+.2*vn(p*2.6);                                                            // 밭마다 얼룩
+          float fo=fb3(p*.35+5.);
+          c=mix(field,vec3(.28,.45,.27),smoothstep(.55,.62,fo));                           // 숲
+          c=mix(c,vec3(.55,.50,.44),smoothstep(.62,.68,e));                                // 산(바위)
+          c=mix(c,vec3(.95,.95,.97),smoothstep(.72,.75,e));                                // 눈
+          float r=smoothstep(.022,.008,riv)*step(e,.62);
+          c=mix(c,vec3(.36,.62,.74),r*(1.-far*.6));                                        // 강
+          town=max(smoothstep(.38,.58,fb3(p*.07+13.)),smoothstep(.48,.415,e)*.9)*step(e,.6);   // 바닷가는 늘 마을                             // 마을·도시가 모인 곳
+          c=mix(c,vec3(.78,.74,.68),town*.35*(1.-far));
+        }
+        return c;
+      }
+      void main(){
+        float asp=uRes.x/uRes.y, y=vUv.y, HZ=.84;                          // 지평선(화면 높이 90%)
+        float t=max(HZ-y,0.)+.03; float z=.5/t+1.4;                         // 화면 아래일수록 가까움(원근). 아주 높이 떠 있어 바로 아래도 멀게
+        vec2 base=vec2((vUv.x-.5)*asp*z*.9, z) + uCam*vec2(.03,-.025);
+        vec2 dir=normalize(vec2(.35,1.));
+        float far=smoothstep(2.5,14.,z);
+        // 땅: 구름보다 훨씬 아래라 천천히, 더 넓게
+        float lI,tw; vec2 lp=base*6.5+dir*uT*.03;                          // 아주 높이 떠 있어서 땅 무늬는 잘게
+        vec3 gD=land(lp,far,uN,lI,tw);
+        // 구름: 땅보다 가까워 더 빨리 흐름(떠가는 느낌)
+        vec2 q=base*.62+dir*uT*.018;
+        float f=fbm(q), fl=fbm(q+vec2(-.05,.06));
+        float cl=.03*(1.-far); float d=smoothstep(.54+cl,.74+cl,f), lit=clamp(.55+(f-fl)*7.,0.,1.);
+        float thin=smoothstep(.44+cl,.54+cl,f)*(1.-d);                             // 구름 가장자리 엷은 안개
+        // 낮
+        vec3 haze=vec3(.80,.87,.92);
+        vec3 groundD=mix(gD,haze,.26+far*.56);                               // 저 아래라 푸르스름한 공기
+        vec3 cD=mix(vec3(.82,.82,.90),vec3(1.,.975,.94),lit);
+        vec3 seaD=mix(groundD,vec3(.95,.95,.96),thin*.6); seaD=mix(seaD,cD,d);
+        seaD=mix(seaD,vec3(.97,.94,.90),far*far*.7);
+        vec3 skyD=mix(vec3(.98,.93,.86),vec3(.66,.82,.93),smoothstep(HZ,1.,y));
+        float sd=length((vUv-vec2(.2,.92))*vec2(asp,1.)); skyD+=vec3(.12,.09,.04)*exp(-sd*sd*9.);
+        // 밤: 땅은 아주 어둡게, 도시·바닷가 마을엔 불빛이 빽빽이, 들판엔 띄엄띄엄, 바다엔 배 불빛 몇 개. 불빛은 밝은 점 + 은은한 번짐
+        vec3 gN=mix(vec3(.025,.04,.09),vec3(.045,.055,.09),lI);
+        float dens=tw*lI; vec3 L=vec3(0.);
+        for(int k=0;k<2;k++){float an=k==0?.55:-.9, sc=k==0?3.4:5.3; mat2 R=mat2(cos(an),sin(an),-sin(an),cos(an));
+          vec2 lg=R*lp*sc+float(k)*17.3; vec2 li=floor(lg); float r=h21(li);
+          float th=lI>.5?mix(.9,.38,dens):.985;
+          if(r>th){vec2 lo=vec2(h21(li+2.3),h21(li+5.1))*.8+.1; float ld=length(fract(lg)-lo), rad=mix(.07,.15,far);
+            float tw2=.7+.3*sin(uT*(1.+r*3.)+r*70.);
+            float g=smoothstep(rad,0.,ld)+pow(smoothstep(rad*3.2,0.,ld),2.)*.35;
+            L+=mix(vec3(1.,.76,.45),vec3(.85,.9,1.),step(.82,h21(li+9.)))*g*tw2;}}
+        gN+=L*1.6*(1.-far*.35)+vec3(1.,.72,.42)*dens*.07*(1.-far*.6);
+        vec3 cN=mix(vec3(.13,.16,.29),vec3(.46,.53,.72),lit);
+        vec3 seaN=mix(gN,vec3(.2,.24,.38),thin*.4); seaN=mix(seaN,cN,d*.78); seaN=mix(seaN,vec3(.15,.18,.32),far*far*.65);   // 밤 구름은 살짝 비쳐 불빛이 새어 보이게
+        vec3 skyN=mix(vec3(.17,.2,.36),vec3(.05,.07,.17),smoothstep(HZ,1.,y));
+        vec2 sg=vUv*vec2(asp,1.)*90.; vec2 si=floor(sg); float sr=h21(si);
+        if(sr>.972){float sdd=length(fract(sg)-vec2(h21(si+1.7),h21(si+8.3))*.6-.2); skyN+=vec3(1.,.97,.9)*smoothstep(.14,0.,sdd)*(.6+.4*sin(uT*(.7+sr*2.)+sr*50.));}
+        float md=length((vUv-vec2(.8,.915))*vec2(asp,1.));
+        skyN+=vec3(.22,.24,.3)*exp(-md*md*120.); skyN=mix(skyN,vec3(.98,.96,.88),smoothstep(.024,.02,md));
+        float hz=smoothstep(HZ-.012,HZ+.01,y);
+        gl_FragColor=vec4(mix(mix(seaD,skyD,hz),mix(seaN,skyN,hz),uN),1.);
+      }`});
+  const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),m); q.frustumCulled=false; q.renderOrder=999; scene.add(q); SKY.bg=m;
+}
+const SKY_OFF=(()=>{const m=/[?&]skyoff=(\d+)/.exec(location.search);return m?+m[1]:0})();   // 점검용: 풍경을 N초 뒤로 넘겨 보기
+function skyTick(dt,n){
+  const t=SKY.time=(Date.now()/1000+9*3600+SKY_OFF)%86400;   // 한국 자정부터 초: 모두 같은 풍경·같은 구름(12-25 사용자: 멀티라 실제 시간)
+  if(SKY.bg){const u=SKY.bg.uniforms;u.uN.value=n;u.uT.value=t;u.uRes.value.set(innerWidth,innerHeight);u.uCam.value.set(camTarget.x,camTarget.z)}
+  SKY.waterMats.forEach(m=>{m.uniforms.uT.value=t;m.uniforms.uN.value=n});
+  if(SKY.fallMat){SKY.fallMat.uniforms.uT.value=t;SKY.fallMat.uniforms.uN.value=n}
+}
 
 /* ---------- 5. 집·텃밭 ---------- */
 // 집 16채: 집 자리(x,z), 문은 모두 아래(face 's'), 텃밭은 집 오른쪽 옆(px,pz)
@@ -615,7 +801,7 @@ function heightAt(x,z){                                 // 서 있는 바닥 높
   if(onEW(x,z)){const L=(x<0?lakeR(Math.PI)+0.5:lakeR(0)+0.5)-PLAT;const t=Math.min(1,Math.max(0,(Math.abs(x)-PLAT)/L));return bridgeY(t)}
   return 0;
 }
-const nearWater=(x,z)=>Math.hypot(x,z)<lakeR(Math.atan2(z,x))+1.0;   // 물가·데크·다리 어디서나 낚시
+const nearWater=(x,z)=>Math.hypot(x,z)<lakeR(Math.atan2(z,x))+1.0||nearRing(x,z);   // 물가·데크·다리·가장자리 둑길 어디서나 낚시
 const lakeR=a=>4.3*(1+0.06*Math.sin(3*a+1)+0.04*Math.sin(5*a+2.2)+0.025*Math.sin(9*a+0.4));  // 들쭉날쭉한 물가
 function lakeShape(k,add){const sh=new THREE.Shape();for(let i=0;i<=96;i++){const a=i/96*Math.PI*2,r=lakeR(a)*k+add;
   const x=Math.cos(a)*r,y=Math.sin(a)*r;i?sh.lineTo(x,y):sh.moveTo(x,y)}return sh}
@@ -623,11 +809,7 @@ function flat(sh,m,y){const g=new THREE.ShapeGeometry(sh,1);g.rotateX(Math.PI/2)
 {
   const bank=flat(lakeShape(1,0.5),mat.waterEdge,0.03);                       // 흙·모래 둑
   bank.material=bank.material.clone(); bank.material.side=THREE.DoubleSide;
-  // 물: 펠트 물결 그림(12-22, Gemini 한 장에서 이음매 없게 자른 한 칸)을 2.6m마다 반복. 모양 좌표가 곧 uv(m)라 repeat=1/2.6
-  const waterTex=new THREE.TextureLoader().load('assets/village/water_felt.webp');
-  waterTex.colorSpace=THREE.SRGBColorSpace; waterTex.wrapS=waterTex.wrapT=THREE.RepeatWrapping; waterTex.repeat.set(1/2.6,1/2.6);
-  waterTex.anisotropy=renderer.capabilities.getMaxAnisotropy();
-  const w=flat(lakeShape(1,0),new THREE.MeshStandardMaterial({map:waterTex,roughness:1,side:THREE.DoubleSide}),0.07);
+  const w=flat(lakeShape(1,0),waterMat(),0.07);   // 12-25 사용자: 물은 펠트 말고 맑은 물
   const deep=flat(lakeShape(0.62,0),w.material,0.075);   // 가운데 깊은 물(누르는 자리로만 씀). 색을 달리하면 물 위에 둥근 경계가 떠 보여서 같은 그림
   [w,deep].forEach(o=>{o.userData.place={kind:'lake'};pickables.push(o)});
   // 물가 돌(저수지 둑 느낌)
@@ -794,7 +976,7 @@ const walk=new Uint8Array(N*N);
 const toCell=v=>Math.min(N-1,Math.max(0,Math.floor((v+GH)/RES)));
 const cellC=i=>-GH+(i+0.5)*RES;
 for(let gz=0;gz<N;gz++)for(let gx=0;gx<N;gx++){
-  const x=cellC(gx), z=cellC(gz); let ok=Math.abs(x)<HALF-0.5&&z>-HALF_N+0.5&&z<HALF-0.5;
+  const x=cellC(gx), z=cellC(gz); let ok=edgeInfo(x,z).d>0.16;   // 12-25: 가장자리 둑길까지 걸을 수 있음
   if(Math.abs(x-SHOP.x)<SHOP.w/2+0.15&&Math.abs(z-SHOP.z)<SHOP.d/2+0.35)ok=false;   // 상점 건물·카운터
   for(const h of HOUSES){
     if(Math.abs(x-h.x)<1.15&&Math.abs(z-h.z)<1.0+(h.face==='e'||h.face==='w'?0.15:0))ok=false;
@@ -1397,7 +1579,6 @@ async function tradeSnack(sid){if(fishBusy)return;const t=GAME.SNACK_TRADES.find
   const nm=BAG_SNACK[sid],z=nm.charCodeAt(nm.length-1)-0xAC00,ro=(z<0||z%28===0||z%28===8)?'로':'으로';
   toast(c.name+' '+t[2]+'개를 '+nm+ro+' 바꿨어요 · 가방에 담았어요',2600);openTrade();dogCheer('buy')}
 /* 던지기 */
-const WATER_Y=0.07;
 const fishLine=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(13*3),3));
   const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xfaf6ec,transparent:true,opacity:0.95}));l.visible=false;l.frustumCulled=false;l.renderOrder=3;scene.add(l);return l})();
 const bobber=(()=>{const g=new THREE.Group();
@@ -1407,10 +1588,10 @@ const bobber=(()=>{const g=new THREE.Group();
   g.add(top,bot,stick);g.visible=false;scene.add(g);return g})();
 const ripples=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.RingGeometry(0.06,0.085,28),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}));
   m.rotation.x=-Math.PI/2;m.visible=false;scene.add(m);return m});
-function ripple(x,z,i){const r=ripples[i||0];r.position.set(x,WATER_Y+0.012,z);r.userData.t=0;r.visible=true}
+function ripple(x,z,i){const r=ripples[i||0];r.position.set(x,waterYAt(x,z)+0.012,z);r.userData.t=0;r.visible=true}
 let catchSp=null;
 let fs=null;   // 낚시 중 상태: {phase,t,kind,face,tx,tz,...}
-const inWater=(x,z)=>{const r=Math.hypot(x,z);return r<lakeR(Math.atan2(z,x))-0.3&&r>PLAT+0.35&&Math.abs(x)>0.62&&Math.abs(z)>0.62};
+const inWater=(x,z)=>{const r=Math.hypot(x,z);return (r<lakeR(Math.atan2(z,x))-0.3&&r>PLAT+0.35&&Math.abs(x)>0.62&&Math.abs(z)>0.62)||inRing(x,z)};
 function castTarget(){
   const toC=Math.atan2(-me.z,-me.x);let best=null;
   for(let i=0;i<24;i++){const a=i/24*Math.PI*2;for(const D of[1.7,1.35,2.1,1.1]){const x=me.x+Math.cos(a)*D,z=me.z+Math.sin(a)*D;if(!inWater(x,z))continue;
@@ -1464,6 +1645,7 @@ const FPH=300;
 const STOP_FRAME={f:{front:7,back:7,side:2,right:2},m:{front:2,back:0,side:5,right:5}};
 function stopFrame(c,d){ const o=STOP_FRAME[c]; return o&&o[d]!=null?o[d]:0; }
 function fishTick(dt,ah){
+  const WY=fs.wy??(fs.wy=waterYAt(fs.tx,fs.tz));   // 연못 0.07 · 둘레 물길 -0.1
   {const q=performance.now();dt=Math.min(0.3,(q-(fs.lt||q))/1000);fs.lt=q}   // 실제 시간 기준(느린 폰에서도 10~16초가 그대로)
   fs.t+=dt;const P=fs.phase;
   if(P==='bait'&&fs.t>1.1){fs.phase='cast1';fs.t=0;gsfx('cast');fs.dexBefore=fishView().dex.map(f=>f.id)}
@@ -1502,18 +1684,18 @@ function fishTick(dt,ah){
     // 낚싯대 끝(세상 좌표) — 그림판은 화면과 나란한 세로 판
     const tipX=ax+(M[2]-0.5)*W*s, tipY=ah+FOOT+((1-M[3])-0.012)*H*STAND_K, tipZ=me.z+0.01;
     // 찌 위치
-    let bx=fs.tx,by=WATER_Y+0.012,bz=fs.tz,show=false,line=false;
+    let bx=fs.tx,by=WY+0.012,bz=fs.tz,show=false,line=false;
     if(ph==='cast2'){const u=Math.min(1,Math.max(0,(fs.t-0.1)/0.55)),k=1-Math.pow(1-u,2);   // 손을 놓는 순간부터 포물선으로 날아감
-      bx=tipX+(fs.tx-tipX)*k;bz=tipZ+(fs.tz-tipZ)*k;by=tipY+(WATER_Y+0.012-tipY)*u+Math.sin(Math.PI*u)*0.75;
-      if(u>=1){if(!fs.splash){fs.splash=1;ripple(fs.tx,fs.tz,0)}by=WATER_Y+0.012-Math.sin(Math.min(1,(fs.t-0.65)/0.15)*Math.PI)*0.04}
+      bx=tipX+(fs.tx-tipX)*k;bz=tipZ+(fs.tz-tipZ)*k;by=tipY+(WY+0.012-tipY)*u+Math.sin(Math.PI*u)*0.75;
+      if(u>=1){if(!fs.splash){fs.splash=1;ripple(fs.tx,fs.tz,0)}by=WY+0.012-Math.sin(Math.min(1,(fs.t-0.65)/0.15)*Math.PI)*0.04}
       show=true;line=true}
-    else if(ph==='wait'){by=WATER_Y+0.012+Math.sin(fs.t*3.2)*0.008;show=true;line=true;
+    else if(ph==='wait'){by=WY+0.012+Math.sin(fs.t*3.2)*0.008;show=true;line=true;
       if(fs.wait-fs.t<1.2&&fs.wait-fs.t>0.2)by-=Math.max(0,Math.sin((fs.wait-fs.t)*14))*0.025}       // 입질 직전 콕콕
-    else if(ph==='bite'){by=WATER_Y+0.012-Math.min(1,fs.t/0.25)*0.13;show=true;line=true}             // 쏙 잠김(물 아래는 안 보임)
-    else if(ph==='reel'){const k=Math.min(1,fs.t/0.45);bx=fs.tx+(tipX-fs.tx)*k*0.6;bz=fs.tz+(tipZ-fs.tz)*k*0.6;by=WATER_Y-0.05+k*0.5;show=k<1;line=true}
+    else if(ph==='bite'){by=WY+0.012-Math.min(1,fs.t/0.25)*0.13;show=true;line=true}             // 쏙 잠김(물 아래는 안 보임)
+    else if(ph==='reel'){const k=Math.min(1,fs.t/0.45);bx=fs.tx+(tipX-fs.tx)*k*0.6;bz=fs.tz+(tipZ-fs.tz)*k*0.6;by=WY-0.05+k*0.5;show=k<1;line=true}
     bobber.visible=show;bobber.position.set(bx,by,bz);
     fishLine.visible=line;
-    if(line){const p=fishLine.geometry.attributes.position,ex=show?bx:fs.tx,ey=show?by+0.04:WATER_Y,ez=show?bz:fs.tz;
+    if(line){const p=fishLine.geometry.attributes.position,ex=show?bx:fs.tx,ey=show?by+0.04:WY,ez=show?bz:fs.tz;
       const sag=ph==='bite'||ph==='reel'?0.02:ph==='cast2'?0.05+0.11*Math.min(1,fs.t/0.7):0.16;
       for(let i=0;i<=12;i++){const k=i/12;p.setXYZ(i,tipX+(ex-tipX)*k,tipY+(ey+0.03-tipY)*k-Math.sin(Math.PI*k)*sag,tipZ+(ez-tipZ)*k)}
       p.needsUpdate=true}
@@ -1552,7 +1734,7 @@ function placeInfo(p){
     return{at:h.plotFront,show:()=>card(p.no+'호 텃밭','집주인만 가꿀 수 있는 텃밭이에요.',[['닫기',closeSheets]])};
   }
   if(p.kind==='lake'){let at=FISH;if(p.x!==undefined){const c=nearestFree(p.x,p.z);if(c)at={x:cellC(c[0]),z:cellC(c[1])}}
-    return{at,show:()=>FISHING?card('연못','물가·데크·다리 어디서든 횟수 제한 없이 낚시해요. 미끼를 끼워 던지고, 찌가 쏙 잠기면 바로 당겨요. 지렁이는 연못가 땅을 파면 공짜로 나와요. 잡은 물고기는 종류마다 하루 20마리까지 팔 수 있어요.',[['낚시하기',()=>openFish(),true],['닫기',closeSheets]])
+    return{at,show:()=>FISHING?card('연못','물가·데크·다리, 마을 가장자리 둑길 어디서든 횟수 제한 없이 낚시해요. 미끼를 끼워 던지고, 찌가 쏙 잠기면 바로 당겨요. 지렁이는 연못가 땅을 파면 공짜로 나와요. 잡은 물고기는 종류마다 하루 20마리까지 팔 수 있어요.',[['낚시하기',()=>openFish(),true],['닫기',closeSheets]])
       :card('연못','데크를 따라 걷거나 정자에서 쉬어 가요.',[['닫기',closeSheets,true]])}}
   if(p.kind==='shop')return{at:SHOP.door,show:()=>card('마을 상점','텃밭에서 거둔 작물을 아이 간식으로 바꿔요. 바꾼 간식은 가방에 담겨서 방에서 아이에게 줄 수 있어요.',[['간식 바꾸기',()=>openTrade(),true],['닫기',closeSheets]])};
   if(p.kind==='stop')return{at:STOP,show:()=>card('구름 정류장','링크로 놀러 온 손님이 여기 도착해요.',[['닫기',closeSheets]])};
@@ -1749,13 +1931,14 @@ const NET=(()=>{
     const o=p.fishObj||(p.fishObj=(()=>{const bob=bobber.clone();scene.add(bob);
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(6),3));
       const line=new THREE.Line(g,fishLine.material);line.frustumCulled=false;scene.add(line);return{bob,line,sp:null}})());
-    let bx=f.tx,by=WATER_Y+0.012,bz=f.tz,show=false;
-    if(f.ph==='cast2'){const u=Math.min(1,Math.max(0,(f.t-0.1)/0.55));bx=tipX+(f.tx-tipX)*u;bz=tipZ+(f.tz-tipZ)*u;by=tipY+(WATER_Y-tipY)*u+Math.sin(Math.PI*u)*0.75;show=true}
+    const WY=f.wy??(f.wy=waterYAt(f.tx,f.tz));
+    let bx=f.tx,by=WY+0.012,bz=f.tz,show=false;
+    if(f.ph==='cast2'){const u=Math.min(1,Math.max(0,(f.t-0.1)/0.55));bx=tipX+(f.tx-tipX)*u;bz=tipZ+(f.tz-tipZ)*u;by=tipY+(WY-tipY)*u+Math.sin(Math.PI*u)*0.75;show=true}
     else if(f.ph==='wait'){by+=Math.sin(f.t*3.2)*0.008;show=true}
     else if(f.ph==='bite'){by-=Math.min(1,f.t/0.25)*0.13;show=true}
     o.bob.visible=show;o.bob.position.set(bx,by,bz);
     o.line.visible=show||f.ph==='bite';
-    if(o.line.visible){const a=o.line.geometry.attributes.position;a.setXYZ(0,tipX,tipY,tipZ);a.setXYZ(1,bx,Math.max(by,WATER_Y)+0.04,bz);a.needsUpdate=true}
+    if(o.line.visible){const a=o.line.geometry.attributes.position;a.setXYZ(0,tipX,tipY,tipZ);a.setXYZ(1,bx,Math.max(by,WY)+0.04,bz);a.needsUpdate=true}
     if(f.ph==='catch'&&f.tex){if(!o.sp){o.sp=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));scene.add(o.sp)}
       if(o.sp.material.map!==f.tex){o.sp.material.map=f.tex;o.sp.material.needsUpdate=true}
       const ar=f.tex.image.width/f.tex.image.height;o.sp.visible=true;o.sp.scale.set(0.62,0.62/ar*(1+Math.sin(f.t*22)*0.08),1);o.sp.material.rotation=Math.sin(f.t*22)*0.3;
@@ -2035,7 +2218,12 @@ digBtn.onclick=()=>{
 };
 
 /* ---------- 11. 낮/밤·보기 버튼 ---------- */
-$('bDay').onclick=()=>{nightGoal=nightGoal?0:1;$('bDay').textContent=nightGoal?'밤':'낮';$('bDay').classList.toggle('on',!!nightGoal);document.body.classList.toggle('night',!!nightGoal)};
+/* 12-25 사용자: "마을은 실제 시간으로 고정해놔 어차피 멀티로 접속이니까" — 낮밤 버튼 대신 한국 시간으로 모두 같게.
+   저녁 6시 반~7시 반 서서히 밤, 새벽 5시 반~6시 반 서서히 낮. 점검용: ?night=1 / ?night=0 */
+const NIGHT_FORCE=(()=>{const m=/[?&]night=([01])/.exec(location.search);return m?+m[1]:null})();
+function kstNight(){if(NIGHT_FORCE!==null)return NIGHT_FORCE;const h=((Date.now()/1000+9*3600)%86400)/3600;
+  if(h>=19.5||h<5.5)return 1; if(h>=6.5&&h<18.5)return 0; return h>=18.5?h-18.5:1-(h-5.5)}
+$('bDay').style.display='none';
 $('bView').onclick=()=>{viewMode=viewMode==='all'?'follow':'all';$('bView').textContent=viewMode==='all'?'따라가기':'마을 전체';$('bView').classList.toggle('on',viewMode==='follow');computeView()};
 {
   const now=new Date();
@@ -2071,8 +2259,8 @@ function computeView(){
   const w=innerWidth,h=innerHeight,asp=w/h;
   const topPad=guest?120:100, botPad=114;
   // 섬 네 귀퉁이를 화면 세로·가로로 투영한 크기(정투영)
-  const halfW=HALF+0.6;
-  const vertHalf=((HALF+HALF_N)/2+0.6)*Math.sin(PITCH)+1.6*Math.cos(PITCH)*0.5+0.6;
+  const halfW=EDGE-0.2;                              // 12-25: 둘레 물길까지 보이게
+  const vertHalf=((HALF+HALF_N)/2+(EDGE-HALF))*Math.sin(PITCH)+1.6*Math.cos(PITCH)*0.5+0.6;
   const usable=(h-topPad-botPad)/h;
   let hh=Math.max(vertHalf/usable, halfW/asp*1.03);
   const shiftPx=(topPad-botPad)/2;                    // 가운데 띠로 내리기
@@ -2157,6 +2345,8 @@ function tick(now){
   {const dg=FISHING&&!me.path&&!fs&&(work?work.kind==='dig':canDig(me.x,me.z));digBtn.classList.toggle('on',dg);digBtn.classList.toggle('solo',dg&&!fishBtn.classList.contains('on'));
    if(dg)digBtn.textContent=work?'그만 파기':'땅파기 (지렁이)'}
   // 낮밤
+  nightGoal=kstNight();
+  if((nightGoal>0.5)!==document.body.classList.contains('night'))document.body.classList.toggle('night',nightGoal>0.5);
   night+=(nightGoal-night)*Math.min(1,dt*3);
   const n=night;
   scene.background=lerpC(DAY.sky,NIGHT.sky,n);
@@ -2168,11 +2358,18 @@ function tick(now){
   artMats.forEach(m=>m.color.copy(lerpC('#ffffff','#8c94b8',n)));
   // 카메라
   camGoalNow();
-  camTarget.lerp(camGoal,Math.min(1,dt*5));
-  if(Math.abs(halfH-halfHGoal)>0.001){halfH+=(halfHGoal-halfH)*Math.min(1,dt*5);resizeCam()}
+  // 12-25: 가장자리 둑길에서 낚시하면 화면이 바깥쪽으로 비켜서고 조금 넓어짐(바깥 풍경 보며 멍때리기)
+  let hGoal=halfHGoal;
+  if(viewMode==='follow'&&fs&&inRing(fs.tx,fs.tz)){            // 사람은 화면 한쪽에 두고 나머지를 물·바깥 풍경으로(폰 세로도)
+    const e=edgeInfo(me.x,me.z), asp=innerWidth/innerHeight; hGoal*=1.6;
+    if(Math.abs(e.nx)>=Math.abs(e.nz))camGoal.x+=Math.sign(e.nx)*0.55*hGoal*asp;
+    else camGoal.z+=e.nz<0?-0.5*hGoal/Math.sin(PITCH):0.22*hGoal/Math.sin(PITCH)}   // 남쪽은 바깥이 섬 밑이라 조금만
+  camTarget.lerp(camGoal,Math.min(1,dt*(fs?1.6:5)));
+  if(Math.abs(halfH-hGoal)>0.001){halfH+=(hGoal-halfH)*Math.min(1,dt*(fs?1.6:5));resizeCam()}
   placeCam();
   // 떠 있는 구름 천천히
   clouds.rotation.y+=dt*0.004;
+  skyTick(dt,n);
   renderer.render(scene,cam);
   // 이름표
   for(const t of TAGS){_v.copy(t.p).project(cam);const hw=(t.el.offsetWidth||40)/2+4, px=(_v.x+1)/2*innerWidth, py=(1-_v.y)/2*innerHeight;
