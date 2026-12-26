@@ -1190,12 +1190,17 @@ const visitNo=Math.max(0,Math.min(16,parseInt(params.get('visit')||'0',10)||0));
 const guest=visitNo>0&&visitNo!==MY_HOUSE;   // 12-24: 내 집 번호로 놀러 온 주소(?visit=내 집)는 손님이 아니라 집주인으로
 if(visitNo>0&&!guest) try{history.replaceState(null,'',location.pathname)}catch(e){}
 const owner=!guest&&MY_HOUSE>0;            // 내 집이 있는 사람(분양받음). 손님도 새로 온 사람도 아니면
+/* 12-26 점검: 로그인 전에도 집을 먼저 받는다 = '임시 집'. 이 기기에만 기록하고 서버 자리(village_houses)는 잡지 않는다.
+   그래서 다른 사람 화면엔 빈 집 그대로고, 로그인하면 authBoot가 그 집을 계정으로 올린다(그사이 주인이 생겼으면 다른 빈 집으로).
+   로그인 세션이 없는데 집이 있으면 전부 임시 집 */
+function hasLoginToken(){try{return Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k))}catch(e){return false}}
+const TEMP_HOUSE=owner&&!hasLoginToken()&&!/[?&]me=/.test(location.search);
 function pupRegistered(){try{return !!localStorage.getItem(window.GureumDog.DOG_KEY)}catch(e){return false}}
 /* 12-20·12-24 사용자: 처음 온 사람은 게스트로 마을에서 보호자 혼자 시작 → '우리 아이 데려오기'로 아이 등록 → 그다음 빈 집 분양 */
 if(!(MY_HOUSE>0)&&!pupRegistered()){dog.visible=false;dogSh.visible=false;document.body.classList.add('nopup')}
 HOUSES.forEach(h=>{
   const mine=owner&&h.no===MY_HOUSE, host=guest&&h.no===visitNo;
-  h.tag=tag(mine?'우리 집':host?'놀러 온 '+h.no+'호':h.no+'호',h.x,2.2,h.z,(mine||host)?'mine':'small');
+  h.tag=tag(mine?(TEMP_HOUSE?'우리 집 · 임시':'우리 집'):host?'놀러 온 '+h.no+'호':h.no+'호',h.x,2.2,h.z,(mine||host)?'mine':'small');
 });
 tag('연못',0,2.35,0,'place');
 tag('구름 정류장',BUS.x,1.95,BUS.z,'place');            // 버스 위(정류장 자리에 서면 이름표가 사람 머리를 덮어서 옮김, 12-21 점검)
@@ -1278,7 +1283,8 @@ async function myServerHouse(c,u){                                    // 서버�
   const r=await c.from('village_houses').select('house_no').eq('user_id',u.id).maybeSingle();
   if(r.error)return null; return r.data?+r.data.house_no:0;
 }
-async function adopt(no){
+function freeHouse(){for(let n=1;n<=16;n++)if(!TAKEN.has(n))return n;return 0}   // 서버에 주인이 없는 가장 앞 번호
+async function adopt(no,moving){                                      // moving: 임시 집을 계정으로 올리는 중(그 집이 찼으면 다른 빈 집으로)
   const c=await authClient(), u=auth.user;
   if(c&&u&&houseTable!==false){
     const r=await c.from('village_houses').insert({house_no:no,user_id:u.id});
@@ -1286,7 +1292,11 @@ async function adopt(no){
       const mine=await myServerHouse(c,u);
       if(mine)return keepHouse(mine,'이미 '+mine+'호가 우리 집이에요 · 집은 한 사람에 한 채예요');
       try{sessionStorage.removeItem(ADOPT_KEY)}catch(e){}
-      TAKEN.add(no);toast(no+'호는 방금 다른 분이 분양받았어요 · 다른 빈 집을 골라 주세요',4000);return;
+      TAKEN.add(no);
+      if(moving){await loadTaken();TAKEN.add(no);const f=freeHouse();
+        if(f&&moving<4)return adopt(f,moving+1);
+        return toast('빈 집이 없어서 계정에 집을 올리지 못했어요 · 지금 집은 이 기기에서만 보여요',5000)}
+      toast(no+'호는 방금 다른 분이 분양받았어요 · 다른 빈 집을 골라 주세요',4000);return;
     }
     if(r.error&&houseTable)return toast('분양 기록을 저장하지 못했어요 · 잠시 후 다시 해 주세요',4000);
   }
@@ -1294,16 +1304,26 @@ async function adopt(no){
   const w=loadWallet(); if(!w.once||typeof w.once!=='object')w.once={};
   const gift=!w.once.adopt; if(gift){w.once.adopt=1;w.kk+=ADOPT_REWARD;saveWallet(w)}
   if(PW){PW.send('once','adopt');await PW.idle(3000)}              // 로그인했으면 계정 지갑에도(서버가 계정마다 한 번만 줌) — 새로고침 전에 보내 둔다
-  keepHouse(no,no+'호를 분양받았어요 · 여기가 이제 우리 집이에요'+(gift?' · 첫 분양 선물 발도장 '+ADOPT_REWARD+'개':''));
+  const temp=!u;                                                      // 로그인 전 = 임시 집
+  keepHouse(no,moving?(no===MY_HOUSE?no+'호를 계정에 저장했어요 · 이제 다른 기기에서도 우리 집이에요':MY_HOUSE+'호에 그사이 이웃이 와서 '+no+'호로 옮겨 계정에 저장했어요 · 방과 발도장은 그대로예요')
+    :no+'호에 들어왔어요 · 여기가 이제 우리 집이에요'+(gift?' · 첫 분양 선물 발도장 '+ADOPT_REWARD+'개':'')+(temp?' · 로그인하면 계정에 저장돼요':''));
 }
 const ADOPT_REWARD=40;
 async function startAdopt(no){
   closeSheets();
   if(owner){toast('이미 '+MY_HOUSE+'호가 우리 집이에요 · 집은 한 사람에 한 채예요',3200);return}   // 한 사람 한 집(서버 쪽 막기는 다음 단계)
   if(!pupRegistered()){openPup(()=>startAdopt(no));toast('집을 받기 전에 우리 아이부터 데려와요',2800);return}   // 12-24: 아이 등록이 먼저
+  if(!hasLoginToken())return adopt(no);                              // 12-26: 로그인 전이면 임시 집으로 바로(로그인 벽 없앰)
   if(await authUser())return adopt(no);
-  try{sessionStorage.setItem(ADOPT_KEY,String(no))}catch(e){}
-  $('loginD').textContent=no+'호를 분양받으려면 로그인이 필요해요. 내 아이 방과 텃밭이 계정에 저장돼요.';
+  adopt(no);                                                          // 세션이 끝났으면 임시 집으로
+}
+/* 로그인 창: no가 있으면 로그인하고 그 집 분양(이미 계정에 집이 있으면 그 집으로 돌아감), 없으면 지금 임시 집을 계정에 저장 */
+function openLogin(no){
+  closeSheets();
+  try{no?sessionStorage.setItem(ADOPT_KEY,String(no)):sessionStorage.removeItem(ADOPT_KEY)}catch(e){}
+  $('loginT').textContent=no?'로그인하고 분양받기':'로그인하고 우리 집 저장하기';
+  $('loginD').textContent=no?'이미 계정에 집이 있으면 그 집으로 돌아가고, 없으면 '+no+'호를 분양받아요. 내 아이 방과 텃밭이 계정에 저장돼요.'
+    :MY_HOUSE+'호와 내 아이 방·텃밭·발도장이 계정에 저장돼요. 다른 기기에서도 이어서 할 수 있어요.';
   $('loginSheet').classList.add('on'); loginOpenAt=performance.now();
 }
 async function signIn(provider){
@@ -1334,13 +1354,20 @@ async function authBoot(){                                            // 로그�
   await loadTaken();
   let pend=0;try{pend=parseInt(sessionStorage.getItem(ADOPT_KEY)||'0',10)}catch(e){}
   const hasSession=Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k));
-  if(!pend&&!hasSession&&!/[?&]code=/.test(location.search)){if(PW)PW.boot(null);return}   // 로그인한 적 없으면 SDK도 안 불러옴(발도장은 이 기기 지갑)
+  if(!pend&&!hasSession&&!/[?&]code=/.test(location.search)){        // 로그인한 적 없으면 SDK도 안 불러옴(발도장은 이 기기 지갑)
+    if(PW)PW.boot(null);
+    if(TEMP_HOUSE&&houseTable&&TAKEN.has(MY_HOUSE)){                   // 임시 집에 그사이 진짜 주인이 생김 → 다른 빈 집으로(방·텃밭·발도장은 이 기기 것 그대로)
+      const f=freeHouse();
+      if(f)return keepHouse(f,MY_HOUSE+'호에 새 이웃이 와서 '+f+'호로 옮겼어요 · 방과 발도장은 그대로예요 · 로그인하면 집이 계정에 저장돼요');
+      toast('빈 집이 다 찼어요 · 지금 집은 이 기기에서만 보여요',5000);
+    }
+    return}
   const u=await authUser();
   if(PW)PW.boot(u?auth.client:null);                                   // 로그인했으면 발도장도 계정 지갑으로
   if(u&&houseTable){                                                   // 서버 기록이 이 기기 기록보다 우선
     const mine=await myServerHouse(auth.client,u);
     if(mine&&mine!==MY_HOUSE&&!/[?&]me=/.test(location.search))return keepHouse(mine,mine+'호가 우리 집이에요');
-    if(mine===0&&owner&&!pend)return adopt(MY_HOUSE);                  // 서버 표가 생기기 전에 이 기기에만 잡아 둔 집을 서버에 올림
+    if(mine===0&&owner&&!pend)return adopt(MY_HOUSE,1);                // 이 기기에만 잡아 둔 집(임시 집)을 서버에 올림 — 그 집이 찼으면 다른 빈 집으로
   }
   if(u&&pend>=1&&pend<=16){
     if(owner){try{sessionStorage.removeItem(ADOPT_KEY)}catch(e){}toast('이미 '+MY_HOUSE+'호가 우리 집이에요 · 집은 한 사람에 한 채예요',3600);return}
@@ -1890,6 +1917,9 @@ function placeInfo(p){
   if(p.kind==='board')return{at:{x:BOARD.x,z:BOARD.z+0.65},show:()=>BOARD_UI.openBoard()};
   if(p.kind==='house'){
     const h=houseOf(p.no);
+    if(owner&&p.no===MY_HOUSE&&TEMP_HOUSE)return{at:h.door,show:()=>card('우리 집 ('+MY_HOUSE+'호 · 임시)','내 아이 방으로 들어가요. 지금은 이 기기에만 있는 임시 집이라 다른 사람에겐 빈 집으로 보여요. 로그인하면 계정에 저장돼서 놀러 오기 링크도 생기고 다른 기기에서도 이어져요.',[
+      ['방에 들어가기',()=>{location.href='room3d'},true],
+      ['로그인하고 저장하기',()=>openLogin(0)]])};
     if(owner&&p.no===MY_HOUSE)return{at:h.door,show:()=>card('우리 집 ('+MY_HOUSE+'호)','내 아이 방으로 들어가요. 링크를 보내면 다른 사람이 놀러 올 수 있어요.',[
       ['방에 들어가기',()=>{location.href='room3d'},true],
       ['놀러 오기 링크',()=>{const u=shareLink(MY_HOUSE);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('링크를 복사했어요'),()=>toast(u,4000))}]])};
@@ -1901,7 +1931,9 @@ function placeInfo(p){
       ['방 구경하기',()=>{location.href='room3d?visit='+h.no},true],['닫기',closeSheets]])};
     /* 12-24: 손님(?visit=N)으로 들어와 집이 없을 때도 여기로(전엔 '이미 0호가 우리 집이에요'가 뜨고 로그인할 길이 없었음).
        이미 집이 있는 계정은 로그인하면 서버 기록대로 그 집으로 돌아간다(authBoot → keepHouse). */
-    if(!owner)return{at:h.door,show:()=>card(h.no+'호 · 빈 집','아직 아무도 살지 않는 집이에요. 분양받으면 내 아이 방과 옆 텃밭이 생겨요. 이미 우리 집이 있으면 로그인하면 그 집으로 돌아가요.',[['로그인·분양받기',()=>startAdopt(h.no),true],['닫기',closeSheets]])};
+    if(!owner&&!hasLoginToken())return{at:h.door,show:()=>card(h.no+'호 · 빈 집','아직 아무도 살지 않는 집이에요. 들어가면 내 아이 방과 옆 텃밭이 생겨요. 로그인 전에는 이 기기에만 있는 임시 집이고, 로그인하면 계정으로 옮겨져요. 이미 계정에 집이 있으면 로그인을 눌러요.',[
+      ['이 집에 들어가기',()=>startAdopt(h.no),true],['로그인',()=>openLogin(h.no)]])};
+    if(!owner)return{at:h.door,show:()=>card(h.no+'호 · 빈 집','아직 아무도 살지 않는 집이에요. 분양받으면 내 아이 방과 옆 텃밭이 생겨요.',[['분양받기',()=>startAdopt(h.no),true],['닫기',closeSheets]])};
     return{at:h.door,show:()=>card(h.no+'호 · 빈 집','이미 '+MY_HOUSE+'호가 우리 집이에요. 집은 한 사람에 한 채만 분양받을 수 있어요.',[['우리 집으로',()=>{closeSheets();goPlace({kind:'house',no:MY_HOUSE},false)},true],['닫기',closeSheets]])};
   }
   if(p.kind==='plot'){
@@ -1965,7 +1997,7 @@ const NET=(()=>{
   let ch=null, live=false, retry=null, hideT=null, moveT=0;
   const myTether='free';
   const NET_STATUS=[]; let lastMeta='', metaT=null;            // 나중에 목줄('leash')·유모차('stroller')
-  const meta=()=>{const L=window.__villageDog||{};return{id:myId,char:charKey,house:owner?MY_HOUSE:0,visit:guest?visitNo:0,
+  const meta=()=>{const L=window.__villageDog||{};return{id:myId,char:charKey,house:owner&&!TEMP_HOUSE?MY_HOUSE:0,visit:guest?visitNo:0,
     dog:(dog.visible&&L.breed)?{b:L.breed,c:L.coat||null,n:myDogName()}:null,tether:myTether,nm:myNameplate().slice(0,40)}};
   const send=(event,payload)=>{if(live&&ch)ch.send({type:'broadcast',event,payload:Object.assign({id:myId},payload)}).catch(()=>{})};
   const mvPayload=()=>{const t=me.path&&me.path.length?me.path[me.path.length-1]:null;return{x:+me.x.toFixed(2),z:+me.z.toFixed(2),tx:t?+t.x.toFixed(2):null,tz:t?+t.z.toFixed(2):null,s:+myWalk().toFixed(2)}};
@@ -2301,7 +2333,7 @@ const BOARD_UI=(()=>{
 function myProf(){return loadWallet().prof||{}}
 function myPts(){return myProf().pts||{}}
 function myWalk(){return GAME.walkSpeed(myPts().walk)}
-function myNameplate(){const p=myProf(),nm=(PW&&PW.mode==='account'&&p.nick)?p.nick:(owner?MY_HOUSE+'호':'손님');
+function myNameplate(){const p=myProf(),nm=(PW&&PW.mode==='account'&&p.nick)?p.nick:(owner&&!TEMP_HOUSE?MY_HOUSE+'호':'손님');
   const tt=GAME.titleText(p.title,(p.cnt||{})[p.title]|0);return tt?tt+' · '+nm:nm}
 const meTag=tag('',0,0,0,'me');
 /* 12-24 사용자: 강아지 이름도 사람처럼 머리 위에. 이름 = 방에서 정한 우리 아이 이름(gureum_room3d_shelf_v1 첫 칸). 없으면 안 띄움 */
