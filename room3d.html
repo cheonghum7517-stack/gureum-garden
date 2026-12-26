@@ -2038,11 +2038,10 @@ const ITEM_LABEL={}; for(const it of ITEMS) ITEM_LABEL[it.id]=it.label;
 function emptyPet(){
   return {filled:false,name:'',breed:'',birth:'',passed:'',photo:null,intro:'',slots:new Array(8).fill(null)};
 }
+/* 12-26 사용자: "추모함은 원래 빈칸" — 처음엔 세 단 모두 비워 둔다(예전엔 1단에 '포메'와 촛불·국화·편지가 미리 들어 있어
+   '단마다 첫 소품 공짜'가 1단엔 안 되고, 등록한 아이와 상관없는 '포메'가 보였다). 이미 저장된 추모함은 그대로 둔다 */
 function defaultShelf(){
-  const a=emptyPet();
-  a.filled=true; a.name='포메';
-  a.slots[0]='candle'; a.slots[4]='flower'; a.slots[7]='letter';
-  return {tiers:[a,emptyPet(),emptyPet()]};
+  return {tiers:[emptyPet(),emptyPet(),emptyPet()]};
 }
 /* 옛 저장값(촛불·헌화·선물·편지) → 8칸 슬롯 · 일기장으로 옮긴다 */
 const LEGACY_LETTERS=[[],[],[]];
