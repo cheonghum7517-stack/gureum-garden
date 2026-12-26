@@ -7069,8 +7069,8 @@ const TRICKS=[
   {id:'sit',  name:'앉아',     need:15, line:'앉았어! 잘했지?',     cmd:'앉아!'},
   {id:'paw',  name:'손',       need:40, line:'자, 손!',            cmd:'손!'},
   {id:'high5',name:'하이파이브', need:80, line:'하이파이브! 짝!',     cmd:'하이파이브!'},
-  {id:'spin', name:'돌아',     need:130, line:'빙그르르~ 한 바퀴!',  cmd:'돌아!'},   // 12-26 사용자: 한 바퀴 빙 도는 거
-  {id:'bang', name:'빵',       need:200, line:'으앙 맞았다… 헤헤 다시 살았어!', cmd:'빵!'}   // 12-26 사용자: 손 총 모양으로 쏘면 쓰러지는 거
+  {id:'spin', name:'돌아',     need:140, line:'빙그르르~ 한 바퀴!',  cmd:'돌아!'},   // 12-26 사용자: 한 바퀴 빙 도는 거
+  {id:'bang', name:'빵',       need:220, line:'으앙 맞았다… 헤헤 다시 살았어!', cmd:'빵!'}   // 12-26 사용자: 손 총 모양으로 쏘면 쓰러지는 거
 ];
 /* 동작 그림: full = 영상 한 편을 처음부터 끝까지(k는 카드 그림 컷). 그 몸에 영상이 없으면 앉은 채 대답 + '동작 그림 준비 중' */
 const TRICK_ART={sit:{g:'idleq',k:5}, paw:{g:'paw',k:17,full:true}, high5:{g:'high5',k:15,full:true}, spin:{g:'spin',k:9,full:true}, bang:{g:'bang',k:17,full:true}};
@@ -7126,7 +7126,7 @@ function renderTrick(){
   // 방 아이 이름(12-24부터 추모함과 따로) → 없으면 추모함 이름 → '아이'
   const name=String(dogMeta.name||'').trim().slice(0,12)||(shelfState.tiers.find(x=>x&&x.filled&&x.name)||{}).name||'아이';
   document.getElementById('trickSub').textContent='배운 재롱 '+TRICKS.filter(t=>b.learned[t.id]).length+' / '+TRICKS.length;
-  /* 12-26 아이 효과: 친밀도 10단계(GureumGame.BOND_LV, 1~3단계 = 재롱 문턱) · 단계마다 마을에서 같이 놀며 생기는 효과 */
+  /* 12-26 아이 효과: 친밀도 10단계(GureumGame.BOND_LV, 1~5단계 = 재롱 문턱: 앉아·손·하이파이브·돌아·빵) · 단계마다 마을에서 같이 놀며 생기는 효과 */
   const G=window.GureumGame, lv=G?G.bondLevel(b.aff):0, lo=lv&&G?G.BOND_LV[lv-1]:0, hi=G&&G.BOND_LV[lv]!=null?G.BOND_LV[lv]:0;
   const fxRows=G?G.PUP_SKILLS.map(k=>{ const v=G.PUP_FX[lv][k.i]; return '<div'+(v?'':' class="off"')+'><b>'+k.n+'</b><span>'+k.d+'</span><i>'+(v?k.f(v):G.pupUnlock(k.i)+'단계부터')+'</i></div>'; }).join(''):'';
   bondBoxEl.innerHTML='<div class="hd"><svg viewBox="0 0 24 24"><path d="M12 20.6s-7.2-4.4-8.8-8.6C2.1 8.3 4 5.2 7 5.2c1.8 0 3.2 1 4.1 2.4.9-1.4 2.3-2.4 4.1-2.4 3 0 4.9 3.1 3.8 6.8-1.6 4.2-8.8 8.6-8.8 8.6z"/></svg>'+
