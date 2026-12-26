@@ -1004,7 +1004,7 @@ const TREES=OBST;
    // 12-26 꽃·잎·솜구름 덤불은 한 번에 그리기(InstancedMesh): 따로 그리면 700번 넘게 그려서 폰이 무거워짐
    const leafs=[], flws=fcols.map(()=>[]);
    const bed=(cx,cz,n)=>{for(let i=0;i<n;i++){const a=rf()*6.28,r=Math.sqrt(rf())*0.42;const x=cx+Math.cos(a)*r*1.3,z=cz+Math.sin(a)*r*0.8;
-     leafs.push([x,0.04,z,1,0.5,1]); flws[(i+Math.floor(cx*7))%fcols.length].push([x+0.03,0.11,z,1,1,1])}};
+     leafs.push([x,0.04,z,1,0.5,1]); flws[(((i+Math.floor(cx*7))%fcols.length)+fcols.length)%fcols.length].push([x+0.03,0.11,z,1,1,1])}};
    HOUSES.forEach(h=>{bed(h.x-0.85,h.z+1.25,7)});                                          // 집 문 옆
    let n=0,g=0;while(n<26&&g++<2500){const a=rf()*6.28,r=5+rf()*13;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(!okSpot(x,z,0))continue;bed(x,z,9);n++}
    const inst=(geo,mt,list,shadow)=>{if(!list.length)return; const im=new THREE.InstancedMesh(geo,mt,list.length), o=new THREE.Object3D();
