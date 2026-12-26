@@ -281,7 +281,7 @@
 </style>
 <script src="/assets/shared/game-rules.js?v=20261226b"></script>
 <script src="/assets/shared/paw-wallet.js?v=20261226x"></script>
-<script src="/assets/shared/dog-look.js?v=20261225s"></script>
+<script src="/assets/shared/dog-look.js?v=20261226m"></script>
 <script src="/assets/shared/room-sync.js?v=20261226a"></script>
 <script src="/assets/shared/sound.js?v=20261225b"></script>
 </head>
@@ -459,7 +459,9 @@ const HALF_N=HALF+2.6;               // 윗변만 2.6m 넓힘(12-23 사용자: �
 /* 내 집(12-21): 처음 온 사람은 게스트라 집이 없음(0). 빈 집 '분양받기' → 로그인 → 그 집이 내 집.
    지금은 미리보기라 분양 기록을 이 기기에만 둠(서버 저장은 다음 단계). 점검용: ?me=1 이면 1호를 내 집으로 */
 const MY_HOUSE_KEY='gureum_village_myhouse';
+/* 12-26 사용자 "게스트는 그냥 마을 구경만 하게 해": 로그인 전엔 집이 없다(이 기기에 집 번호가 남아 있어도). 출시 전 데이터는 지우고 시작하므로 옮기는 길은 안 둠 */
 const MY_HOUSE=(()=>{const q=/[?&]me=(\d+)/.exec(location.search);if(q)return Math.max(0,Math.min(16,+q[1]));
+  if(!hasLoginToken())return 0;
   try{const n=parseInt(localStorage.getItem(MY_HOUSE_KEY)||'0',10);return n>=1&&n<=16?n:0}catch(e){return 0}})();
 
 /* ---------- 1. 렌더러·카메라 ---------- */
@@ -590,25 +592,57 @@ const inRing=(x,z)=>{const d=edgeInfo(x,z).d;return d<-0.6&&d>-(RING+0.25-0.3)};
 const nearRing=(x,z)=>edgeInfo(x,z).d<BANK+0.45;                                         // 둑길 = 바깥 물가
 const FALL_X=[-8.6,5.2];                            // 남쪽 돌둑 폭포 자리(x)
 clouds.visible=false;                              // 예전 둥근 구름은 셰이더 구름바다로 바꿈
-const NOISE_GLSL=`float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+const NOISE_GLSL=`float h21(vec2 p){p=mod(p,289.);p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
   float fbm(vec2 p){float v=0.,a=.5;mat2 r=mat2(.8,.6,-.6,.8);for(int i=0;i<5;i++){v+=a*vn(p);p=r*p*2.03+11.7;a*=.5;}return v;}`;
-// 맑은 물: 물빛 얼룩 + 천천히 흐르는 잔물결 + 햇빛(밤엔 달빛) 반짝임
+/* 맑은 물(12-26 사용자 "물 너무 구리다" → 다시): 물가는 연한 민트, 가운데로 갈수록 깊은 하늘색, 물가엔 부드러운 흰 물거품 띠와
+   밀려왔다 빠지는 얇은 물결선, 물 위엔 가는 물결 무늬와 띄엄띄엄 반짝임.
+   - 물가까지 거리는 지도 한 장(SHORE)에 미리 계산해 둠(둘레 물길·연못 모양이 바뀌어도 isWaterAt만 고치면 됨)
+   - 큰 시간값으로 생기던 줄무늬·네모 얼룩: 흐름은 JS에서 원을 그리며 도는 작은 값(uO)으로, 반짝임은 2π×100초마다 도는 값(uTw)으로 */
+const SHORE={x0:-HALF-3,z0:-HALF_N-3,w:(HALF+3)*2,h:HALF+HALF_N+6,N:512,tex:null};
 function waterMat(){
-  const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{uT:{value:0},uN:{value:0}},
+  const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,
+    uniforms:{uN:{value:0},uTw:{value:0},uO:{value:new THREE.Vector4()},uO2:{value:new THREE.Vector4()},uShore:{value:null},uHas:{value:0},
+      uSh:{value:new THREE.Vector4(SHORE.x0,SHORE.z0,1/SHORE.w,1/SHORE.h)}},
     vertexShader:'varying vec2 vP;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader:`varying vec2 vP;uniform float uT,uN;${NOISE_GLSL}
+    fragmentShader:`varying vec2 vP;uniform float uN,uTw,uHas;uniform vec4 uO,uO2,uSh;uniform sampler2D uShore;${NOISE_GLSL}
       void main(){vec2 p=vP;
-        float a=fbm(p*.35+vec2(uT*.02,uT*.013)), b=vn(p*1.6+vec2(-uT*.18,uT*.11)), c=vn(p*2.7+vec2(uT*.14,uT*.2));
-        float w=a*.65+b*.25+c*.1;
-        vec3 day=mix(vec3(.35,.67,.74),vec3(.62,.86,.86),smoothstep(.35,.75,w));
-        vec3 nit=mix(vec3(.09,.15,.28),vec3(.17,.27,.42),smoothstep(.35,.75,w));
-        float rip=smoothstep(.62,.7,vn(p*3.2+vec2(uT*.25,-uT*.15)+a*2.))*.55;          // 잔물결 결
-        float sp=vn(p*11.+uT*.5)*vn(p*17.-uT*.37); sp=smoothstep(.46+uN*.14,.62+uN*.12,sp)*(.55+.45*sin(uT*5.+p.x*31.+p.y*17.));
-        vec3 col=mix(day,nit,uN);
-        col+=mix(vec3(1.,.99,.94),vec3(.75,.82,1.),uN)*(rip*.16*(1.-uN*.4)+sp*mix(.85,.55,uN));
+        float sd=uHas>.5?texture2D(uShore,(p-uSh.xy)*uSh.zw).r*2.:1.2;                    // 물가까지 거리(m, 2m까지)
+        float wob=vn(p*1.3+uO.xy)*.1-.05;                                                    // 물가선이 조금씩 일렁이게
+        float dep=smoothstep(.05,1.25,sd+wob*.5);
+        float tint=vn(p*.45+uO2.zw)*.06-.03;
+        vec3 dS=vec3(.80,.95,.92),dM=vec3(.66,.88,.89),dD=vec3(.55,.80,.87);                   // 낮: 물가 민트 → 가운데 하늘색
+        vec3 nS=vec3(.24,.36,.50),nM=vec3(.17,.28,.44),nD=vec3(.12,.21,.37);                   // 밤
+        vec3 col=mix(mix(mix(dS,dM,smoothstep(0.,.5,dep)),dD,smoothstep(.5,1.,dep)),
+                     mix(mix(nS,nM,smoothstep(0.,.5,dep)),nD,smoothstep(.5,1.,dep)),uN)+tint;
+        vec3 wh=mix(vec3(1.,1.,.98),vec3(.78,.85,1.),uN);
+        float n1=vn(p*1.25+uO.zw)*.6+vn(p*2.6-uO.xy)*.4;                                      // 가는 물결 무늬(얇은 선)
+        float line=1.-smoothstep(.0,.028,abs(n1-.56));
+        col=mix(col,wh,line*mix(.22,.12,uN)*smoothstep(.15,.6,sd));
+        float foam=1.-smoothstep(.07,.17,sd+wob);                                             // 물가 물거품 띠
+        float wave=.5+.5*sin(uTw*.9);                                        // 밀려왔다 빠지는 물결선
+        float ring=1.-smoothstep(.0,.035,abs(sd+wob*.6-(.2+.12*wave)));
+        col=mix(col,wh,clamp(foam*mix(.9,.55,uN)+ring*mix(.55,.3,uN)*(1.-foam),0.,1.));
+        float sp=vn(p*5.+uO2.xy)*vn(p*7.-uO.zw);                                               // 띄엄띄엄 반짝임(드물게)
+        sp=smoothstep(.68,.76,sp)*(.5+.5*sin(uTw*3.+p.x*23.+p.y*13.))*smoothstep(.2,.5,sd);
+        col+=wh*sp*mix(.45,.3,uN);
         gl_FragColor=vec4(col,1.);}`});
   SKY.waterMats.push(m); return m;
+}
+// 물인지(둘레 물길·연못) — SHORE 지도 만들 때만 씀
+function isWaterAt(x,z){const d=edgeInfo(x,z).d; if(d<-0.25&&d>-(RING+0.25))return true;
+  return Math.hypot(x,z)<lakeR(Math.atan2(z,x))}
+function buildShore(){                                   // 물가까지 거리 지도(두 번 훑는 거리 계산), 처음 한 번
+  const N=SHORE.N, cw=SHORE.w/N, ch=SHORE.h/N, D=new Float32Array(N*N), INF=1e9;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++)D[j*N+i]=isWaterAt(SHORE.x0+(i+.5)*cw,SHORE.z0+(j+.5)*ch)?INF:0;
+  const c=Math.min(cw,ch), dg=c*Math.SQRT2;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(!D[k])continue;let v=D[k];
+    if(i>0)v=Math.min(v,D[k-1]+cw); if(j>0){v=Math.min(v,D[k-N]+ch); if(i>0)v=Math.min(v,D[k-N-1]+dg); if(i<N-1)v=Math.min(v,D[k-N+1]+dg)} D[k]=v}
+  for(let j=N-1;j>=0;j--)for(let i=N-1;i>=0;i--){const k=j*N+i;if(!D[k])continue;let v=D[k];
+    if(i<N-1)v=Math.min(v,D[k+1]+cw); if(j<N-1){v=Math.min(v,D[k+N]+ch); if(i<N-1)v=Math.min(v,D[k+N+1]+dg); if(i>0)v=Math.min(v,D[k+N-1]+dg)} D[k]=v}
+  const px=new Uint8Array(N*N*4); for(let k=0;k<N*N;k++){const v=Math.min(255,Math.round(Math.min(D[k],2)/2*255));px[k*4]=px[k*4+1]=px[k*4+2]=v;px[k*4+3]=255}
+  const t=new THREE.DataTexture(px,N,N,THREE.RGBAFormat); t.magFilter=t.minFilter=THREE.LinearFilter; t.needsUpdate=true; SHORE.tex=t;
+  SKY.waterMats.forEach(m=>{m.uniforms.uShore.value=t;m.uniforms.uHas.value=1});
 }
 {
   // 둘레 물: 섬 밑까지 한 장으로 깔고(섬이 위를 덮음) 돌둑 안쪽선까지
@@ -641,7 +675,7 @@ function waterMat(){
     const g=new THREE.ExtrudeGeometry(sh,{depth:0.7,bevelEnabled:true,bevelSize:.3,bevelThickness:.14,bevelSegments:3,curveSegments:10}); g.rotateX(Math.PI/2);
     const m=new THREE.Mesh(g,M(c,{roughness:1})); m.position.set(0,y,cz); scene.add(m)});
   // 폭포: 돌둑을 넘는 물 + 아래로 떨어지는 물줄기(흐르는 결, 끝은 흐려져 구름 속으로)
-  const fallM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uT:{value:0},uN:{value:0}},
+  const fallM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uT:{value:0},uN:{value:0}},   // uT = 1445초마다 도는 값(이음매 없음)
     vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`varying vec2 vU;uniform float uT,uN;${NOISE_GLSL}
       void main(){float s=vn(vec2(vU.x*9.,vU.y*2.2+uT*1.6))*.6+vn(vec2(vU.x*23.,vU.y*5.+uT*2.4))*.4;
@@ -661,9 +695,9 @@ function waterMat(){
 //  → 밤엔 같은 땅이 어두워지고 마을·도시 불빛이 모여 반짝임. 지평선 위 하늘엔 낮 햇살, 밤 별·달
 {
   const m=new THREE.ShaderMaterial({depthWrite:false,
-    uniforms:{uN:{value:0},uT:{value:0},uRes:{value:new THREE.Vector2(1,1)},uCam:{value:new THREE.Vector2()}},
+    uniforms:{uN:{value:0},uT:{value:0},uTw:{value:0},uRes:{value:new THREE.Vector2(1,1)},uCam:{value:new THREE.Vector2()}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}',
-    fragmentShader:`varying vec2 vUv;uniform float uN,uT;uniform vec2 uRes,uCam;${NOISE_GLSL}
+    fragmentShader:`varying vec2 vUv;uniform float uN,uT,uTw;uniform vec2 uRes,uCam;${NOISE_GLSL}
       float fb3(vec2 p){float v=0.,a=.5;mat2 r=mat2(.8,.6,-.6,.8);for(int i=0;i<3;i++){v+=a*vn(p);p=r*p*2.03+11.7;a*=.5;}return v/.875;}
       // 땅 색: e = 높이. 바다 → 해변 → 들판(조각보) → 숲 → 산 → 눈
       vec3 land(vec2 p,float far,float nt,out float isLand,out float town){
@@ -671,7 +705,7 @@ function waterMat(){
         float riv=abs(fb3(p*.11+vec2(2.,9.))-.5);
         vec3 c; isLand=step(.40,e); town=0.;
         if(e<.40){c=mix(vec3(.23,.45,.62),vec3(.42,.70,.78),smoothstep(.30,.40,e));      // 바다(얕을수록 옥빛)
-          c+=vec3(.06)*smoothstep(.6,.9,vn(p*2.+uT*.05))*(1.-far);}
+          c+=vec3(.06)*smoothstep(.6,.9,vn(p*2.+vec2(sin(uTw*.05),cos(uTw*.05))*3.))*(1.-far);}
         else if(e<.415)c=vec3(.88,.82,.66);                                              // 해변
         else{
           vec2 g=p*vec2(1.3,1.1)+vec2(.3*sin(p.y*.2),0.); vec2 ci=floor(g); float k=h21(ci);
@@ -696,13 +730,14 @@ function waterMat(){
         float asp=uRes.x/uRes.y, y=vUv.y, HZ=.84;                          // 지평선(화면 높이 90%)
         float t=max(HZ-y,0.)+.03; float z=.5/t+1.4;                         // 화면 아래일수록 가까움(원근). 아주 높이 떠 있어 바로 아래도 멀게
         vec2 base=vec2((vUv.x-.5)*asp*z*.9, z) + uCam*vec2(.03,-.025);
+        const float DRIFT=2.;                                              // 떠가는 속도(땅·구름 함께). 12-26 사용자 "좀 느린거 같기도" → 1에서 2로
         vec2 dir=normalize(vec2(.35,1.));
         float far=smoothstep(2.5,14.,z);
         // 땅: 구름보다 훨씬 아래라 천천히, 더 넓게
-        float lI,tw; vec2 lp=base*6.5+dir*uT*.03;                          // 아주 높이 떠 있어서 땅 무늬는 잘게
+        float lI,tw; vec2 lp=base*6.5+dir*uT*.03*DRIFT;                          // 아주 높이 떠 있어서 땅 무늬는 잘게
         vec3 gD=land(lp,far,uN,lI,tw);
         // 구름: 땅보다 가까워 더 빨리 흐름(떠가는 느낌)
-        vec2 q=base*.62+dir*uT*.018;
+        vec2 q=base*.62+dir*uT*.018*DRIFT;
         float f=fbm(q), fl=fbm(q+vec2(-.05,.06));
         float cl=.03*(1.-far); float d=smoothstep(.54+cl,.74+cl,f), lit=clamp(.55+(f-fl)*7.,0.,1.);
         float thin=smoothstep(.44+cl,.54+cl,f)*(1.-d);                             // 구름 가장자리 엷은 안개
@@ -721,7 +756,7 @@ function waterMat(){
           vec2 lg=R*lp*sc+float(k)*17.3; vec2 li=floor(lg); float r=h21(li);
           float th=lI>.5?mix(.9,.38,dens):.985;
           if(r>th){vec2 lo=vec2(h21(li+2.3),h21(li+5.1))*.8+.1; float ld=length(fract(lg)-lo), rad=mix(.07,.15,far);
-            float tw2=.7+.3*sin(uT*(1.+r*3.)+r*70.);
+            float tw2=.7+.3*sin(uTw*(1.+r*3.)+r*70.);
             float g=smoothstep(rad,0.,ld)+pow(smoothstep(rad*3.2,0.,ld),2.)*.35;
             L+=mix(vec3(1.,.76,.45),vec3(.85,.9,1.),step(.82,h21(li+9.)))*g*tw2;}}
         gN+=L*1.6*(1.-far*.35)+vec3(1.,.72,.42)*dens*.07*(1.-far*.6);
@@ -729,7 +764,7 @@ function waterMat(){
         vec3 seaN=mix(gN,vec3(.2,.24,.38),thin*.4); seaN=mix(seaN,cN,d*.78); seaN=mix(seaN,vec3(.15,.18,.32),far*far*.65);   // 밤 구름은 살짝 비쳐 불빛이 새어 보이게
         vec3 skyN=mix(vec3(.17,.2,.36),vec3(.05,.07,.17),smoothstep(HZ,1.,y));
         vec2 sg=vUv*vec2(asp,1.)*90.; vec2 si=floor(sg); float sr=h21(si);
-        if(sr>.972){float sdd=length(fract(sg)-vec2(h21(si+1.7),h21(si+8.3))*.6-.2); skyN+=vec3(1.,.97,.9)*smoothstep(.14,0.,sdd)*(.6+.4*sin(uT*(.7+sr*2.)+sr*50.));}
+        if(sr>.972){float sdd=length(fract(sg)-vec2(h21(si+1.7),h21(si+8.3))*.6-.2); skyN+=vec3(1.,.97,.9)*smoothstep(.14,0.,sdd)*(.6+.4*sin(uTw*(.7+sr*2.)+sr*50.));}
         float md=length((vUv-vec2(.8,.915))*vec2(asp,1.));
         skyN+=vec3(.22,.24,.3)*exp(-md*md*120.); skyN=mix(skyN,vec3(.98,.96,.88),smoothstep(.024,.02,md));
         float hz=smoothstep(HZ-.012,HZ+.01,y);
@@ -740,9 +775,13 @@ function waterMat(){
 const SKY_OFF=(()=>{const m=/[?&]skyoff=(\d+)/.exec(location.search);return m?+m[1]:0})();   // 점검용: 풍경을 N초 뒤로 넘겨 보기
 function skyTick(dt,n){
   const t=SKY.time=(Date.now()/1000+9*3600+SKY_OFF)%86400;   // 한국 자정부터 초: 모두 같은 풍경·같은 구름(12-25 사용자: 멀티라 실제 시간)
-  if(SKY.bg){const u=SKY.bg.uniforms;u.uN.value=n;u.uT.value=t;u.uRes.value.set(innerWidth,innerHeight);u.uCam.value.set(camTarget.x,camTarget.z)}
-  SKY.waterMats.forEach(m=>{m.uniforms.uT.value=t;m.uniforms.uN.value=n});
-  if(SKY.fallMat){SKY.fallMat.uniforms.uT.value=t;SKY.fallMat.uniforms.uN.value=n}
+  const tw=t%(Math.PI*200);                                   // 반짝임용(2π×100초마다 이어짐)
+  if(SKY.bg){const u=SKY.bg.uniforms;u.uN.value=n;u.uT.value=t;u.uTw.value=tw;u.uRes.value.set(innerWidth,innerHeight);u.uCam.value.set(camTarget.x,camTarget.z)}
+  if(!SHORE.tex)buildShore();
+  const o=(r,w,ph)=>[Math.cos(t*w+ph)*r,Math.sin(t*w+ph)*r];  // 물결 흐름: 원을 그리며 천천히(큰 시간값 없이)
+  const [a1,b1]=o(3,.045,0),[a2,b2]=o(2.4,-.06,1.3),[a3,b3]=o(4,.035,2.1),[a4,b4]=o(5,-.02,.7);
+  SKY.waterMats.forEach(m=>{const u=m.uniforms;u.uN.value=n;u.uTw.value=tw;u.uO.value.set(a1,b1,a2,b2);u.uO2.value.set(a3,b3,a4,b4)});
+  if(SKY.fallMat){SKY.fallMat.uniforms.uT.value=t%1445;SKY.fallMat.uniforms.uN.value=n}
 }
 
 /* ---------- 5. 집·텃밭 ---------- */
@@ -1079,7 +1118,7 @@ const dogTex=[], dogTexR=[]; let dogIdle=null, dogIdleR=null;   // R: 오른쪽�
 const dog=standCard(0); const DOG_H=0.58; dog.scale.set(DOG_H*284/250,DOG_H*STAND_K,1); scene.add(dog);
 /* 강아지 그림마다 캔버스 크기·발 아래 여백이 달라서(걷기 284×250, 서기 301×248 …) 캔버스 비율로 늘리면 서 있을 때 작아 보였음(12-23 사용자 제보).
    방(room3d)과 같은 표로 '픽셀 1개 = 같은 크기'에 맞추고, 모션별 체구 배율(MOT_SCALE)도 방과 같게 쓴다. 걷기 크기는 예전 그대로. */
-const DOG_GRP={walk:{d:[284,250,0],ms:0.96},stand:{d:[301,248,7],ms:1.05},idleq:{d:[301,248,7],ms:1.176},snk:{d:[301,248,7],ms:1.05},belly:{d:[345,220,7],ms:1.071}};
+const DOG_GRP={walk:{d:[284,250,0],ms:0.96},stand:{d:[301,248,7],ms:1.05},idleq:{d:[301,248,7],ms:1.176},snk:{d:[301,248,7],ms:1.05},belly:{d:[345,220,7],ms:1.071},greet:{d:[301,248,7],ms:1.05}};   // greet = 12-26 인사 영상 컷(서기와 같은 캔버스·배율)
 const DOG_SINK=0.04*DOG_H*STAND_K;                    // 발이 그림자에 살짝 묻히게(예전과 같은 깊이)
 let myWalkV=null, myNat=false;   // myNat: 영상으로 뽑은 몸 = 모션 캔버스가 견종마다 달라 그림 실제 크기를 씀
 const natD=(tex,d,nat)=>{const im=nat&&tex&&tex.image;return(im&&im.width)?[im.width,im.height,d[2]]:d};
@@ -1206,17 +1245,14 @@ const visitNo=Math.max(0,Math.min(16,parseInt(params.get('visit')||'0',10)||0));
 const guest=visitNo>0&&visitNo!==MY_HOUSE;   // 12-24: 내 집 번호로 놀러 온 주소(?visit=내 집)는 손님이 아니라 집주인으로
 if(visitNo>0&&!guest) try{history.replaceState(null,'',location.pathname)}catch(e){}
 const owner=!guest&&MY_HOUSE>0;            // 내 집이 있는 사람(분양받음). 손님도 새로 온 사람도 아니면
-/* 12-26 점검: 로그인 전에도 집을 먼저 받는다 = '임시 집'. 이 기기에만 기록하고 서버 자리(village_houses)는 잡지 않는다.
-   그래서 다른 사람 화면엔 빈 집 그대로고, 로그인하면 authBoot가 그 집을 계정으로 올린다(그사이 주인이 생겼으면 다른 빈 집으로).
-   로그인 세션이 없는데 집이 있으면 전부 임시 집 */
+/* 로그인 세션이 이 기기에 있나(Supabase 토큰) */
 function hasLoginToken(){try{return Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k))}catch(e){return false}}
-const TEMP_HOUSE=owner&&!hasLoginToken()&&!/[?&]me=/.test(location.search);
 function pupRegistered(){try{return !!localStorage.getItem(window.GureumDog.DOG_KEY)}catch(e){return false}}
 /* 12-20·12-24 사용자: 처음 온 사람은 게스트로 마을에서 보호자 혼자 시작 → '우리 아이 데려오기'로 아이 등록 → 그다음 빈 집 분양 */
 if(!(MY_HOUSE>0)&&!pupRegistered()){dog.visible=false;dogSh.visible=false;document.body.classList.add('nopup')}
 HOUSES.forEach(h=>{
   const mine=owner&&h.no===MY_HOUSE, host=guest&&h.no===visitNo;
-  h.tag=tag(mine?(TEMP_HOUSE?'우리 집 · 임시':'우리 집'):host?'놀러 온 '+h.no+'호':h.no+'호',h.x,2.2,h.z,(mine||host)?'mine':'small');
+  h.tag=tag(mine?'우리 집':host?'놀러 온 '+h.no+'호':h.no+'호',h.x,2.2,h.z,(mine||host)?'mine':'small');
 });
 tag('연못',0,2.35,0,'place');
 tag('구름 정류장',BUS.x,1.95,BUS.z,'place');            // 버스 위(정류장 자리에 서면 이름표가 사람 머리를 덮어서 옮김, 12-21 점검)
@@ -1347,12 +1383,23 @@ const ADOPT_REWARD=40;
 async function startAdopt(no){
   closeSheets();
   if(owner){toast('이미 '+MY_HOUSE+'호가 우리 집이에요 · 집은 한 사람에 한 채예요',3200);return}   // 한 사람 한 집(서버 쪽 막기는 다음 단계)
+  if(!hasLoginToken())return openLogin(no);                          // 게스트: 로그인 → 아이 데려오기 → 분양 순서
   if(!pupRegistered()){openPup(()=>startAdopt(no));toast('집을 받기 전에 우리 아이부터 데려와요',2800);return}   // 12-24: 아이 등록이 먼저
-  if(!hasLoginToken())return adopt(no);                              // 12-26: 로그인 전이면 임시 집으로 바로(로그인 벽 없앰)
   if(await authUser())return adopt(no);
-  adopt(no);                                                          // 세션이 끝났으면 임시 집으로
+  openLogin(no);                                                      // 12-26: 게스트는 구경만 — 분양은 로그인하고
 }
 /* 로그인 창: no가 있으면 로그인하고 그 집 분양(이미 계정에 집이 있으면 그 집으로 돌아감), 없으면 지금 임시 집을 계정에 저장 */
+/* 12-26 사용자 "게스트는 그냥 마을 구경만 하게 해": 로그인 전엔 걷기·구경만. 아이 데려오기·분양·낚시·땅파기·텃밭·상점·칭호·스킬은
+   누르면 로그인 창. 이미 임시 집을 받은 기기는 지우지 않고, 로그인하면 그 집·발도장이 계정으로 간다(authBoot) */
+function needLogin(what){
+  if(hasLoginToken())return false;
+  closeSheets();
+  try{sessionStorage.removeItem(ADOPT_KEY)}catch(e){}
+  $('loginT').textContent='로그인하고 같이 해요';
+  const z=what.charCodeAt(what.length-1)-0xAC00, eun=(z>=0&&z<11172&&z%28)?'은':'는';
+  $('loginD').textContent=what+eun+' 로그인하면 할 수 있어요. 로그인 전에는 마을을 걸으며 구경만 할 수 있어요.';
+  $('loginSheet').classList.add('on'); loginOpenAt=performance.now(); return true;
+}
 function openLogin(no){
   closeSheets();
   try{no?sessionStorage.setItem(ADOPT_KEY,String(no)):sessionStorage.removeItem(ADOPT_KEY)}catch(e){}
@@ -1394,12 +1441,6 @@ async function authBoot(){                                            // 로그�
   const hasSession=Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k));
   if(!pend&&!hasSession&&!/[?&]code=/.test(location.search)){        // 로그인한 적 없으면 SDK도 안 불러옴(발도장은 이 기기 지갑)
     if(PW)PW.boot(null);
-    if(TEMP_HOUSE&&houseTable&&TAKEN.has(MY_HOUSE)){                   // 임시 집에 그사이 진짜 주인이 생김 → 다른 빈 집으로(방·텃밭·발도장은 이 기기 것 그대로)
-      const old=MY_HOUSE;
-      if(pickHouse(old+'호에 새 이웃이 왔어요','그사이 다른 분이 '+old+'호를 분양받았어요. 내 아이 방과 텃밭, 발도장은 그대로니까 새로 살 집만 골라 주세요.',
-        n=>keepHouse(n,n+'호로 옮겼어요 · 방과 발도장은 그대로예요 · 로그인하면 집이 계정에 저장돼요')))return;
-      toast('빈 집이 다 찼어요 · 지금 집은 이 기기에서만 보여요',5000);
-    }
     return}
   const u=await authUser();
   if(PW)PW.boot(u?auth.client:null);                                   // 로그인했으면 발도장도 계정 지갑으로
@@ -1417,6 +1458,8 @@ async function authBoot(){                                            // 로그�
   }
   if(u&&pend>=1&&pend<=16){
     if(owner){try{sessionStorage.removeItem(ADOPT_KEY)}catch(e){}toast('이미 '+MY_HOUSE+'호가 우리 집이에요 · 집은 한 사람에 한 채예요',3600);return}
+    if(!pupRegistered()){try{sessionStorage.removeItem(ADOPT_KEY)}catch(e){}   // 로그인하고 돌아왔는데 아이가 아직 없으면 데려오기부터
+      openPup(()=>startAdopt(pend));toast('로그인했어요 · 집을 받기 전에 우리 아이부터 데려와요',3200);return}
     adopt(pend);
   }
 }
@@ -1472,6 +1515,7 @@ function paintFarm(){
   }
 }
 function farmCard(){
+  if(needLogin('텃밭 가꾸기'))return;
   const f=farmState();
   if(f.st==='empty')return card('내 텃밭','비어 있어요. 씨앗을 골라 심으면 하루에 한 번 물을 줄 수 있어요.',[['씨앗 심기',openSeeds,true],['닫기',closeSheets]]);
   if(f.st==='ready')return card('내 텃밭 · '+f.c.name,f.c.name+'이(가) 다 자랐어요! 거두면 '+f.c.yield+'개가 가방에 들어가요.',[['수확하기',harvest,true],['닫기',closeSheets]]);
@@ -1609,6 +1653,7 @@ function fishWhy(why){return({'not enough':'발도장이 모자라요 · 방에�
   'no bait':'미끼가 없어요','net':'연결이 잠깐 끊겼어요 · 다시 해 주세요','pending':'잠깐만요, 지갑을 불러오는 중이에요','bad act':'이건 계정에 아직 열리지 않았어요 · 곧 열려요','bad key':'이건 계정에 아직 열리지 않았어요 · 곧 열려요','save':'저장이 안 돼요'})[why]||'지금은 할 수 없어요'}
 /* 낚시 창 */
 function openFish(mode){
+  if(needLogin('낚시'))return;
   const v=fishView(), list=$('fishList'); list.innerHTML='';
   $('fishT').textContent=mode==='sell'?'잡은 것 팔기':mode==='dex'?'물고기 도감 '+v.dex.length+'/'+FISH_LIST.length:mode==='ddex'?'땅속 도감 '+v.fdex.length+'/'+GAME.DEX_FINDS.length:'연못 낚시';
   const ph=nm=>{const e=document.createElement('div');e.className='findPh';e.textContent=nm[0];return e};   // 땅속 보물 그림 자리(그림은 아직)
@@ -1705,7 +1750,7 @@ function pupPhotoCanvas(im){const cv=$('pupPhoto'),S=cv.width,g=cv.getContext('2
   const med=v=>{v.sort((x,y)=>x-y);return v[v.length>>1]};return[med(R),med(Gc),med(B)]}
 function pupShrink(im){const S=320,ar=im.width/im.height;let dw=S,dh=S;if(ar>1)dh=Math.round(S/ar);else dw=Math.round(S*ar);
   const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.fillStyle='#f6ecd8';g.fillRect(0,0,S,S);g.drawImage(im,(S-dw)/2,(S-dh)/2,dw,dh);return c.toDataURL('image/jpeg',0.82)}
-$('cPup').onclick=()=>openPup();$('pupX').onclick=closeSheets;$('pupPick').onclick=()=>$('pupFile').click();
+$('cPup').onclick=()=>{if(needLogin('우리 아이 데려오기'))return;openPup()};$('pupX').onclick=closeSheets;$('pupPick').onclick=()=>$('pupFile').click();
 $('pupNoPhoto').onclick=()=>{PUP.nophoto=true;$('pupSheet').classList.add('nophoto');$('pupTip').textContent='견종과 털색을 고르면 인형이 바로 바뀌어요';pupStep(2);pupBreeds();pupSetCoat(null,null)};
 $('pupBack').onclick=()=>{pupStep(1)};
 $('pupFile').onchange=()=>{const f=$('pupFile').files&&$('pupFile').files[0];$('pupFile').value='';if(!f)return;
@@ -1736,6 +1781,7 @@ $('pupGo').onclick=async()=>{
 /* 마을 상점: 수확물 → 간식(12-24). 바꾸는 표는 game-rules.js SNACK_TRADES(서버 paw_wallet trade_snack 과 같게). 창은 낚시 창 틀을 같이 쓴다 */
 const SNACK_IMG=k=>'assets/village/snack_'+k+'.webp';
 function openTrade(){
+  if(needLogin('상점 교환'))return;
   const w=loadWallet(), list=$('fishList'); list.className=''; list.innerHTML='';
   $('fishT').textContent='수확물로 간식 바꾸기';
   GAME.SNACK_TRADES.forEach(([sid,cid,n])=>{const c=CROP_BY[cid],have=w.bag['crop:'+cid]|0,own=w.bag[sid]|0;
@@ -1798,7 +1844,7 @@ async function startCast(kind){
 }
 function stopFishing(msg){if(!fs)return;fs=null;NET.act({a:'end'});avatar.material.opacity=1;avatar.rotation.z=0;avatarB.visible=false;bobber.visible=false;fishLine.visible=false;if(catchSp)catchSp.visible=false;fishBtn.textContent='낚시하기';fishBtn.classList.remove('bite');if(msg)toast(msg)}
 fishBtn.onclick=()=>{
-  if(!fs){openFish();return}
+  if(!fs){if(needLogin('낚시'))return;openFish();return}
   if(fs.phase==='bite'){fs.hooked=true;return}
   if(['bait','cast1','cast2','wait'].includes(fs.phase))stopFishing('낚싯대를 거뒀어요 · 미끼는 그대로예요');
 };
@@ -1963,9 +2009,6 @@ function placeInfo(p){
   if(p.kind==='board')return{at:{x:BOARD.x,z:BOARD.z+0.65},show:()=>BOARD_UI.openBoard()};
   if(p.kind==='house'){
     const h=houseOf(p.no);
-    if(owner&&p.no===MY_HOUSE&&TEMP_HOUSE)return{at:h.door,show:()=>card('우리 집 ('+MY_HOUSE+'호 · 임시)','내 아이 방으로 들어가요. 지금은 이 기기에만 있는 임시 집이라 다른 사람에겐 빈 집으로 보여요. 로그인하면 계정에 저장돼서 놀러 오기 링크도 생기고 다른 기기에서도 이어져요.',[
-      ['방에 들어가기',()=>{location.href='room3d'},true],
-      ['로그인하고 저장하기',()=>openLogin(0)]])};
     if(owner&&p.no===MY_HOUSE)return{at:h.door,show:()=>card('우리 집 ('+MY_HOUSE+'호)','내 아이 방으로 들어가요. 링크를 보내면 다른 사람이 놀러 올 수 있어요.',[
       ['방에 들어가기',()=>{location.href='room3d'},true],
       ['놀러 오기 링크',()=>{const u=shareLink(MY_HOUSE);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('링크를 복사했어요'),()=>toast(u,4000))}]])};
@@ -1977,8 +2020,8 @@ function placeInfo(p){
       ['방 구경하기',()=>{location.href='room3d?visit='+h.no},true],['닫기',closeSheets]])};
     /* 12-24: 손님(?visit=N)으로 들어와 집이 없을 때도 여기로(전엔 '이미 0호가 우리 집이에요'가 뜨고 로그인할 길이 없었음).
        이미 집이 있는 계정은 로그인하면 서버 기록대로 그 집으로 돌아간다(authBoot → keepHouse). */
-    if(!owner&&!hasLoginToken())return{at:h.door,show:()=>card(h.no+'호 · 빈 집','아직 아무도 살지 않는 집이에요. 들어가면 내 아이 방과 옆 텃밭이 생겨요. 로그인 전에는 이 기기에만 있는 임시 집이고, 로그인하면 계정으로 옮겨져요. 이미 계정에 집이 있으면 로그인을 눌러요.',[
-      ['이 집에 들어가기',()=>startAdopt(h.no),true],['로그인',()=>openLogin(h.no)]])};
+    if(!owner&&!hasLoginToken())return{at:h.door,show:()=>card(h.no+'호 · 빈 집','아직 아무도 살지 않는 집이에요. 로그인하고 우리 아이를 데려오면 이 집을 분양받을 수 있어요. 이미 계정에 집이 있으면 그 집으로 돌아가요.',[
+      ['로그인하고 분양받기',()=>openLogin(h.no),true],['닫기',closeSheets]])};
     if(!owner)return{at:h.door,show:()=>card(h.no+'호 · 빈 집','아직 아무도 살지 않는 집이에요. 분양받으면 내 아이 방과 옆 텃밭이 생겨요.',[['분양받기',()=>startAdopt(h.no),true],['닫기',closeSheets]])};
     return{at:h.door,show:()=>card(h.no+'호 · 빈 집','이미 '+MY_HOUSE+'호가 우리 집이에요. 집은 한 사람에 한 채만 분양받을 수 있어요.',[['우리 집으로',()=>{closeSheets();goPlace({kind:'house',no:MY_HOUSE},false)},true],['닫기',closeSheets]])};
   }
@@ -2047,7 +2090,7 @@ const NET=(()=>{
      접속 시각(t)을 같이 보낸다. 같은 acct가 둘 이상이면 가장 늦게 들어온 하나만 보이고, 밀려난 기기는 마을 연결을 놓고
      '여기서 다시 하기'를 띄운다. 게스트(acct 없음)는 예전처럼 탭마다 한 명 */
   let acct='', joinT=0, kicked=false; const muted=new Set();       // muted: 같은 계정의 옛 접속(움직임·행동을 안 받음)
-  const meta=()=>{const L=window.__villageDog||{};return{id:myId,acct,t:joinT,char:charKey,house:owner&&!TEMP_HOUSE?MY_HOUSE:0,visit:guest?visitNo:0,
+  const meta=()=>{const L=window.__villageDog||{};return{id:myId,acct,t:joinT,char:charKey,house:owner?MY_HOUSE:0,visit:guest?visitNo:0,
     dog:(dog.visible&&L.breed)?{b:L.breed,c:L.coat||null,n:myDogName()}:null,tether:myTether,nm:myNameplate().slice(0,40)}};
   const send=(event,payload)=>{if(live&&ch)ch.send({type:'broadcast',event,payload:Object.assign({id:myId},payload)}).catch(()=>{})};
   const mvPayload=()=>{const t=me.path&&me.path.length?me.path[me.path.length-1]:null;return{x:+me.x.toFixed(2),z:+me.z.toFixed(2),tx:t?+t.x.toFixed(2):null,tz:t?+t.z.toFixed(2):null,s:+myWalk().toFixed(2)}};
@@ -2398,7 +2441,7 @@ const BOARD_UI=(()=>{
 function myProf(){return loadWallet().prof||{}}
 function myPts(){return myProf().pts||{}}
 function myWalk(){return GAME.walkSpeed(myPts().walk)}
-function myNameplate(){const p=myProf(),nm=(PW&&PW.mode==='account'&&p.nick)?p.nick:(owner&&!TEMP_HOUSE?MY_HOUSE+'호':'손님');
+function myNameplate(){const p=myProf(),nm=(PW&&PW.mode==='account'&&p.nick)?p.nick:(owner?MY_HOUSE+'호':'손님');
   const tt=GAME.titleText(p.title,(p.cnt||{})[p.title]|0);return tt?tt+' · '+nm:nm}
 const meTag=tag('',0,0,0,'me');
 /* 12-24 사용자: 강아지 이름도 사람처럼 머리 위에. 이름 = 방에서 정한 우리 아이 이름(gureum_room3d_shelf_v1 첫 칸). 없으면 안 띄움 */
@@ -2435,6 +2478,7 @@ function paintLevel(){
 }
 async function statAct(act,arg){const r=await fishAct(act,arg);if(!r.ok){toast(fishWhy(r.why),2800);return false}paintLevel();return true}
 function openStats(){
+  if(needLogin('레벨·칭호·스킬'))return;
   const p=myProf(),lv=GAME.levelOf(p.xp|0),xp=p.xp|0,a=GAME.xpAt(lv),b=lv<GAME.MAX_LV?GAME.xpAt(lv+1):a,pts=p.pts||{};
   const used=Object.values(pts).reduce((s,v)=>s+(v|0),0),free=lv-1-used, acct=PW&&PW.mode==='account';
   $('statLv').textContent='Lv.'+lv+(lv>=GAME.MAX_LV?' (끝)':'');
@@ -2525,6 +2569,7 @@ function pupFound(got){
 const digBtn=$('digBtn');
 const canDig=(x,z)=>{const r=Math.hypot(x,z),L=lakeR(Math.atan2(z,x));return r>L+0.15&&r<L+1.7&&!(Math.abs(x)<0.9&&z>0&&r<L+2.5)};   // 물가 땅(데크·다리·물 위는 안 됨)
 digBtn.onclick=()=>{
+  if(needLogin('땅파기'))return;
   if(work){stopWork('땅파기를 멈췄어요');return}
   startWork('땅 파는 중',10*GAME.workMul(myPts().dig),async()=>{
     const r=await fishAct('dig');
@@ -2714,7 +2759,7 @@ function tick(now){
     setTimeout(()=>walkTo(h.door.x,h.door.z,placeInfo({kind:'house',no:visitNo}).show),1200);
   }else{
     const msg=(()=>{try{const m=sessionStorage.getItem('gureum_village_msg');sessionStorage.removeItem('gureum_village_msg');return m}catch(e){return null}})();
-    setTimeout(()=>toast(msg||(owner?'집이나 연못을 누르면 그 앞까지 걸어가요':pupRegistered()?'구름마을에 왔어요 · 빈 집을 눌러 우리 아이와 살 집을 분양받아요':'구름마을에 왔어요 · 먼저 우리 아이를 데려와요'),3400),600);
+    setTimeout(()=>toast(msg||(owner?'집이나 연못을 누르면 그 앞까지 걸어가요':!hasLoginToken()?'구름마을에 왔어요 · 둘러보다가 로그인하면 우리 아이와 같이 살 수 있어요':pupRegistered()?'구름마을에 왔어요 · 빈 집을 눌러 우리 아이와 살 집을 분양받아요':'구름마을에 왔어요 · 먼저 우리 아이를 데려와요'),3400),600);
   }
   authBoot();
   if(params.get('avdbg')==='1')window.__avdbg={me,placeAt,walkTo,setChar:k=>{setChar(k);avEnsureChar(k)},   // 12-26 사람 영상 모션 확인용(주소에 ?avdbg=1일 때만)
