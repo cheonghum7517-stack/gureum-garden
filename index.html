@@ -71,6 +71,12 @@
     border-radius:12px;padding:6px 10px;font-size:12px;font-weight:700;pointer-events:none}
   body.guest #guestBar{display:block}
   body.night #guestBar{background:rgba(70,84,128,.95);border-color:#8fa4d8}
+  #dupBar{display:flex;align-items:center;gap:8px;margin:6px auto 0;max-width:360px;background:#fff1d6;border:1px solid var(--accent);
+    border-radius:12px;padding:6px 8px 6px 12px;font-size:12px;font-weight:700;pointer-events:auto}
+  #dupBar[hidden]{display:none}
+  #dupBar span{flex:1;text-align:left}
+  #dupBar button{flex:none;min-height:32px;padding:4px 10px;font-size:12px}
+  body.night #dupBar{background:rgba(70,84,128,.95);border-color:#8fa4d8}
 
   /* 집 번호·이름표 */
   #tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
@@ -114,6 +120,8 @@
   #goList .it,#seedList .it{display:flex;align-items:center;gap:7px}
   #goList .nm,#seedList .nm{flex:1.3;font-weight:800;font-size:13px}
   #goList button,#seedList button{min-height:38px}
+  #pickList{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;max-height:40vh;overflow:auto}
+  #pickList button{min-height:42px;font-weight:800}
   #seedList .sub{display:block;font-weight:600;font-size:11.5px;color:var(--ink2)}
   body.night #seedList .sub{color:#a9b4d4}
   .sheet button:disabled{opacity:.55}
@@ -242,6 +250,17 @@
   #fishList.dex b{display:block;font-size:11.5px}
   #fishList.dex span{display:block;font-size:10.5px;color:var(--ink2)}
   #fishList.dex .no img{filter:brightness(0) opacity(.18)}
+  .findPh{display:flex;align-items:center;justify-content:center;width:38px;height:38px;margin:0 auto;border-radius:50%;background:#efe2c8;color:#8a6a45;font-weight:700;font-size:15px}   /* 12-26 땅속 보물: 그림 나오기 전 자리 */
+  .it .findPh{flex:none;margin:0}
+  #fishList.dex .no .findPh{opacity:.25}
+  #pupFx{display:flex;flex-direction:column;gap:5px}                 /* 12-26 아이 효과: 장비 칸처럼 */
+  #pupFx .gear{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:7px 9px;background:rgba(255,255,255,.55)}
+  body.night #pupFx .gear{background:rgba(38,46,76,.6)}
+  #pupFx .gear b{flex:0 0 72px;font-size:12.5px}#pupFx .gear span{flex:1;font-size:11.5px;color:var(--ink2)}#pupFx .gear i{font-style:normal;font-weight:800;font-size:12px;color:#c8643e}
+  #pupFx .gear.off{opacity:.5}#pupFx .gear.off i{color:var(--ink2)}
+  #pupBond{font-size:12px;color:var(--ink2);margin:0 0 4px}
+  @media (max-width:520px){#fishList .it{flex-wrap:wrap}#fishList .it .nm{flex:1 1 calc(100% - 56px);min-width:0}#fishList .it button{flex:1 1 0}}   /* 폰: 이름 줄 + 버튼 줄(글자가 세로로 꺾이던 것) */
+  #fishList .sec{font-size:12.5px;font-weight:700;color:var(--ink2);margin:10px 2px 2px}
   #cardImg.fishPop{display:block;margin:2px auto 6px;max-width:58%;max-height:110px;object-fit:contain;animation:fflap .35s ease-in-out infinite alternate;transform-origin:50% 60%}
   #cardImg.fishPop.r3{filter:drop-shadow(0 0 10px rgba(140,200,255,.9))}
   #cardImg.fishPop.r2{filter:drop-shadow(0 0 7px rgba(255,214,120,.85))}
@@ -260,9 +279,10 @@
     font-weight:700;color:var(--ink2);transition:opacity .4s}
   #load.off{opacity:0;pointer-events:none}
 </style>
-<script src="/assets/shared/game-rules.js?v=20261224a"></script>
-<script src="/assets/shared/paw-wallet.js?v=20261223b"></script>
+<script src="/assets/shared/game-rules.js?v=20261226b"></script>
+<script src="/assets/shared/paw-wallet.js?v=20261226x"></script>
 <script src="/assets/shared/dog-look.js?v=20261225s"></script>
+<script src="/assets/shared/room-sync.js?v=20261226a"></script>
 <script src="/assets/shared/sound.js?v=20261225b"></script>
 </head>
 <body>
@@ -278,6 +298,7 @@
   <div class="chips"><span class="chip" id="cDate">날짜</span><span class="chip" id="cCoin">발도장 0</span><button class="chip" id="cChar">여자</button><button class="chip" id="cBag">가방</button></div>
   <button id="cPup" type="button">우리 아이 데려오기</button>
   <div id="guestBar"></div>
+  <div id="dupBar" hidden><span>다른 기기에서 마을에 들어와서 여기선 잠시 빠졌어요</span><button id="dupBack" type="button">여기서 다시 하기</button></div>
 </div>
 
 <div id="toast"></div>
@@ -337,6 +358,9 @@
   <div class="lab">스킬포인트</div>
   <p id="statFree" style="margin:0 0 6px"></p>
   <div id="skillList"></div>
+  <div class="lab">아이 효과</div>
+  <p id="pupBond"></p>
+  <div id="pupFx"></div>
   <div id="statCnt"></div>
   <a id="statDogEdit" href="/room3d?edit=1">강아지 변경 · 이름·견종·털색·사진</a>
 </div>
@@ -387,6 +411,12 @@
   <div id="goList"></div>
 </div>
 
+<div class="sheet" id="pickSheet">
+  <h2 id="pickT">새로 살 집을 골라 주세요</h2>
+  <p id="pickD"></p>
+  <div id="pickList"></div>
+</div>
+
 <div id="dock">
   <div class="row">
     <button id="bDay">낮</button>
@@ -429,7 +459,9 @@ const HALF_N=HALF+2.6;               // 윗변만 2.6m 넓힘(12-23 사용자: �
 /* 내 집(12-21): 처음 온 사람은 게스트라 집이 없음(0). 빈 집 '분양받기' → 로그인 → 그 집이 내 집.
    지금은 미리보기라 분양 기록을 이 기기에만 둠(서버 저장은 다음 단계). 점검용: ?me=1 이면 1호를 내 집으로 */
 const MY_HOUSE_KEY='gureum_village_myhouse';
+/* 12-26 사용자 "게스트는 그냥 마을 구경만 하게 해": 로그인 전엔 집이 없다(이 기기에 집 번호가 남아 있어도). 출시 전 데이터는 지우고 시작하므로 옮기는 길은 안 둠 */
 const MY_HOUSE=(()=>{const q=/[?&]me=(\d+)/.exec(location.search);if(q)return Math.max(0,Math.min(16,+q[1]));
+  if(!hasLoginToken())return 0;
   try{const n=parseInt(localStorage.getItem(MY_HOUSE_KEY)||'0',10);return n>=1&&n<=16?n:0}catch(e){return 0}})();
 
 /* ---------- 1. 렌더러·카메라 ---------- */
@@ -1060,7 +1092,7 @@ function dogFrame(tex,g,y0,hop){
   dog.scale.set(d[0]*k,d[1]*k*STAND_K,1);
   dog.position.y=y0-DOG_SINK-d[2]*k*STAND_K+(hop||0);
 }
-const dogAct={idleq:[],idleqR:[],snk:[],snkR:[],belly:[],bellyR:[]};   // 신나는 반응 그림(방과 같은 견종 그림)
+const dogAct={idleq:[],idleqR:[],snk:[],snkR:[],belly:[],bellyR:[],greet:[],greetR:[]};   // 신나는 반응 그림(방과 같은 견종 그림)
 const dogSh=new THREE.Mesh(new THREE.CircleGeometry(0.25,20),mat.shadow); dogSh.rotation.x=-Math.PI/2; dogSh.scale.set(1.2,0.7,1); scene.add(dogSh);
 const loader=new THREE.TextureLoader();
 const loadT=u=>new Promise(r=>loader.load(u,t=>{t.colorSpace=THREE.SRGBColorSpace;r(t)},undefined,()=>r(null)));
@@ -1084,10 +1116,59 @@ async function loadDogLook(){
   setTimeout(async()=>{
     const pad=i=>String(i).padStart(2,'0');
     const sets=[['idleq',12,i=>'mot_idleq_s'+pad(i)],['snk',5,i=>'mot_snk'+i],['belly',12,i=>'mot_belly_s'+pad(i)]];
+    if(G.BODIES[body].greet)sets.push(['greet',G.BODIES[body].greet,i=>'mot_greet_s'+pad(i)]);   // 12-26 인사(킁킁) 영상 컷 — 있는 견종만
     for(const [g,n,f] of sets){const ims=await Promise.all(Array.from({length:n},(_,i)=>img(dir+f(i+1)+'.webp'+mv)));
       ims.forEach(im=>{if(im){dogAct[g].push(paint(im,false));dogAct[g+'R'].push(paint(im,true))}})}
     window.__villageDog.act={idleq:dogAct.idleq.length,snk:dogAct.snk.length,belly:dogAct.belly.length};
   },1200);
+}
+/* ---------- 강아지끼리 인사(12-26 사용자: "그냥 붙어있다 오는 느낌" → 인사처럼) ----------
+   걸어와 코끝 거리에서 멈춤 → 둘 다 서서 마주 봄 + 펠트 하트 + 킁킁 소리(짝마다 한 번) → 인사 컷(영상 오면) → 앉아서 꼬리 → 각자 주인한테 걸어감 */
+const GREET={notice:0.9,greet:3.0,sit:2.2};
+const MEET_HEARTS=[]; let meetHeartTx=null;
+function meetHeartTex(){
+  if(meetHeartTx)return meetHeartTx;
+  const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+  const path=new Path2D('M64 112 C 30 86 10 64 12 42 C 14 22 30 12 44 12 C 54 12 60 18 64 26 C 68 18 74 12 84 12 C 98 12 114 22 116 42 C 118 64 98 86 64 112 Z');
+  const gr=g.createRadialGradient(46,38,6,64,62,66);gr.addColorStop(0,'#f8bcc4');gr.addColorStop(1,'#dd7d8e');g.fillStyle=gr;g.fill(path);
+  g.save();g.translate(64,63);g.scale(0.82,0.82);g.translate(-64,-63);g.strokeStyle='rgba(255,243,238,.95)';g.lineWidth=3.6;g.setLineDash([7,6]);g.stroke(path);g.restore();   // 펠트 바느질 선
+  meetHeartTx=new THREE.CanvasTexture(c);meetHeartTx.colorSpace=THREE.SRGBColorSpace;return meetHeartTx;
+}
+function meetHeart(x,y,z){
+  const m=new THREE.Sprite(new THREE.SpriteMaterial({map:meetHeartTex(),transparent:true,depthWrite:false,fog:false}));
+  m.position.set(x,y,z);m.scale.set(0.01,0.01,1);m.renderOrder=6;scene.add(m);MEET_HEARTS.push({m,t:0,y});
+}
+function meetHeartsTick(dt){
+  for(let i=MEET_HEARTS.length-1;i>=0;i--){const h=MEET_HEARTS[i];h.t+=dt;const t=h.t;
+    const sc=0.26*Math.min(1,t/0.22)*(1+0.15*Math.max(0,1-Math.abs(t-0.22)/0.2));
+    h.m.scale.set(sc,sc,1);h.m.position.y=h.y+0.2*Math.min(1,t/1.7);h.m.material.opacity=t<1.4?1:Math.max(0,1-(t-1.4)/0.5);
+    if(t>1.9){scene.remove(h.m);h.m.material.dispose();MEET_HEARTS.splice(i,1)}}
+}
+function meetSound(sh){ if(sh.mine)dogMeetSfx(sh); }   // 짝마다 한 번, 내 아이가 낀 인사만(소리 규칙은 dogMeetSfx: 25초에 한 번까지)
+/* q = 강아지 상태, d = 만날 자리까지 거리, hasG/hasS = 인사 컷·앉기 컷이 있는지 */
+function meetFlow(q,d,hasG,hasS){
+  const m=q.meet;if(!m)return;
+  const now=performance.now(),sh=m.sh;
+  if(sh.cancel){if(m.arr)q.react=null;m.until=0;return}            // 짝이 못 오게 됐으면(순간이동·놓침) 혼자 인사하지 않고 그만둔다
+  if(!m.arr&&d<0.12){m.arr=now;sh.n=(sh.n||0)+1;q.react=null}
+  if(!m.arr)return;
+  q.face=m.face;
+  if(!sh.t0&&sh.n<2&&now-m.arr>3500){sh.cancel=1;q.react=null;m.until=0;return}
+  if(!sh.t0&&sh.n>=2){sh.t0=now;m.until=Math.max(m.until,now+(GREET.notice+GREET.greet+GREET.sit)*1000+500);
+    if(!sh.fx){sh.fx=1;meetHeart(sh.x,heightAt(sh.x,sh.z)+FOOT+DOG_H*1.0,sh.z);meetSound(sh)}}
+  if(!sh.t0)return;
+  const t=(now-sh.t0)/1000,t1=GREET.notice,t2=t1+(hasG?GREET.greet:0),t3=t2+GREET.sit;
+  if(t<t1){if(q.react)q.react=null}
+  else if(t<t2){if(!q.react||q.react.g!=='greet')q.react={pick:'once',g:'greet',t:0,dur:GREET.greet}}
+  else if(t<t3){if(hasS&&(!q.react||q.react.g!=='idleq'))q.react={pick:'pp',g:'idleq',t:0,dur:t3-t+0.05}}
+  else{q.react=null;m.until=0}
+}
+/* 반응 컷 번호: once = 길이에 맞춰 한 번, pp = 왕복(끝에서 첫 컷으로 튀지 않게), 그 밖 = 앞으로 반복 */
+function reactIdx(r,n,fps){
+  if(r.pick==='once')return Math.min(n-1,Math.floor(r.t/r.dur*n));
+  const k=Math.floor(r.t*fps);
+  if(r.pick==='pp'){if(n<2)return 0;const m=2*n-2,j=k%m;return j<n?j:m-j}
+  return k%n;
 }
 /* 뭔가 얻었을 때 아이도 같이 신나 하기(12-23 사용자: 낚시 성공·수확·발도장·교환 등). 같은 반응이 연달아 나오지 않게 돌려 쓴다.
    hop: 제자리 콩콩(서기 루프+통통) · wag: 혀 내밀고 좋아하기(간식 조르기 컷) · roll: 배 보이며 뒹굴기(큰 일에만) */
@@ -1127,6 +1208,8 @@ const visitNo=Math.max(0,Math.min(16,parseInt(params.get('visit')||'0',10)||0));
 const guest=visitNo>0&&visitNo!==MY_HOUSE;   // 12-24: 내 집 번호로 놀러 온 주소(?visit=내 집)는 손님이 아니라 집주인으로
 if(visitNo>0&&!guest) try{history.replaceState(null,'',location.pathname)}catch(e){}
 const owner=!guest&&MY_HOUSE>0;            // 내 집이 있는 사람(분양받음). 손님도 새로 온 사람도 아니면
+/* 로그인 세션이 이 기기에 있나(Supabase 토큰) */
+function hasLoginToken(){try{return Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k))}catch(e){return false}}
 function pupRegistered(){try{return !!localStorage.getItem(window.GureumDog.DOG_KEY)}catch(e){return false}}
 /* 12-20·12-24 사용자: 처음 온 사람은 게스트로 마을에서 보호자 혼자 시작 → '우리 아이 데려오기'로 아이 등록 → 그다음 빈 집 분양 */
 if(!(MY_HOUSE>0)&&!pupRegistered()){dog.visible=false;dogSh.visible=false;document.body.classList.add('nopup')}
@@ -1151,8 +1234,15 @@ function card(title,desc,buttons){
   buttons.forEach(([label,fn,pri])=>{const e=document.createElement('button');e.textContent=label;if(pri)e.className='pri';e.onclick=fn;b.appendChild(e)});
   $('card').classList.add('on');
 }
+/* 12-26: 마을에서 바꾼 아이·캐릭터도 계정에(로그인했고 이 기기가 계정과 맞춰진 뒤에만 — 맞추기 전엔 표시만 해 두고 로그인 때 묻는다) */
+let roomPushT=0;
+function villageRoomChanged(){
+  if(!window.RoomSync)return; RoomSync.markDirty();
+  clearTimeout(roomPushT); roomPushT=setTimeout(async()=>{const u=auth.user;if(!u||!auth.client||RoomSync.meta().uid!==u.id)return;
+    try{const r=await RoomSync.push(auth.client,u.id);if(r&&r.tooBig)toast('사진이 커서 계정에는 못 올렸어요 · 이 기기엔 저장됐어요',3200)}catch(e){console.warn('[마을] 계정 저장 실패',e&&e.message||e)}},1500);
+}
 const setChar=k=>{charKey=k;$('cChar').textContent='캐릭터: '+CHARS[k].name;try{localStorage.setItem('gureum_village_char',k)}catch(e){}};
-setChar(charKey); $('cChar').onclick=()=>{setChar(charKey==='f'?'m':'f');toast(CHARS[charKey].name+' 캐릭터로 바꿨어요');NET.meta()};
+setChar(charKey); $('cChar').onclick=()=>{setChar(charKey==='f'?'m':'f');toast(CHARS[charKey].name+' 캐릭터로 바꿨어요');NET.meta();villageRoomChanged()};
 /* 가방(12-21 시안): 방(room3d)과 같은 지갑의 bag을 칸별로 보여 줌. 키 규칙 — 간식: 간식 id, 추모함 소품: 'mem:'+id,
    수확물: 'crop:'+작물 id, 씨앗: 'seed:'+작물 id(지금은 텃밭에서 사자마자 심어서 비어 있음), 방 장식: 'deco:'+id(방에서 산 가구, 가방에 있으면 1·방에 놓으면 0).
    간식·소품 이름은 room3d.html의 SNACKS·ITEMS와 같게 맞춤(그쪽 이름이 바뀌면 여기도) */
@@ -1160,7 +1250,8 @@ const BAG_SNACK={sweetpotato:'고구마 말랭이',jerky:'닭가슴살 육포',c
 const BAG_DECO={bed:'도넛 보울레 침대',rug:'뜨개 러그',ball:'공',bone:'개껌',lamp:'달빛 조명',plant:'화분',standlamp:'스탠드 조명',frame:'벽 액자',cloudcushion:'구름 쿠션',heartcushion:'하트 쿠션',toybasket:'장난감 바구니',starlights:'벽 별 전구',vase:'꽃병'};  // 방(room3d) 가구 id 이름표
 const BAG_MEM={candle:'촛불',flower:'국화꽃다발',snack:'간식',toy:'장난감',gift:'선물상자',letter:'편지봉투',ribbon:'리본'};
 const BAG_TABS=[
-  ['seed','씨앗',b=>CROPS.map(c=>[c.name+' 씨앗',b['seed:'+c.id]|0,'assets/village/crop_'+c.id+'_1.webp']),'씨앗은 텃밭에서 고르면 바로 사서 심어요.'],
+  ['seed','씨앗',b=>CROPS.map(c=>[c.name+' 씨앗',b['seed:'+c.id]|0,'assets/village/crop_'+c.id+'_1.webp']),'씨앗은 텃밭에서 사서 심어요. 연못가 땅을 파다 씨앗 봉투가 나오면 여기 모이고, 텃밭에서 공짜로 심어요.'],
+  ['find','땅속',b=>GAME.DEX_FINDS.filter(id=>id!=='seed').map(id=>[GAME.FIND_BY[id].n,b['find:'+id]|0,null,'팔면 발도장 '+GAME.FIND_BY[id].price]),'연못가 땅을 파면 가끔 지렁이 말고 다른 게 나와요. 낚시 창의 팔기에서 팔 수 있어요.'],
   ['crop','수확물',b=>CROPS.map(c=>[c.name,b['crop:'+c.id]|0,'assets/village/crop_'+c.id+'_3.webp']),'텃밭에서 거두면 여기로 와요. 마을 상점에서 간식으로 바꿀 수 있어요.'],
   ['snack','간식',b=>Object.keys(BAG_SNACK).map(k=>[BAG_SNACK[k],b[k]|0,SNACK_IMG(k)]),'방의 발도장 상점에서 사거나 마을 상점에서 수확물로 바꾼 간식이 여기 모여요.'],
   ['mem','추모함 소품',b=>Object.keys(BAG_MEM).map(k=>[BAG_MEM[k],b['mem:'+k]|0]),'추모함에 놓을 소품이에요.'],
@@ -1202,6 +1293,7 @@ async function authUser(){const c=await authClient();if(!c)return null;try{const
 const TAKEN=new Set(); let houseTable=null;                           // houseTable: true 표 있음 / false 없음 / null 모름
 async function loadTaken(){
   try{const r=await fetch(AUTH_URL+'/rest/v1/village_houses?select=house_no',{headers:{apikey:AUTH_ANON}});
+    const sd=Date.parse(r.headers.get('date')||'');if(sd)window.__srvSkew=sd-Date.now();   // 같은 계정 접속 순서를 기기 시계가 아니라 서버 시각으로
     if(!r.ok){houseTable=false;return}
     const rows=await r.json();TAKEN.clear();rows.forEach(x=>TAKEN.add(+x.house_no));houseTable=true;
   }catch(e){houseTable=false}
@@ -1214,7 +1306,19 @@ async function myServerHouse(c,u){                                    // 서버�
   const r=await c.from('village_houses').select('house_no').eq('user_id',u.id).maybeSingle();
   if(r.error)return null; return r.data?+r.data.house_no:0;
 }
-async function adopt(no){
+/* 12-26 사용자("그렇게 바꿔"): 임시 집 자리에 그사이 주인이 생기면 아무 데나 옮기지 않고 빈 집을 직접 고르게 한다(계속 살 집이라서).
+   고를 때까지 닫지 않는다(마을을 눌러도 안 닫힘). 빈 집이 없으면 false */
+function pickHouse(title,desc,onPick){
+  const free=[];for(let n=1;n<=16;n++)if(!TAKEN.has(n))free.push(n);
+  if(!free.length)return false;
+  $('pickT').textContent=title;$('pickD').textContent=desc;
+  const box=$('pickList');box.innerHTML='';
+  free.forEach(n=>{const b=document.createElement('button');b.textContent=n+'호';
+    b.onclick=()=>{box.querySelectorAll('button').forEach(x=>x.disabled=true);$('pickSheet').classList.remove('on');onPick(n)};box.appendChild(b)});
+  if(viewMode!=='all'){viewMode='all';$('bView').textContent='따라가기';$('bView').classList.remove('on');computeView()}   // 집 위치가 보이게 마을 전체로
+  closeSheets();$('pickSheet').classList.add('on');return true;
+}
+async function adopt(no,moving){                                      // moving: 임시 집을 계정으로 올리는 중(그 집이 찼으면 다른 빈 집으로)
   const c=await authClient(), u=auth.user;
   if(c&&u&&houseTable!==false){
     const r=await c.from('village_houses').insert({house_no:no,user_id:u.id});
@@ -1222,7 +1326,11 @@ async function adopt(no){
       const mine=await myServerHouse(c,u);
       if(mine)return keepHouse(mine,'이미 '+mine+'호가 우리 집이에요 · 집은 한 사람에 한 채예요');
       try{sessionStorage.removeItem(ADOPT_KEY)}catch(e){}
-      TAKEN.add(no);toast(no+'호는 방금 다른 분이 분양받았어요 · 다른 빈 집을 골라 주세요',4000);return;
+      TAKEN.add(no);
+      if(moving){await loadTaken();TAKEN.add(no);
+        if(pickHouse(no+'호에 그사이 이웃이 왔어요','로그인하는 사이 다른 분이 '+no+'호를 분양받았어요. 내 아이 방과 발도장은 그대로 계정에 저장되니까, 계속 살 집만 골라 주세요.',n=>adopt(n,2)))return;
+        return toast('빈 집이 없어서 계정에 집을 올리지 못했어요 · 지금 집은 이 기기에서만 보여요',5000)}
+      toast(no+'호는 방금 다른 분이 분양받았어요 · 다른 빈 집을 골라 주세요',4000);return;
     }
     if(r.error&&houseTable)return toast('분양 기록을 저장하지 못했어요 · 잠시 후 다시 해 주세요',4000);
   }
@@ -1230,16 +1338,37 @@ async function adopt(no){
   const w=loadWallet(); if(!w.once||typeof w.once!=='object')w.once={};
   const gift=!w.once.adopt; if(gift){w.once.adopt=1;w.kk+=ADOPT_REWARD;saveWallet(w)}
   if(PW){PW.send('once','adopt');await PW.idle(3000)}              // 로그인했으면 계정 지갑에도(서버가 계정마다 한 번만 줌) — 새로고침 전에 보내 둔다
-  keepHouse(no,no+'호를 분양받았어요 · 여기가 이제 우리 집이에요'+(gift?' · 첫 분양 선물 발도장 '+ADOPT_REWARD+'개':''));
+  const temp=!u;                                                      // 로그인 전 = 임시 집
+  keepHouse(no,moving?(no===MY_HOUSE?no+'호를 계정에 저장했어요 · 이제 다른 기기에서도 우리 집이에요':no+'호로 정해서 계정에 저장했어요 · 방과 발도장은 그대로예요')
+    :no+'호에 들어왔어요 · 여기가 이제 우리 집이에요'+(gift?' · 첫 분양 선물 발도장 '+ADOPT_REWARD+'개':'')+(temp?' · 로그인하면 계정에 저장돼요':''));
 }
 const ADOPT_REWARD=40;
 async function startAdopt(no){
   closeSheets();
   if(owner){toast('이미 '+MY_HOUSE+'호가 우리 집이에요 · 집은 한 사람에 한 채예요',3200);return}   // 한 사람 한 집(서버 쪽 막기는 다음 단계)
+  if(!hasLoginToken())return openLogin(no);                          // 게스트: 로그인 → 아이 데려오기 → 분양 순서
   if(!pupRegistered()){openPup(()=>startAdopt(no));toast('집을 받기 전에 우리 아이부터 데려와요',2800);return}   // 12-24: 아이 등록이 먼저
   if(await authUser())return adopt(no);
-  try{sessionStorage.setItem(ADOPT_KEY,String(no))}catch(e){}
-  $('loginD').textContent=no+'호를 분양받으려면 로그인이 필요해요. 내 아이 방과 텃밭이 계정에 저장돼요.';
+  openLogin(no);                                                      // 12-26: 게스트는 구경만 — 분양은 로그인하고
+}
+/* 로그인 창: no가 있으면 로그인하고 그 집 분양(이미 계정에 집이 있으면 그 집으로 돌아감), 없으면 지금 임시 집을 계정에 저장 */
+/* 12-26 사용자 "게스트는 그냥 마을 구경만 하게 해": 로그인 전엔 걷기·구경만. 아이 데려오기·분양·낚시·땅파기·텃밭·상점·칭호·스킬은
+   누르면 로그인 창. 이미 임시 집을 받은 기기는 지우지 않고, 로그인하면 그 집·발도장이 계정으로 간다(authBoot) */
+function needLogin(what){
+  if(hasLoginToken())return false;
+  closeSheets();
+  try{sessionStorage.removeItem(ADOPT_KEY)}catch(e){}
+  $('loginT').textContent='로그인하고 같이 해요';
+  const z=what.charCodeAt(what.length-1)-0xAC00, eun=(z>=0&&z<11172&&z%28)?'은':'는';
+  $('loginD').textContent=what+eun+' 로그인하면 할 수 있어요. 로그인 전에는 마을을 걸으며 구경만 할 수 있어요.';
+  $('loginSheet').classList.add('on'); loginOpenAt=performance.now(); return true;
+}
+function openLogin(no){
+  closeSheets();
+  try{no?sessionStorage.setItem(ADOPT_KEY,String(no)):sessionStorage.removeItem(ADOPT_KEY)}catch(e){}
+  $('loginT').textContent=no?'로그인하고 분양받기':'로그인하고 우리 집 저장하기';
+  $('loginD').textContent=no?'이미 계정에 집이 있으면 그 집으로 돌아가고, 없으면 '+no+'호를 분양받아요. 내 아이 방과 텃밭이 계정에 저장돼요.'
+    :MY_HOUSE+'호와 내 아이 방·텃밭·발도장이 계정에 저장돼요. 다른 기기에서도 이어서 할 수 있어요.';
   $('loginSheet').classList.add('on'); loginOpenAt=performance.now();
 }
 async function signIn(provider){
@@ -1266,20 +1395,34 @@ async function pressLogin(provider){
 }
 $('loginKakao').onclick=()=>pressLogin('kakao'); $('loginGoogle').onclick=()=>pressLogin('google'); $('loginX').onclick=closeSheets;
 addEventListener('pageshow',()=>loginBusy(null));                     // 로그인 화면에서 뒤로 돌아오면 버튼 되돌림
+async function acctTag(id){                                           // 계정 id를 그대로 보내지 않고 짧은 해시로
+  try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('gureum:'+id));
+    return Array.from(new Uint8Array(b)).slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'u'+String(id).slice(0,12)}}
 async function authBoot(){                                            // 로그인하고 돌아왔으면 분양받으려던 집을 이어서
   await loadTaken();
   let pend=0;try{pend=parseInt(sessionStorage.getItem(ADOPT_KEY)||'0',10)}catch(e){}
   const hasSession=Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k));
-  if(!pend&&!hasSession&&!/[?&]code=/.test(location.search)){if(PW)PW.boot(null);return}   // 로그인한 적 없으면 SDK도 안 불러옴(발도장은 이 기기 지갑)
+  if(!pend&&!hasSession&&!/[?&]code=/.test(location.search)){        // 로그인한 적 없으면 SDK도 안 불러옴(발도장은 이 기기 지갑)
+    if(PW)PW.boot(null);
+    return}
   const u=await authUser();
   if(PW)PW.boot(u?auth.client:null);                                   // 로그인했으면 발도장도 계정 지갑으로
+  if(u)acctTag(u.id).then(a=>NET.setAcct(a));                          // 마을 접속을 계정 하나로 묶음
+  if(u&&window.RoomSync){                                              // 12-26: 아이·캐릭터도 계정 것으로(다르면 한 번 묻고 안 고른 쪽은 보관)
+    try{const r=await RoomSync.sync(auth.client,u.id);
+      if(r.changed&&r.row){let g='';try{g=sessionStorage.getItem('gureum_village_pull')||''}catch(e){}
+        if(g!==r.row.updated_at){try{sessionStorage.setItem('gureum_village_pull',r.row.updated_at)}catch(e){}location.reload();return}}
+    }catch(e){console.warn('[마을] 계정 방 맞추기 실패',e&&e.message||e)}
+  }
   if(u&&houseTable){                                                   // 서버 기록이 이 기기 기록보다 우선
     const mine=await myServerHouse(auth.client,u);
     if(mine&&mine!==MY_HOUSE&&!/[?&]me=/.test(location.search))return keepHouse(mine,mine+'호가 우리 집이에요');
-    if(mine===0&&owner&&!pend)return adopt(MY_HOUSE);                  // 서버 표가 생기기 전에 이 기기에만 잡아 둔 집을 서버에 올림
+    if(mine===0&&owner&&!pend)return adopt(MY_HOUSE,1);                // 이 기기에만 잡아 둔 집(임시 집)을 서버에 올림 — 그 집이 찼으면 다른 빈 집으로
   }
   if(u&&pend>=1&&pend<=16){
     if(owner){try{sessionStorage.removeItem(ADOPT_KEY)}catch(e){}toast('이미 '+MY_HOUSE+'호가 우리 집이에요 · 집은 한 사람에 한 채예요',3600);return}
+    if(!pupRegistered()){try{sessionStorage.removeItem(ADOPT_KEY)}catch(e){}   // 로그인하고 돌아왔는데 아이가 아직 없으면 데려오기부터
+      openPup(()=>startAdopt(pend));toast('로그인했어요 · 집을 받기 전에 우리 아이부터 데려와요',3200);return}
     adopt(pend);
   }
 }
@@ -1335,6 +1478,7 @@ function paintFarm(){
   }
 }
 function farmCard(){
+  if(needLogin('텃밭 가꾸기'))return;
   const f=farmState();
   if(f.st==='empty')return card('내 텃밭','비어 있어요. 씨앗을 골라 심으면 하루에 한 번 물을 줄 수 있어요.',[['씨앗 심기',openSeeds,true],['닫기',closeSheets]]);
   if(f.st==='ready')return card('내 텃밭 · '+f.c.name,f.c.name+'이(가) 다 자랐어요! 거두면 '+f.c.yield+'개가 가방에 들어가요.',[['수확하기',harvest,true],['닫기',closeSheets]]);
@@ -1351,14 +1495,18 @@ function openSeeds(){
     const n=document.createElement('div');n.className='nm';n.innerHTML='';n.append(c.name);
     const sub=document.createElement('span');sub.className='sub';sub.textContent='발도장 '+c.price+' · '+c.days+'일 · '+c.yield+'개';n.appendChild(sub);
     const b=document.createElement('button');b.className='pri';b.textContent='심기';b.onclick=()=>plant(c.id);
-    it.append(n,b);list.appendChild(it);
+    const free=w.bag['seed:'+c.id]|0;                      // 12-26: 땅파기에서 나온 씨앗 봉투로 공짜 심기
+    if(free){const f=document.createElement('button');f.textContent='봉투로 ('+free+')';f.onclick=()=>plant(c.id,true);it.append(n,f,b)}else it.append(n,b);
+    list.appendChild(it);
   });
   $('seedHelp').textContent='지금 발도장 '+w.kk+'개 · 비쌀수록 오래 자라고 더 좋은 간식이 돼요.';
   ['card','goSheet','bagSheet'].forEach(id=>$(id).classList.remove('on'));$('seedSheet').classList.add('on');
 }
-function plant(id){
+function plant(id,seed){
   const c=CROP_BY[id], w0=loadWallet();
   if(farm){toast('이미 심은 게 있어요');return}
+  if(seed){if(!(w0.bag['seed:'+id]|0)){toast('씨앗 봉투가 없어요');return}
+    $('seedSheet').classList.remove('on');startWork('씨앗 심는 중',10*GAME.workMul(myPts().farm),()=>plantSeedNow(id),'plant');return}
   if(w0.kk<c.price){toast('발도장이 모자라요 · '+c.name+' 씨앗은 '+c.price+'개예요 (방에서 아이를 돌보면 모여요)',3200);return}
   $('seedSheet').classList.remove('on');
   startWork('씨앗 심는 중',10*GAME.workMul(myPts().farm),()=>plantNow(id),'plant');      // 12-23: 기본 10초, 농사 포인트만큼 짧아짐
@@ -1369,17 +1517,25 @@ function plantNow(id){
   w.kk-=c.price; if(!(PW&&PW.mode==='account'))GAME.local(w,'plant'); if(!saveWallet(w)){toast('저장이 안 돼서 심지 못했어요');return}
   if(PW)PW.send('buy_seed',id);
   farm={crop:id,planted:todayKST(),water:[]}; saveFarm(); paintFarm(); paintCoin(); gsfx('plant');
-  $('seedSheet').classList.remove('on'); toast(c.name+' 씨앗을 심었어요 · 발도장 '+c.price+'개'); farmCard(); dogCheer('plant');
+  $('seedSheet').classList.remove('on'); toast(c.name+' 씨앗을 심었어요 · 발도장 '+c.price+'개'); farmCard(); dogCheer('plant'); paintLevel();
+}
+async function plantSeedNow(id){                       // 씨앗 봉투로 심기: 발도장 없이, 가방 seed:<작물> 하나
+  const c=CROP_BY[id]; if(farm)return;
+  const r=await fishAct('plant_seed',id); if(!r.ok){toast(fishWhy(r.why),2800);return}
+  farm={crop:id,planted:todayKST(),water:[]}; saveFarm(); paintFarm(); gsfx('plant');
+  toast(c.name+' 씨앗 봉투를 심었어요 · 발도장은 그대로예요',2600); farmCard(); dogCheer('plant');
 }
 function water(){
   const f=farmState(); if(f.st!=='growing'||f.wateredToday)return;
   startWork('물 주는 중',10*GAME.workMul(myPts().farm),waterNow,'water');
 }
-function waterNow(){
+async function waterNow(){
   const f=farmState(); if(f.st!=='growing'||f.wateredToday)return;
-  if(PW&&PW.mode==='account')PW.send('water');else{const w=loadWallet();GAME.local(w,'water');saveWallet(w)}
   farm.water=(farm.water||[]).concat(todayKST()); saveFarm(); paintFarm();
   toast('물을 줬어요 · 물 준 날 '+farm.water.length+'/'+f.c.days+'일'); farmCard(); gsfx('coin',0.7);
+  const r=await fishAct('water');                                    // 경험치 2 · 아이 효과 '킁킁 찾기'면 got=seed:<작물>
+  const c=r&&r.ok&&/^seed:/.test(r.got||'')&&CROP_BY[r.got.slice(5)];
+  if(c)setTimeout(()=>{toast(pupCall()+'가 밭을 킁킁하다 '+c.name+' 씨앗 봉투를 찾았어요!',3000);gsfx('firstfind');dogCheer('big')},1300);
 }
 function harvest(){
   const f=farmState(); if(f.st!=='ready')return;
@@ -1388,12 +1544,12 @@ function harvest(){
 function harvestNow(){
   const f=farmState(); if(f.st!=='ready')return;
   const w=loadWallet(), key='crop:'+f.c.id; w.bag[key]=(w.bag[key]|0)+f.c.yield;
-  if(!(PW&&PW.mode==='account'))GAME.local(w,'harvest');
+  if(!(PW&&PW.mode==='account'))GAME.local(w,'harvest',f.c.id);         // 12-26: 수확 경험치 = 기른 날 × 10
   if(!saveWallet(w)){toast('저장이 안 돼서 거두지 못했어요');return}
   if(PW)PW.send('give',key,f.c.yield);
   gsfx('harvest');
   farm=null; saveFarm(); paintFarm();
-  toast(f.c.name+' '+f.c.yield+'개를 거뒀어요 · 상점에서 간식으로 바꿀 수 있어요',3200); farmCard(); dogCheer('harvest');
+  toast(f.c.name+' '+f.c.yield+'개를 거뒀어요 · 경험치 +'+GAME.HARVEST_XP_DAY*f.c.days+' · 상점에서 간식으로 바꿀 수 있어요',3200); farmCard(); dogCheer('harvest'); paintLevel();
 }
 $('seedX').onclick=closeSheets;
 /* ---------- 10-2. 낚시 (12-22·23 사용자 확정) ----------
@@ -1434,10 +1590,12 @@ function loadFishTex(){
 /* 지갑(게스트는 이 기기, 계정은 서버가 정함) */
 function fishView(w){w=w||loadWallet();const o=w.once||{},p=w.prof||{},t=todayKST();
   const v={kk:w.kk,bait:{},crop:{},sold:p.sold_day===t?(p.sold||{}):{},
-    fish:FISH_LIST.map(f=>[f,w.bag['fish:'+f.id]|0]).filter(x=>x[1]>0),dex:FISH_LIST.filter(f=>o['fish:'+f.id])};
+    fish:FISH_LIST.map(f=>[f,w.bag['fish:'+f.id]|0]).filter(x=>x[1]>0),dex:FISH_LIST.filter(f=>o['fish:'+f.id]),
+    finds:GAME.FINDS.filter(f=>f.price).map(f=>[f,w.bag['find:'+f.id]|0]).filter(x=>x[1]>0),fdex:GAME.DEX_FINDS.filter(id=>o['find:'+id])};
   BAIT_IDS.forEach(k=>v.bait[k]=w.bag['bait:'+k]|0); CROPS.forEach(c=>v.crop[c.id]=w.bag['crop:'+c.id]|0); return v}
 function fishLocal(act,arg,n){
-  const w=loadWallet(), r=GAME.local(w,act,arg,n,todayKST());
+  const w=loadWallet(); w.prof=w.prof||{}; w.prof.bond=pupWith()?pupAff():0;   // 아이 효과는 아이가 같이 있을 때(게스트)
+  const r=GAME.local(w,act,arg,n,todayKST());
   if(r.ok&&!saveWallet(r.w))return{ok:false,why:'save',w};
   if(r.ok&&act!=='buy_bait'&&act!=='trade_bait')paintLevel();
   return r;
@@ -1458,10 +1616,12 @@ function fishWhy(why){return({'not enough':'발도장이 모자라요 · 방에�
   'no bait':'미끼가 없어요','net':'연결이 잠깐 끊겼어요 · 다시 해 주세요','pending':'잠깐만요, 지갑을 불러오는 중이에요','bad act':'이건 계정에 아직 열리지 않았어요 · 곧 열려요','bad key':'이건 계정에 아직 열리지 않았어요 · 곧 열려요','save':'저장이 안 돼요'})[why]||'지금은 할 수 없어요'}
 /* 낚시 창 */
 function openFish(mode){
+  if(needLogin('낚시'))return;
   const v=fishView(), list=$('fishList'); list.innerHTML='';
-  $('fishT').textContent=mode==='sell'?'잡은 물고기 팔기':mode==='dex'?'물고기 도감 '+v.dex.length+'/'+FISH_LIST.length:'연못 낚시';
+  $('fishT').textContent=mode==='sell'?'잡은 것 팔기':mode==='dex'?'물고기 도감 '+v.dex.length+'/'+FISH_LIST.length:mode==='ddex'?'땅속 도감 '+v.fdex.length+'/'+GAME.DEX_FINDS.length:'연못 낚시';
+  const ph=nm=>{const e=document.createElement('div');e.className='findPh';e.textContent=nm[0];return e};   // 땅속 보물 그림 자리(그림은 아직)
   const row=(img,name,sub,btns)=>{const it=document.createElement('div');it.className='it';
-    if(img){const i=document.createElement('img');i.src=img;i.alt='';i.className='ic';it.appendChild(i)}
+    if(img&&img.nodeType)it.appendChild(img);else if(img){const i=document.createElement('img');i.src=img;i.alt='';i.className='ic';it.appendChild(i)}
     const nm=document.createElement('div');nm.className='nm';nm.append(name);const s=document.createElement('span');s.className='sub';s.textContent=sub;nm.appendChild(s);it.appendChild(nm);
     btns.forEach(([l,fn,pri,off])=>{const b=document.createElement('button');b.textContent=l;if(pri)b.className='pri';b.disabled=!!off;b.onclick=fn;it.appendChild(b)});list.appendChild(it)};
   if(mode==='dex'){
@@ -1471,13 +1631,23 @@ function openFish(mode){
       const s=document.createElement('span');s.textContent=FISH_RANK[f.r];c.append(i,b,s);list.appendChild(c)});
     $('fishHelp').textContent='처음 잡은 물고기가 여기 남아요. 전설의 구름 물고기는 아주 드물게 나와요.';
     $('fishB').innerHTML='';const back=document.createElement('button');back.textContent='낚시로 돌아가기';back.onclick=()=>openFish();$('fishB').appendChild(back);
+  }else if(mode==='ddex'){                                          // 12-26 땅속 도감: 땅파기에서 처음 찾은 것(지렁이 빼고 6종)
+    list.className='dex';
+    GAME.DEX_FINDS.forEach(id=>{const f=GAME.FIND_BY[id],have=v.fdex.includes(id),c=document.createElement('div');c.className='cell'+(have?'':' no');
+      const b=document.createElement('b');b.textContent=have?f.n:'???';const s=document.createElement('span');s.textContent=String(+(f.p*100).toFixed(1))+'%';
+      c.append(ph(have?f.n:'?'),b,s);list.appendChild(c)});
+    $('fishHelp').textContent='연못가 땅을 파다 처음 찾은 것이 여기 남아요. 구름 조각은 천 번에 한 번쯤 나와요.';
+    $('fishB').innerHTML='';const back=document.createElement('button');back.textContent='낚시로 돌아가기';back.onclick=()=>openFish();$('fishB').appendChild(back);
   }else if(mode==='sell'){
     list.className='';
     v.fish.forEach(([f,n])=>{const left=Math.max(0,GAME.SELL_MAX-(v.sold[f.id]|0)),m=Math.min(n,left);
       row(fishImg(f.id),f.n,FISH_RANK[f.r]+' · '+n+'마리 · 한 마리 '+FISH_PRICE[f.r]+' · 오늘 '+left+'마리 더',[['1마리 팔기',()=>sellFish(f.id,1),true,left<1],[m>1?m+'마리 팔기':'',()=>sellFish(f.id,m),false,m<2]])});
-    if(!v.fish.length){const e=document.createElement('div');e.className='empty';e.textContent='팔 물고기가 없어요.';list.appendChild(e)}
+    if(!v.fish.length&&!v.finds.length){const e=document.createElement('div');e.className='empty';e.textContent='팔 물고기가 없어요.';list.appendChild(e)}
+    if(v.finds.length){const h=document.createElement('div');h.className='sec';h.textContent='땅속에서 찾은 것';list.appendChild(h)}
+    v.finds.forEach(([f,n])=>{const left=Math.max(0,GAME.SELL_MAX-(v.sold['find:'+f.id]|0)),m=Math.min(n,left);
+      row(ph(f.n),f.n,n+'개 · 하나 '+f.price+' · 오늘 '+left+'개 더',[['1개 팔기',()=>sellFind(f.id,1),true,left<1],[m>1?m+'개 팔기':'',()=>sellFind(f.id,m),false,m<2]])});
     list.querySelectorAll('button').forEach(b=>{if(!b.textContent)b.style.visibility='hidden'});
-    $('fishHelp').textContent='발도장 '+v.kk+'개 · 흔함 2 · 귀함 6 · 희귀 15 · 전설 40 · 종류마다 하루 '+GAME.SELL_MAX+'마리';
+    $('fishHelp').textContent='발도장 '+v.kk+'개 · 흔함 2 · 귀함 6 · 희귀 15 · 전설 40 · 종류마다 하루 '+GAME.SELL_MAX+'개';
     $('fishB').innerHTML='';const back=document.createElement('button');back.textContent='낚시로 돌아가기';back.onclick=()=>openFish();$('fishB').appendChild(back);
   }else{
     list.className='';
@@ -1486,9 +1656,11 @@ function openFish(mode){
       row(BAIT[k].img,B.n,'가진 것 '+have+'개 · '+B.fx+' · '+B.how,[act,['던지기',()=>startCast(k),true,!have]])});
     $('fishHelp').textContent='발도장 '+v.kk+'개 · 하루 제한 없이 던질 수 있어요 · 연못가 땅을 파면 지렁이가 나와요';
     $('fishB').innerHTML='';
-    const s=document.createElement('button');s.textContent='물고기 팔기'+(v.fish.length?' ('+v.fish.reduce((a,x)=>a+x[1],0)+')':'');s.onclick=()=>openFish('sell');
+    const nSell=v.fish.reduce((a,x)=>a+x[1],0)+v.finds.reduce((a,x)=>a+x[1],0);
+    const s=document.createElement('button');s.textContent='팔기'+(nSell?' ('+nSell+')':'');s.onclick=()=>openFish('sell');
     const d=document.createElement('button');d.textContent='도감 '+v.dex.length+'/'+FISH_LIST.length;d.onclick=()=>openFish('dex');
-    $('fishB').append(s,d);
+    const dd=document.createElement('button');dd.textContent='땅속 '+v.fdex.length+'/'+GAME.DEX_FINDS.length;dd.onclick=()=>openFish('ddex');
+    $('fishB').append(s,d,dd);
   }
   ['card','goSheet','seedSheet','bagSheet','loginSheet'].forEach(id=>$(id).classList.remove('on'));$('fishSheet').classList.add('on');
 }
@@ -1504,6 +1676,11 @@ async function sellFish(id,n,stay){if(fishBusy)return;fishBusy=true;const r=awai
   const [e,m]=String(r.got||'').split(':').map(Number), earned=e||FISH_PRICE[FISH_BY[id].r]*n;
   toast(FISH_BY[id].n+' '+n+'마리를 팔았어요 · 발도장 +'+earned+(m===2?' · 사업가 대박! 2배로 팔렸어요':m===1?' · 사업가 덕분에 비싸게 팔렸어요':''),m?3400:2400);
   if(!stay)openFish('sell');dogCheer(m===2?'big':'coin')}
+async function sellFind(id,n){if(fishBusy)return;fishBusy=true;const r=await fishAct('sell_find',id,n);fishBusy=false;
+  if(!r.ok){toast(fishWhy(r.why),3000);return}paintCoin();const f=GAME.FIND_BY[id];
+  const [e,m]=String(r.got||'').split(':').map(Number), earned=e||f.price*n;
+  toast(f.n+' '+n+'개를 팔았어요 · 발도장 +'+earned+(m===2?' · 사업가 대박! 2배로 팔렸어요':m===1?' · 사업가 덕분에 비싸게 팔렸어요':''),m?3400:2400);
+  openFish('sell');dogCheer(m===2?'big':'coin')}
 $('fishX').onclick=closeSheets;
 /* 우리 아이 데려오기(12-24) — 방(room3d) 처음 화면과 같은 규칙: 사진 가운데 색을 그 견종 털색 칸에 맞추고, 사진을 누르면 그 자리 색으로.
    저장: 방과 같은 gureum_room3d_dog_v1 에 견종·털색·이름·사진(추모함과는 따로, 12-24 사용자) */
@@ -1536,7 +1713,7 @@ function pupPhotoCanvas(im){const cv=$('pupPhoto'),S=cv.width,g=cv.getContext('2
   const med=v=>{v.sort((x,y)=>x-y);return v[v.length>>1]};return[med(R),med(Gc),med(B)]}
 function pupShrink(im){const S=320,ar=im.width/im.height;let dw=S,dh=S;if(ar>1)dh=Math.round(S/ar);else dw=Math.round(S*ar);
   const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.fillStyle='#f6ecd8';g.fillRect(0,0,S,S);g.drawImage(im,(S-dw)/2,(S-dh)/2,dw,dh);return c.toDataURL('image/jpeg',0.82)}
-$('cPup').onclick=()=>openPup();$('pupX').onclick=closeSheets;$('pupPick').onclick=()=>$('pupFile').click();
+$('cPup').onclick=()=>{if(needLogin('우리 아이 데려오기'))return;openPup()};$('pupX').onclick=closeSheets;$('pupPick').onclick=()=>$('pupFile').click();
 $('pupNoPhoto').onclick=()=>{PUP.nophoto=true;$('pupSheet').classList.add('nophoto');$('pupTip').textContent='견종과 털색을 고르면 인형이 바로 바뀌어요';pupStep(2);pupBreeds();pupSetCoat(null,null)};
 $('pupBack').onclick=()=>{pupStep(1)};
 $('pupFile').onchange=()=>{const f=$('pupFile').files&&$('pupFile').files[0];$('pupFile').value='';if(!f)return;
@@ -1552,7 +1729,7 @@ $('pupGo').onclick=async()=>{
   const nm=$('pupName').value.trim().slice(0,12),br=G.BREEDS.find(b=>b.id===PUP.breed);
   try{localStorage.setItem(G.DOG_KEY,JSON.stringify({v:1,breed:PUP.breed,coat:PUP.coat,name:nm,photo:PUP.photo||null,tier:null,at:Date.now()}))}
   catch(e){toast('사진이 커서 저장하지 못했어요 · 사진 없이 골라 주세요',3200);return}
-  closeSheets();$('pupGo').disabled=true;
+  closeSheets();$('pupGo').disabled=true; villageRoomChanged();
   dogTex.length=0;dogTexR.length=0;dogIdle=dogIdleR=null;Object.keys(dogAct).forEach(k=>dogAct[k].length=0);
   await loadDogLook();
   pup.x=me.x-0.55;pup.z=me.z+0.15;trail.length=0;dog.visible=true;dogSh.visible=true;document.body.classList.remove('nopup');
@@ -1567,6 +1744,7 @@ $('pupGo').onclick=async()=>{
 /* 마을 상점: 수확물 → 간식(12-24). 바꾸는 표는 game-rules.js SNACK_TRADES(서버 paw_wallet trade_snack 과 같게). 창은 낚시 창 틀을 같이 쓴다 */
 const SNACK_IMG=k=>'assets/village/snack_'+k+'.webp';
 function openTrade(){
+  if(needLogin('상점 교환'))return;
   const w=loadWallet(), list=$('fishList'); list.className=''; list.innerHTML='';
   $('fishT').textContent='수확물로 간식 바꾸기';
   GAME.SNACK_TRADES.forEach(([sid,cid,n])=>{const c=CROP_BY[cid],have=w.bag['crop:'+cid]|0,own=w.bag[sid]|0;
@@ -1576,7 +1754,13 @@ function openTrade(){
     const sub=document.createElement('span');sub.className='sub';sub.textContent=c.name+' '+n+'개로 하나 · 가진 '+c.name+' '+have+'개 · 가방에 '+own+'개';nm.appendChild(sub);it.appendChild(nm);
     const b=document.createElement('button');b.className='pri';b.textContent='바꾸기';b.disabled=have<n;b.onclick=()=>tradeSnack(sid);it.appendChild(b);
     list.appendChild(it)});
-  $('fishHelp').textContent='밭 한 번 거두면 간식 하나쯤 돼요 · 바꾼 간식은 방에서 아이에게 줘요';
+  {const [sid,n]=GAME.ACORN_TRADE,have=w.bag['find:acorn']|0,own=w.bag[sid]|0;             // 12-26: 땅에서 나온 도토리 5개 → 치즈볼
+    const it=document.createElement('div');it.className='it';
+    const i=document.createElement('img');i.src=SNACK_IMG(sid);i.alt='';i.className='ic';it.appendChild(i);
+    const nm=document.createElement('div');nm.className='nm';nm.append(BAG_SNACK[sid]);
+    const sub=document.createElement('span');sub.className='sub';sub.textContent='도토리 '+n+'개로 하나 · 가진 도토리 '+have+'개 · 가방에 '+own+'개';nm.appendChild(sub);it.appendChild(nm);
+    const b=document.createElement('button');b.className='pri';b.textContent='바꾸기';b.disabled=have<n;b.onclick=tradeAcorn;it.appendChild(b);list.appendChild(it)}
+  $('fishHelp').textContent='밭 한 번 거두면 간식 하나쯤 돼요 · 도토리는 연못가 땅을 파면 가끔 나와요 · 바꾼 간식은 방에서 아이에게 줘요';
   $('fishB').innerHTML='';const bag=document.createElement('button');bag.textContent='가방 보기';bag.onclick=()=>openBag('snack');$('fishB').appendChild(bag);
   ['card','goSheet','seedSheet','bagSheet','loginSheet'].forEach(id=>$(id).classList.remove('on'));$('fishSheet').classList.add('on');
 }
@@ -1586,6 +1770,11 @@ async function tradeSnack(sid){if(fishBusy)return;const t=GAME.SNACK_TRADES.find
   if(!r.ok){toast(fishWhy(r.why),3000);return}
   const nm=BAG_SNACK[sid],z=nm.charCodeAt(nm.length-1)-0xAC00,ro=(z<0||z%28===0||z%28===8)?'로':'으로';
   toast(c.name+' '+t[2]+'개를 '+nm+ro+' 바꿨어요 · 가방에 담았어요',2600);openTrade();dogCheer('buy')}
+async function tradeAcorn(){if(fishBusy)return;const [sid,n]=GAME.ACORN_TRADE;
+  if((loadWallet().bag['find:acorn']|0)<n){toast('도토리가 '+n+'개 있어야 해요 · 연못가 땅을 파면 가끔 나와요',3000);return}
+  fishBusy=true;const r=await fishAct('trade_acorn');fishBusy=false;
+  if(!r.ok){toast(fishWhy(r.why),3000);return}
+  toast('도토리 '+n+'개를 '+BAG_SNACK[sid]+'로 바꿨어요 · 가방에 담았어요',2600);openTrade();dogCheer('buy')}
 /* 던지기 */
 const fishLine=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(13*3),3));
   const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xfaf6ec,transparent:true,opacity:0.95}));l.visible=false;l.frustumCulled=false;l.renderOrder=3;scene.add(l);return l})();
@@ -1618,7 +1807,7 @@ async function startCast(kind){
 }
 function stopFishing(msg){if(!fs)return;fs=null;NET.act({a:'end'});avatar.material.opacity=1;avatar.rotation.z=0;avatarB.visible=false;bobber.visible=false;fishLine.visible=false;if(catchSp)catchSp.visible=false;fishBtn.textContent='낚시하기';fishBtn.classList.remove('bite');if(msg)toast(msg)}
 fishBtn.onclick=()=>{
-  if(!fs){openFish();return}
+  if(!fs){if(needLogin('낚시'))return;openFish();return}
   if(fs.phase==='bite'){fs.hooked=true;return}
   if(['bait','cast1','cast2','wait'].includes(fs.phase))stopFishing('낚싯대를 거뒀어요 · 미끼는 그대로예요');
 };
@@ -1716,7 +1905,8 @@ function fishTick(dt,ah){
   if(P==='bait'&&fs.t>avDur(charKey+'_fish_bait',1.1)){fs.phase='cast1';fs.t=0;gsfx('cast');fs.dexBefore=fishView().dex.map(f=>f.id)}   // 12-26 단계 길이 = 영상 컷 길이
   else if(P==='cast1'&&fs.t>avDur(charKey+'_fish_cast1',0.5)){fs.phase='cast2';fs.t=0}
   else if(P==='cast2'&&fs.t>Math.max(0.8,avDur(charKey+'_fish_cast2',0.8))){fs.phase='wait';fs.t=0}
-  else if(P==='wait'&&fs.t>fs.wait){fs.phase='bite';fs.t=0;gsfx('bite');ripple(fs.tx,fs.tz,1);fishBtn.textContent='지금 당겨요!';fishBtn.classList.add('bite');NET.act({a:'bite'})}
+  else if(P==='wait'&&fs.t>fs.wait){fs.phase='bite';fs.t=0;gsfx('bite');ripple(fs.tx,fs.tz,1);fishBtn.textContent='지금 당겨요!';fishBtn.classList.add('bite');NET.act({a:'bite'});
+    if(pupWith()&&GAME.pupFx(pupAff())[1]>0){gsfx('d_bark');toast(pupCall()+'가 먼저 짖었어요! 지금 당겨요',1600)}}   // 아이 효과 '먼저 짖기'
   else if(P==='bite'&&(fs.hooked||fs.t>2.0)){finishCast();}
   else if(P==='catch'&&fs.t>1.7){showCatch();return}
   if(!fs)return;
@@ -1793,7 +1983,9 @@ function placeInfo(p){
       ['방 구경하기',()=>{location.href='room3d?visit='+h.no},true],['닫기',closeSheets]])};
     /* 12-24: 손님(?visit=N)으로 들어와 집이 없을 때도 여기로(전엔 '이미 0호가 우리 집이에요'가 뜨고 로그인할 길이 없었음).
        이미 집이 있는 계정은 로그인하면 서버 기록대로 그 집으로 돌아간다(authBoot → keepHouse). */
-    if(!owner)return{at:h.door,show:()=>card(h.no+'호 · 빈 집','아직 아무도 살지 않는 집이에요. 분양받으면 내 아이 방과 옆 텃밭이 생겨요. 이미 우리 집이 있으면 로그인하면 그 집으로 돌아가요.',[['로그인·분양받기',()=>startAdopt(h.no),true],['닫기',closeSheets]])};
+    if(!owner&&!hasLoginToken())return{at:h.door,show:()=>card(h.no+'호 · 빈 집','아직 아무도 살지 않는 집이에요. 로그인하고 우리 아이를 데려오면 이 집을 분양받을 수 있어요. 이미 계정에 집이 있으면 그 집으로 돌아가요.',[
+      ['로그인하고 분양받기',()=>openLogin(h.no),true],['닫기',closeSheets]])};
+    if(!owner)return{at:h.door,show:()=>card(h.no+'호 · 빈 집','아직 아무도 살지 않는 집이에요. 분양받으면 내 아이 방과 옆 텃밭이 생겨요.',[['분양받기',()=>startAdopt(h.no),true],['닫기',closeSheets]])};
     return{at:h.door,show:()=>card(h.no+'호 · 빈 집','이미 '+MY_HOUSE+'호가 우리 집이에요. 집은 한 사람에 한 채만 분양받을 수 있어요.',[['우리 집으로',()=>{closeSheets();goPlace({kind:'house',no:MY_HOUSE},false)},true],['닫기',closeSheets]])};
   }
   if(p.kind==='plot'){
@@ -1857,13 +2049,18 @@ const NET=(()=>{
   let ch=null, live=false, retry=null, hideT=null, moveT=0;
   const myTether='free';
   const NET_STATUS=[]; let lastMeta='', metaT=null;            // 나중에 목줄('leash')·유모차('stroller')
-  const meta=()=>{const L=window.__villageDog||{};return{id:myId,char:charKey,house:owner?MY_HOUSE:0,visit:guest?visitNo:0,
+  /* 12-26 사용자: "같은 계정이면 어느 기기로 접속하던 하나만 뜨게". 로그인한 사람은 계정 표시(acct = 계정 id를 줄인 해시)와
+     접속 시각(t)을 같이 보낸다. 같은 acct가 둘 이상이면 가장 늦게 들어온 하나만 보이고, 밀려난 기기는 마을 연결을 놓고
+     '여기서 다시 하기'를 띄운다. 게스트(acct 없음)는 예전처럼 탭마다 한 명 */
+  let acct='', joinT=0, kicked=false; const muted=new Set();       // muted: 같은 계정의 옛 접속(움직임·행동을 안 받음)
+  const meta=()=>{const L=window.__villageDog||{};return{id:myId,acct,t:joinT,char:charKey,house:owner?MY_HOUSE:0,visit:guest?visitNo:0,
     dog:(dog.visible&&L.breed)?{b:L.breed,c:L.coat||null,n:myDogName()}:null,tether:myTether,nm:myNameplate().slice(0,40)}};
   const send=(event,payload)=>{if(live&&ch)ch.send({type:'broadcast',event,payload:Object.assign({id:myId},payload)}).catch(()=>{})};
   const mvPayload=()=>{const t=me.path&&me.path.length?me.path[me.path.length-1]:null;return{x:+me.x.toFixed(2),z:+me.z.toFixed(2),tx:t?+t.x.toFixed(2):null,tz:t?+t.z.toFixed(2):null,s:+myWalk().toFixed(2)}};
   function fishState(){return fs?{a:'state',fish:{ph:fs.phase,k:fs.kind,face:fs.face,tx:+fs.tx.toFixed(2),tz:+fs.tz.toFixed(2),got:fs.got||null}}:null}
   async function start(){
-    if(ch)return;
+    if(ch||kicked)return;
+    joinT=Date.now()+(window.__srvSkew||0);                           // 기기 시계 차이는 서버 시각으로 맞춤(loadTaken에서 잼)
     const c=await authClient(); if(!c){scheduleRetry();return}
     try{
       ch=c.channel('village-main',{config:{broadcast:{self:false},presence:{key:myId}}});
@@ -1887,11 +2084,23 @@ const NET=(()=>{
     if(document.hidden){clearTimeout(hideT);hideT=setTimeout(()=>goSolo(),30000)}      // 30초 넘게 안 보면 연결을 놓아 줌(자리 아끼기)
     else{clearTimeout(hideT);if(!ch)start()}
   });
+  const newer=(a,b)=>(a.t|0)!==(b.t|0)?(a.t|0)>(b.t|0):String(a.id)>String(b.id);   // 같은 계정끼리 누가 더 늦게 들어왔나
   function syncPresence(){
-    const st=ch?ch.presenceState():{}; const ids=new Set();
-    for(const k in st){if(k===myId)continue;const m=(st[k]&&st[k][0])||{};ids.add(k);let p=peers.get(k);if(!p)p=addPeer(k,m);else applyMeta(p,m)}
+    const st=ch?ch.presenceState():{}; const ids=new Set(), top={};
+    for(const k in st){const m=(st[k]&&st[k][0])||{};if(!m.acct)continue;m.id=k;if(!top[m.acct]||newer(m,top[m.acct]))top[m.acct]=m}
+    if(acct&&top[acct]&&top[acct].id!==myId&&newer(top[acct],{id:myId,t:joinT}))return kickedOut();
+    muted.clear();
+    for(const k in st){if(k===myId)continue;const m=(st[k]&&st[k][0])||{};
+      if(m.acct&&(m.acct===acct||top[m.acct].id!==k)){muted.add(k);continue}   // 내 다른 기기·같은 계정의 옛 접속은 안 그림
+      ids.add(k);let p=peers.get(k);if(!p)p=addPeer(k,m);else applyMeta(p,m)}
     peers.forEach((p,k)=>{if(!ids.has(k))removePeer(k)}); paintCount();
   }
+  function kickedOut(){                                               // 같은 계정이 다른 기기에서 더 늦게 들어옴 → 여기는 빠짐
+    kicked=true; clearTimeout(retry); retry=null; goSolo(); $('dupBar').hidden=false;
+  }
+  $('dupBack').onclick=()=>{$('dupBar').hidden=true;kicked=false;start()};   // 다시 들어오면 이 기기가 가장 늦은 접속이 됨
+  window.__net=()=>({live,acct,t:joinT,kicked,peers:[...peers.keys()],muted:[...muted],st:NET_STATUS.slice(-4)});   // 점검용(읽기만)
+  function setAcct(a){if(!a||a===acct)return;acct=a;if(live&&ch){lastMeta=JSON.stringify(meta());ch.track(meta()).catch(()=>{})}}
   /* --- 다른 사람 --- */
   function addPeer(id,m){
     const av=standCard(0.012); scene.add(av);
@@ -1916,13 +2125,15 @@ const NET=(()=>{
     p.tg.el.remove();const i=TAGS.indexOf(p.tg);if(i>=0)TAGS.splice(i,1);
     p.dtg.el.remove();const j=TAGS.indexOf(p.dtg);if(j>=0)TAGS.splice(j,1);peers.delete(id);paintCount()}
   function onMv(m){
+    if(muted.has(m.id)||kicked)return;
     let p=peers.get(m.id); if(!p)p=addPeer(m.id,{});
-    if(!p.seen||Math.hypot(p.x-m.x,p.z-m.z)>1.6){p.x=m.x;p.z=m.z;p.pup.x=m.x-0.5;p.pup.z=m.z+0.1;p.pup.v=0;p.pup.meet=null;p.trail.length=0}   // 순간이동이면 강아지도 같이(물 건너 달려가지 않게)
+    if(!p.seen||Math.hypot(p.x-m.x,p.z-m.z)>1.6){p.x=m.x;p.z=m.z;p.pup.x=m.x-0.5;p.pup.z=m.z+0.1;p.pup.v=0;if(p.pup.meet&&p.pup.meet.sh)p.pup.meet.sh.cancel=1;p.pup.meet=null;p.trail.length=0}   // 순간이동이면 강아지도 같이(물 건너 달려가지 않게)
     p.seen=true; p.spd=Math.min(3.2,Math.max(1.5,+m.s||2.2));
     p.path=(m.tx!=null)?findPath(p.x,p.z,m.tx,m.tz):null;
     if(p.path&&p.fish)p.fish=null;
   }
   function onAct(m){
+    if(muted.has(m.id)||kicked)return;
     let p=peers.get(m.id); if(!p)return;
     const a=m.a, now=performance.now();
     if(a==='cast'){loadFishTex();avLoadFish(p.char);p.fish={ph:'bait',t:0,k:m.k,face:m.face,tx:m.tx,tz:m.tz,got:null};p.path=null}
@@ -1944,9 +2155,10 @@ const NET=(()=>{
       const img=u=>new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=u});
       const tex=cv=>{const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t};
       const paint=(im,flip)=>{const src=G.recolorCanvas(im,coat||null,body);if(!flip)return tex(src);const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d');g.translate(c.width,0);g.scale(-1,1);g.drawImage(src,0,0);return tex(c)};
-      const pad=i=>String(i).padStart(2,'0'); const s={walk:[],walkR:[],idle:null,idleR:null,idleq:[],idleqR:[],snk:[],snkR:[],belly:[],bellyR:[]};
+      const pad=i=>String(i).padStart(2,'0'); const s={walk:[],walkR:[],idle:null,idleR:null,idleq:[],idleqR:[],snk:[],snkR:[],belly:[],bellyR:[],greet:[],greetR:[]};
       const ws=G.walkSpec?G.walkSpec(body):null; s.walkV=ws; s.nat=!!G.BODIES[body].natDims; const mv='?v='+(G.BODIES[body].v||'1223k3');
       const lists=[ws?['walk',ws.n,i=>'walkv_f'+i+'.webp?v='+ws.v+'#']:['walk',8,i=>'pome_walk_f'+i+'.webp?v=1223w2#'],['idleq',12,i=>'mot_idleq_s'+pad(i)],['snk',5,i=>'mot_snk'+i],['belly',12,i=>'mot_belly_s'+pad(i)]];
+      if(G.BODIES[body].greet)lists.push(['greet',G.BODIES[body].greet,i=>'mot_greet_s'+pad(i)]);
       for(const [g,n,f] of lists){const ims=await Promise.all(Array.from({length:n},(_,i)=>img(dir+f(i+1)+'.webp'+mv)));ims.forEach(im=>{if(im){s[g].push(paint(im,false));s[g+'R'].push(paint(im,true))}})}
       const idle=await img(dir+'mot_idle_l01.webp'+mv); if(idle){s.idle=paint(idle,false);s.idleR=paint(idle,true)}
       return s;
@@ -1961,6 +2173,7 @@ const NET=(()=>{
     else{q.meet=null;if(omoving&&pt){gx=pt.x;gz=pt.z}else{const c=[[-0.6*oface,0.12],[0.6*oface,0.12],[0,0.55],[0,-0.55]].find(([a,b])=>free(toCell(ox+a),toCell(oz+b)))||[0,0.3];gx=ox+c[0];gz=oz+c[1]}}
     const dx=gx-q.x,dz=gz-q.z,d=Math.hypot(dx,dz),base=(spd||2.2)*0.8;
     let want=d<0.03?0:base*Math.min(1,d/0.35)*(d>0.3?Math.min(1.7,1+(d-0.3)*0.8):1);
+    if(q.meet)want=Math.min(want,base*0.85);                         // 인사하러 갈 땐 달리지 않고 걸어서
     if(q.react&&d<1.6)want=0;
     q.v=(q.v||0)+(want-(q.v||0))*Math.min(1,dt*5);
     const step=Math.min(d,q.v*dt);if(d>1e-4&&step>0){q.x+=dx/d*step;q.z+=dz/d*step}
@@ -1968,7 +2181,7 @@ const NET=(()=>{
     if(Math.abs(dx)>0.18||(q.moving&&Math.abs(dx)>0.04&&Math.abs(dx)>Math.abs(dz)*0.6))q.face=dx>0?1:-1;
     if(q.moving){if(q.walkV){q.ft=(q.ft||0)+dt;while(q.ft>=q.walkV.dt-1e-4){q.ft-=q.walkV.dt;q.frame=(q.frame+1)%q.walkV.n}}
       else{q.dist=(q.dist||0)+step;if(q.dist>0.07){q.dist=0;q.frame=(q.frame+1)%8}}}
-    if(q.meet&&d<0.1&&!q.react){q.face=q.meet.face;q.react={pick:'wag',g:'snk',t:0,dur:2.8,sniff:true}}
+    if(q.meet)meetFlow(q,d,!!q.hasG,!!q.hasS);
   }
   function drawDog(mesh,sh,q,set,dt){
     if(!set||!set.walk.length){mesh.visible=sh.visible=false;return}
@@ -1978,7 +2191,7 @@ const NET=(()=>{
       mesh.scale.set(d[0]*k,d[1]*k*STAND_K,1);mesh.position.y=y0-DOG_SINK-d[2]*k*STAND_K+(hop||0)};
     if(q.react&&!q.moving){const r=q.react;r.t+=dt;const L=set[R?r.g+'R':r.g];
       if(r.t>=r.dur||!L.length)q.react=null;
-      else{const fps=r.pick==='hop'?16:r.pick==='wag'?7:8,n=L.length,i=r.pick==='wag'?Math.floor(r.t*fps)%n:Math.floor(r.t*fps)%n;
+      else{const fps=r.pick==='hop'?16:r.pick==='wag'?7:8,n=L.length,i=reactIdx(r,n,fps);
         put(L[i],r.g,r.pick==='hop'?Math.abs(Math.sin(r.t*Math.PI*2.6))*0.12*Math.max(0,1-r.t/r.dur*0.6):0)}}
     if(!q.react||q.moving){if(q.moving)q.react=null;
       if(q.moving)put((R?set.walkR:set.walk)[q.frame%set.walk.length],'walk');else put((R?set.idleR:set.idle)||set.walk[0],set.idle?'stand':'walk')}
@@ -2027,11 +2240,13 @@ const NET=(()=>{
       const free2=A.tether==='free'&&B.tether==='free';
       if(!(A.idle&&B.idle))continue;
       if(free2?d>2.4:d>1.2)continue;                                    // 아무것도 안 달았으면 자석처럼 2.4m 안에서 달려감, 아니면 가까울 때만
-      const mx=(A.q.x+B.q.x)/2, mz=(A.q.z+B.q.z)/2, ux=(B.q.x-A.q.x)/(d||1), uz=(B.q.z-A.q.z)/(d||1), gap=0.24;
-      if(!free(toCell(mx),toCell(mz)))continue;                         // 만날 자리가 물·건물 위면 안 만남
-      const until=now+6000;
-      if(free2){A.q.meet={x:mx-ux*gap,z:mz-uz*gap,face:ux>=0?1:-1,until};B.q.meet={x:mx+ux*gap,z:mz+uz*gap,face:ux>=0?-1:1,until}}
-      else{A.q.meet={x:A.q.x,z:A.q.z,face:ux>=0?1:-1,until};B.q.meet={x:B.q.x,z:B.q.z,face:ux>=0?-1:1,until}}
+      const mx=(A.q.x+B.q.x)/2, mz=(A.q.z+B.q.z)/2, ux=(B.q.x-A.q.x)/(d||1), gap=DOG_H*0.56;   // 12-26: 몸이 겹치지 않고 코끝만 닿는 거리, 화면 좌우로 마주 봄
+      const aL=A.q.x<=B.q.x;
+      const pa={x:mx+(aL?-gap:gap),z:mz}, pb={x:mx+(aL?gap:-gap),z:mz};
+      if(free2&&!(free(toCell(pa.x),toCell(pa.z))&&free(toCell(pb.x),toCell(pb.z))&&free(toCell(mx),toCell(mz))))continue;   // 만날 자리가 물·건물 위면 안 만남
+      const until=now+11000, sh={x:mx,z:mz,n:0,t0:0,fx:0,mine:A.key===myId||B.key===myId};
+      if(free2){A.q.meet={x:pa.x,z:pa.z,face:aL?1:-1,until,sh};B.q.meet={x:pb.x,z:pb.z,face:aL?-1:1,until,sh}}
+      else{sh.x=(A.q.x+B.q.x)/2;sh.z=(A.q.z+B.q.z)/2;A.q.meet={x:A.q.x,z:A.q.z,face:ux>=0?1:-1,until,sh};B.q.meet={x:B.q.x,z:B.q.z,face:ux>=0?-1:1,until,sh}}
       meetCool.set(k,now+30000);
     }
   }
@@ -2055,12 +2270,12 @@ const NET=(()=>{
           const h=CHARS[p.char].h,im=t.image;p.av.scale.set(im?h*im.width/im.height:h*0.47,h*STAND_K,1)}}
       p.tg.p.set(p.x,ah+FOOT+CHARS[p.char].h*1.18,p.z); p.tg.el.style.visibility=p.seen?'':'hidden';
       if(p.bubbleUntil&&p.bubbleUntil<performance.now()){p.bubbleUntil=0;paintTag(p)}
-      if(p.set){p.pup.walkV=p.set.walkV;stepDog(p.pup,p.x,p.z,moving,p.face,p.trail,dt,p.spd);drawDog(p.dg,p.dgSh,p.pup,p.set,dt)}else{p.dg.visible=p.dgSh.visible=false}
+      if(p.set){p.pup.walkV=p.set.walkV;p.pup.hasG=p.set.greet.length>0;p.pup.hasS=p.set.idleq.length>0;stepDog(p.pup,p.x,p.z,moving,p.face,p.trail,dt,p.spd);drawDog(p.dg,p.dgSh,p.pup,p.set,dt)}else{p.dg.visible=p.dgSh.visible=false}
       p.dtg.p.set(p.pup.x,heightAt(p.pup.x,p.pup.z)+FOOT+DOG_H*1.12,p.pup.z); p.dtg.el.style.visibility=(p.seen&&p.dg.visible&&p.dtg.el.textContent)?'':'hidden';
     });
     dogsMeet();
   }
-  return{start,tick,mv:()=>{moveT=0;send('mv',mvPayload())},act:o=>send('act',o),meta:()=>{if(!(live&&ch))return;const m=meta(),k=JSON.stringify(m);if(k===lastMeta)return;lastMeta=k;clearTimeout(metaT);metaT=setTimeout(()=>{if(live&&ch)ch.track(m).catch(()=>{})},800)},   // 바뀔 때만(접속 정보는 30초에 5번까지)
+  return{start,setAcct,tick,mv:()=>{moveT=0;send('mv',mvPayload())},act:o=>send('act',o),meta:()=>{if(!(live&&ch))return;const m=meta(),k=JSON.stringify(m);if(k===lastMeta)return;lastMeta=k;clearTimeout(metaT);metaT=setTimeout(()=>{if(live&&ch)ch.track(m).catch(()=>{})},800)},   // 바뀔 때만(접속 정보는 30초에 5번까지)
     get count(){return peers.size},get live(){return live},peers,status:NET_STATUS};
 })();
 
@@ -2199,6 +2414,19 @@ function myDogName(){try{   // 12-24: 방 아이 이름은 추모함과 따로(g
   else{const s=JSON.parse(localStorage.getItem('gureum_room3d_shelf_v1')||'null');n=s&&s.tiers&&s.tiers[0]&&s.tiers[0].filled&&s.tiers[0].name}
   const t=typeof n==='string'?n.trim().slice(0,12):'';return t==='포메'?'':t}catch(e){return''}}
 const dogTag=tag(myDogName(),0,0,0,'dogname');
+/* 12-26 아이 효과: 친밀도 = 방(이 기기 gureum_room3d_bond_v1.aff)과 지갑 prof.bond(계정은 서버가 셈) 중 큰 값. 아이가 마을에 있을 때만 */
+function pupAff(){let a=0;try{const b=JSON.parse(localStorage.getItem('gureum_room3d_bond_v1')||'null');if(b&&typeof b.aff==='number')a=b.aff}catch(e){}
+  return Math.max(a,(loadWallet().prof||{}).bond|0)}
+const pupWith=()=>!document.body.classList.contains('nopup');
+const jongOf=s=>{s=String(s||'');const z=s.charCodeAt(s.length-1)-0xAC00;return z>=0&&z<11172&&z%28>0};
+const pupCall=()=>{const n=myDogName()||'우리 아이';return n+(jongOf(n)?'이':'')};   // "바꾼콩이", "초코"
+function paintPupFx(){
+  const a=pupAff(),lv=GAME.bondLevel(a),fx=GAME.PUP_FX[lv],nx=GAME.BOND_LV[lv],box=$('pupFx');box.innerHTML='';
+  $('pupBond').textContent='친밀도 '+lv+'단계 · '+a+(nx?' / '+nx+' (방에서 간식을 주면 차요)':' (끝 단계)')+(pupWith()?'':' · 아이가 마을에 오면 효과가 생겨요');
+  GAME.PUP_SKILLS.forEach(k=>{const v=fx[k.i],d=document.createElement('div');d.className='gear'+(v?'':' off');
+    const b=document.createElement('b');b.textContent=k.n;const sp=document.createElement('span');sp.textContent=k.d;const i=document.createElement('i');
+    i.textContent=v?k.f(v):GAME.pupUnlock(k.i)+'단계부터';d.append(b,sp,i);box.appendChild(d)});
+}
 function paintLevel(){
   const p=myProf(),lv=GAME.levelOf(p.xp|0); let el=$('cLv');
   if(!el){el=document.createElement('button');el.className='chip';el.id='cLv';el.onclick=()=>openStats();$('cCoin').before(el)}
@@ -2213,6 +2441,7 @@ function paintLevel(){
 }
 async function statAct(act,arg){const r=await fishAct(act,arg);if(!r.ok){toast(fishWhy(r.why),2800);return false}paintLevel();return true}
 function openStats(){
+  if(needLogin('레벨·칭호·스킬'))return;
   const p=myProf(),lv=GAME.levelOf(p.xp|0),xp=p.xp|0,a=GAME.xpAt(lv),b=lv<GAME.MAX_LV?GAME.xpAt(lv+1):a,pts=p.pts||{};
   const used=Object.values(pts).reduce((s,v)=>s+(v|0),0),free=lv-1-used, acct=PW&&PW.mode==='account';
   $('statLv').textContent='Lv.'+lv+(lv>=GAME.MAX_LV?' (끝)':'');
@@ -2231,6 +2460,7 @@ function openStats(){
     const bar=document.createElement('div');bar.className='bar';const fill=document.createElement('i');fill.style.width=(v/GAME.SKILL_MAX*100)+'%';bar.appendChild(fill);
     const btn=document.createElement('button');btn.textContent='+';btn.disabled=free<1||v>=GAME.SKILL_MAX;btn.onclick=async()=>{btn.disabled=true;if(await statAct('skill',s.id))toast(s.n+' '+(v+1)+'포인트')};
     row.append(nm,bar,btn);box.appendChild(row)});
+  paintPupFx();
   const c=p.cnt||{}; $('statCnt').textContent='물고기 '+(c.fish|0)+' · 땅파기 '+(c.dig|0)+' · 수확 '+(c.harvest|0)+' · 판 물고기 '+(c.sell|0)+' · 받은 좋아요 '+(c.like|0);
   closeSheets(); $('statSheet').classList.add('on');
 }
@@ -2277,14 +2507,37 @@ function digFrame(plane,char,t,face,x,z,ah,ending){       // 파는 중엔 1→2
   if(plane.material.map!==tex){plane.material.map=tex;plane.material.needsUpdate=true}
   plane.scale.set(W,H*STAND_K,1); plane.position.x=x+(0.5-M[0])*W*s; return true;
 }
+/* 12-26 땅파기 보물: got = worm | <id> | seed:<작물>, 처음 찾은 것이면 뒤에 ':new'(서버 SQL 실행 전 계정은 got 없음 → 지렁이) */
+function digFound(all){
+  const [got,pupGot]=all.split('|');
+  if(pupGot)setTimeout(()=>pupFound(pupGot),f0(got)?2600:1500);       // 아이 효과 '같이 파기'
+  const [id,a]=got.split(':'), isNew=/:new$/.test(got), f=GAME.FIND_BY[id];
+  if(!f||id==='worm'){gsfx('worm');toast('지렁이 1마리를 찾았어요 · 가진 지렁이 '+(loadWallet().bag['bait:basic']|0)+'마리',2600);dogCheer('plant');return}
+  const jong=s=>{const z=s.charCodeAt(s.length-1)-0xAC00;return z>=0&&z<11172&&z%28>0};
+  const nm=id==='seed'&&CROP_BY[a]?CROP_BY[a].name+' 씨앗 봉투':f.n, eul=nm+(jong(nm)?'을':'를'), dex=isNew?' · 땅속 도감에 남았어요':'';
+  gsfx(isNew||f.xp?'firstfind':'worm');
+  if(f.xp){                                                          // 조개·편지·구름: 드문 것은 카드로
+    card(eul+' 찾았어요!','팔면 발도장 '+f.price+' · 경험치 +'+f.xp+(id==='cloud'?' · 칭호 "'+GAME.ONCE.cloud+'"'+(jong(GAME.ONCE.cloud)?'을':'를')+' 얻었어요':'')+dex,[['가방 보기',()=>openBag('find')],['계속 파기',closeSheets,true]]);
+    dogCheer('big');paintLevel();return}
+  toast(eul+' 찾았어요'+(id==='seed'?' · 텃밭에서 공짜로 심어요':id==='acorn'?' · 5개면 상점에서 치즈볼':' · 팔면 발도장 '+f.price)+dex,3000);
+  dogCheer(isNew?'big':'plant');
+}
+function f0(got){const f=GAME.FIND_BY[got.split(':')[0]];return !!(f&&f.xp)}   // 카드로 뜨는 드문 것
+function pupFound(got){
+  const [id,a]=got.split(':'),f=GAME.FIND_BY[id]; if(!f)return;
+  const nm=id==='seed'&&CROP_BY[a]?CROP_BY[a].name+' 씨앗 봉투':f.n;
+  toast(pupCall()+'도 옆에서 '+nm+(jongOf(nm)?'을':'를')+' 찾았어요!'+(f.xp?' · 경험치 +'+f.xp:'')+(/:new$/.test(got)?' · 땅속 도감에 남았어요':''),3200);
+  gsfx('firstfind');dogCheer('big');if(f.xp)paintLevel();
+}
 const digBtn=$('digBtn');
 const canDig=(x,z)=>{const r=Math.hypot(x,z),L=lakeR(Math.atan2(z,x));return r>L+0.15&&r<L+1.7&&!(Math.abs(x)<0.9&&z>0&&r<L+2.5)};   // 물가 땅(데크·다리·물 위는 안 됨)
 digBtn.onclick=()=>{
+  if(needLogin('땅파기'))return;
   if(work){stopWork('땅파기를 멈췄어요');return}
   startWork('땅 파는 중',10*GAME.workMul(myPts().dig),async()=>{
     const r=await fishAct('dig');
     if(!r.ok){toast(fishWhy(r.why),2800);return}
-    gsfx('worm');toast('지렁이 1마리를 찾았어요 · 가진 지렁이 '+(loadWallet().bag['bait:basic']|0)+'마리',2600); dogCheer('plant');
+    digFound(String(r.got||'worm'));
   },'dig');
 };
 
@@ -2389,6 +2642,7 @@ function tick(now){
   /* 12-23 사용자: 강아지 속도는 사람의 0.8배. 멀어진 만큼만 부드럽게 따라잡고, 다 와 가면 천천히 멈춘다(멈췄다 튀지 않게 속도를 이어서 바꿈) */
   {const dx=gx-pup.x,dz=gz-pup.z,d=Math.hypot(dx,dz), base=myWalk()*0.8;
    let want=d<0.03?0:base*Math.min(1,d/0.35)*(d>0.3?Math.min(1.7,1+(d-0.3)*0.8):1);
+   if(pup.meet)want=Math.min(want,base*0.85);                     // 인사하러 갈 땐 걸어서
    if(pup.react&&d<1.6)want=0;                                       // 신나 하는 중엔 제자리(너무 멀어지면 따라감)
    pup.v=(pup.v||0)+(want-(pup.v||0))*Math.min(1,dt*5);
    const step=Math.min(d,pup.v*dt); if(d>1e-4&&step>0){pup.x+=dx/d*step;pup.z+=dz/d*step}
@@ -2396,13 +2650,13 @@ function tick(now){
    if(Math.abs(dx)>0.18||(pup.moving&&Math.abs(dx)>0.04&&Math.abs(dx)>Math.abs(dz)*0.6))pup.face=dx>0?1:-1;   // 방향이 자잘하게 뒤집히지 않게
    if(pup.moving){if(myWalkV){pup.ft=(pup.ft||0)+dt;while(pup.ft>=myWalkV.dt-1e-4){pup.ft-=myWalkV.dt;pup.frame=(pup.frame+1)%myWalkV.n}}   // 영상 걷기: 영상 속도 그대로(12-24)
      else{pup.dist=(pup.dist||0)+step;if(pup.dist>0.07){pup.dist=0;pup.frame=(pup.frame+1)%8}}}
-   if(pup.meet&&d<0.1&&!pup.react&&dogAct.snk.length){pup.face=pup.meet.face;pup.react={pick:'wag',g:'snk',t:0,dur:2.8,sniff:true};dogMeetSfx(pup.meet)}}   // 마주 보고 킁킁
+   if(pup.meet)meetFlow(pup,d,dogAct.greet.length>0,dogAct.idleq.length>0)}   // 12-26 마주 보고 인사
   const dh=heightAt(pup.x,pup.z); dog.position.x=pup.x; dog.position.z=pup.z;
   if(dogTex.length){
     const R=pup.face>0&&dogTexR.length===dogTex.length, W=R?dogTexR:dogTex, y0=dh+FOOT;
     if(pup.react&&!pup.moving){const r=pup.react;r.t+=dt;const L=dogAct[R?r.g+'R':r.g];
       if(r.t>=r.dur||!L.length)pup.react=null;
-      else{const fps=r.pick==='hop'?16:r.pick==='wag'?7:8, n=L.length, i=r.pick==='wag'?Math.min(n-1,Math.floor(r.t*fps)%n):Math.floor(r.t*fps)%n;
+      else{const fps=r.pick==='hop'?16:r.pick==='wag'?7:8, n=L.length, i=reactIdx(r,n,fps);
         const hop=r.pick==='hop'?Math.abs(Math.sin(r.t*Math.PI*2.6))*0.12*Math.max(0,1-r.t/r.dur*0.6):0;
         dogFrame(L[i],r.g,y0,hop)}}
     if(!pup.react||pup.moving){if(pup.moving&&pup.react)pup.react=null;
@@ -2416,9 +2670,10 @@ function tick(now){
   meTag.p.set(me.x,ah+FOOT+CHARS[charKey].h*1.18,me.z);
   dogTag.p.set(pup.x,dh+FOOT+DOG_H*1.12,pup.z); dogTag.el.style.visibility=(dog.visible&&dogTag.el.textContent)?'':'hidden';
   NET.tick(dt);
+  meetHeartsTick(dt);
   fishBtn.classList.toggle('on',FISHING&&!me.path&&!work&&(fs?['bait','cast1','cast2','wait','bite'].includes(fs.phase):nearWater(me.x,me.z)));
   {const dg=FISHING&&!me.path&&!fs&&(work?work.kind==='dig':canDig(me.x,me.z));digBtn.classList.toggle('on',dg);digBtn.classList.toggle('solo',dg&&!fishBtn.classList.contains('on'));
-   if(dg)digBtn.textContent=work?'그만 파기':'땅파기 (지렁이)'}
+   if(dg)digBtn.textContent=work?'그만 파기':'땅파기'}
   // 낮밤
   nightGoal=kstNight();
   if((nightGoal>0.5)!==document.body.classList.contains('night'))document.body.classList.toggle('night',nightGoal>0.5);
@@ -2467,7 +2722,7 @@ function tick(now){
     setTimeout(()=>walkTo(h.door.x,h.door.z,placeInfo({kind:'house',no:visitNo}).show),1200);
   }else{
     const msg=(()=>{try{const m=sessionStorage.getItem('gureum_village_msg');sessionStorage.removeItem('gureum_village_msg');return m}catch(e){return null}})();
-    setTimeout(()=>toast(msg||(owner?'집이나 연못을 누르면 그 앞까지 걸어가요':pupRegistered()?'구름마을에 왔어요 · 빈 집을 눌러 우리 아이와 살 집을 분양받아요':'구름마을에 왔어요 · 먼저 우리 아이를 데려와요'),3400),600);
+    setTimeout(()=>toast(msg||(owner?'집이나 연못을 누르면 그 앞까지 걸어가요':!hasLoginToken()?'구름마을에 왔어요 · 둘러보다가 로그인하면 우리 아이와 같이 살 수 있어요':pupRegistered()?'구름마을에 왔어요 · 빈 집을 눌러 우리 아이와 살 집을 분양받아요':'구름마을에 왔어요 · 먼저 우리 아이를 데려와요'),3400),600);
   }
   authBoot();
   if(params.get('avdbg')==='1')window.__avdbg={me,placeAt,walkTo,setChar:k=>{setChar(k);avEnsureChar(k)},   // 12-26 사람 영상 모션 확인용(주소에 ?avdbg=1일 때만)

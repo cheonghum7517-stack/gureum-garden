@@ -2,7 +2,7 @@
    · 게스트: 예전처럼 이 기기(localStorage 'gureum_room3d_wallet_v1')에만 저장한다.
    · 로그인 + 서버 표(supabase-wallet.sql)가 있으면: 화면은 지금처럼 바로 바꿔 보여 주고(빠르게),
      같은 일을 서버 함수 paw_wallet(act)로 보낸다. 숫자는 서버가 정하고, 서버 답이 오면 그 값으로 맞춘다.
-   · 처음 로그인한 기기의 게스트 발도장은 계정으로 한 번 옮긴다(서버가 상한을 둔다). 옮기기 전 게스트 지갑은 따로 보관.
+   · 처음 로그인한 기기의 게스트 발도장·가방·레벨(경험치)·횟수·칭호는 계정으로 한 번 옮긴다(서버가 상한을 둔다). 옮기기 전 게스트 지갑은 따로 보관.
    · 서버 표가 아직 없거나(SQL 실행 전) 연결이 안 되면 이 기기 저장 그대로 동작한다. */
 (function(){
   'use strict';
@@ -22,7 +22,7 @@
       prof:(w.prof&&typeof w.prof==='object')?w.prof:{}};          // 12-23 레벨·포인트·횟수·칭호·별명(서버 paw_wallets.prof)
   }
   function read(){ return norm(jget(KEY)); }
-  function isEmpty(w){ return !w.kk && !Object.keys(w.bag).some(function(k){ return w.bag[k]>0; }); }
+  function isEmpty(w){ return !w.kk && !Object.keys(w.bag).some(function(k){ return w.bag[k]>0; }) && !(w.prof&&w.prof.xp>0); }   // 12-26: 게스트 경험치도 옮길 거리
   function hasToken(){ try{ return Object.keys(localStorage).some(function(k){ return /^sb-.*-auth-token$/.test(k); }); }catch(e){ return false; } }
 
   function apply(w){                                   // 서버 값을 이 기기 지갑에 쓰고 화면에 알림
@@ -78,6 +78,10 @@
       }
     }                                                    // meta.uid가 다른 계정이면 그 계정 사본이라 옮기지 않음
     mode='account';
+    try{                                                 // 12-26 아이 효과: 이 기기 친밀도(방)가 계정보다 크면 계정으로 한 번 옮김(서버가 1000까지, 낮추지 않음)
+      var bl=jget('gureum_room3d_bond_v1'), la=bl&&typeof bl.aff==='number'?Math.floor(bl.aff):0;
+      if(la>(((w.prof||{}).bond)|0)&&!((w.once||{}).bondimp)) queue.push(['bond_sync',String(la),1]);
+    }catch(e){}
     if(queue.length){ apply(w); pump(); } else apply(w);
   }
 
