@@ -8035,6 +8035,9 @@ const FURNI=[
   //       장식을 새로 넣을 땐 여기와 서버 paw_items 표(supabase-wallet.sql insert)에 같은 id·가격을 넣는다.
   {id:'rug',          label:'뜨개 러그',       price:450},
   {id:'ball',         label:'공',            price:10},
+  // 12-26 점검(사용자 "전부다하자"): 첫날~이틀 안에 하나는 살 수 있는 첫 장식 — 그다음 장식은 400부터
+  {id:'succulent',    label:'꼬마 다육이',     price:100},
+  {id:'knitcushion',  label:'뜨개 방석',       price:130},
   {id:'bone',         label:'개껌',           price:150},
   {id:'lamp',         label:'달빛 조명',       price:500},
   {id:'plant',        label:'화분',           price:400},
@@ -8128,6 +8131,25 @@ prop('vase','꽃병', ()=>{
       const f=SPH(0.04,_soft(c),12,8); f.scale.y=0.7; f.position.set(x,y,z); g.add(f); });
   return g;
 }, -1.55, -0.95, 0, 1.0);
+prop('succulent','꼬마 다육이', ()=>{      // 화분(400)보다 작은 손바닥 화분 — 통통한 잎이 장미 모양으로
+  const g=new THREE.Group();
+  const pot=LATHE([[0,0],[0.065,0],[0.08,0.09],[0.088,0.105],[0.088,0.115],[0,0.115]],clay('#e8b48e',0.92),24); g.add(pot);
+  const soil=CYL(0.076,0.076,0.012,clay('#6b4a33',0.98),18); soil.position.y=0.11; g.add(soil);
+  const lf=_soft('#93b98a'), lf2=_soft('#b5d3a4'), tip=_soft('#e9b3a8');
+  for(let ring=0;ring<3;ring++){ const n=[7,6,4][ring], r=[0.055,0.035,0.015][ring], y=0.125+ring*0.018, sz=[0.032,0.028,0.022][ring];
+    for(let i=0;i<n;i++){ const a=i/n*Math.PI*2+ring*0.4, s2=SPH(sz,ring===2?lf2:lf,12,8);
+      s2.scale.set(0.6,0.5,1.45); s2.position.set(Math.cos(a)*r,y,Math.sin(a)*r); s2.rotation.y=-a+Math.PI/2; s2.rotation.x=-(0.55-ring*0.25); g.add(s2);
+      if(ring===0){ const t=SPH(0.008,tip,8,6); t.position.set(Math.cos(a)*(r+0.03),y+0.01,Math.sin(a)*(r+0.03)); g.add(t); } } }
+  return g;
+}, 1.62, 0.82, 0, 1.35);
+prop('knitcushion','뜨개 방석', ()=>{     // 바닥에 두는 둥근 방석 — 뜨개 골이 동심원으로
+  const g=new THREE.Group(), m=_soft('#d9a884'), m2=_soft('#cf9c78');
+  const base=SPH(0.2,m,28,14); base.scale.set(1,0.24,1); base.position.y=0.048; g.add(base);
+  for(let i=0;i<5;i++){ const r=0.035+i*0.03, t=new THREE.Mesh(new THREE.TorusGeometry(r,0.011,8,44),i%2?m:m2); t.rotation.x=Math.PI/2;
+    t.position.y=0.048+0.048*Math.sqrt(Math.max(0,1-(r/0.2)*(r/0.2)))-0.004; g.add(t); }   // 뜨개 골: 방석 겉면 높이에 맞춰 같은 색 계열로
+  const btn=SPH(0.02,_soft('#b88462'),10,8); btn.scale.y=0.6; btn.position.y=0.095; g.add(btn);
+  return g;
+}, -1.55, -0.35, 0, 1.0);
 
 function refreshWalkables(){
   walkables.length=0;
@@ -8293,6 +8315,8 @@ function furniIcon(id){
     heartcushion:'<path d="M12 19s-7-4.3-7-9a3.8 3.8 0 0 1 7-2 3.8 3.8 0 0 1 7 2c0 4.7-7 9-7 9z" fill="#f6bcc6"/>',
     toybasket:'<path d="M5 11h14l-1.6 8.2H6.6z" fill="#ecd3a6"/><circle cx="9.4" cy="9.2" r="2" fill="#e98b7a"/><circle cx="14.4" cy="9" r="2" fill="#8fb6d9"/>',
     starlights:'<path d="M3 7c6 5 12 5 18 0"/><path d="M8 11.5l.8 1.6 1.7.2-1.3 1.1.4 1.7-1.6-.9-1.5.9.4-1.7-1.3-1.1 1.7-.2z" fill="#ffe39a"/><path d="M16 11.5l.8 1.6 1.7.2-1.3 1.1.4 1.7-1.6-.9-1.5.9.4-1.7-1.3-1.1 1.7-.2z" fill="#ffe39a"/>',
+    succulent:'<path d="M8.5 15h7l-.9 5h-5.2z" fill="#f0c6a4"/><path d="M12 9.5c2 1.2 3.6 2.8 4.2 5H7.8c.6-2.2 2.2-3.8 4.2-5z" fill="#b5d3a4"/>',
+    knitcushion:'<ellipse cx="12" cy="14" rx="8" ry="4" fill="#f1d6b6"/><ellipse cx="12" cy="13.4" rx="5" ry="2.4"/><ellipse cx="12" cy="13" rx="2" ry="1"/>',
     vase:'<path d="M10 12h4l1 3-1.4 5h-3.2L9 15z" fill="#bcd6e2"/><circle cx="10" cy="8" r="1.8" fill="#f4a6a0"/><circle cx="14" cy="7.4" r="1.8" fill="#f6d77a"/><path d="M10 10v2M14 9.2v2.8"/>'
   };
   return S+(P[id]||'<circle cx="12" cy="12" r="6"/>')+'</svg>';

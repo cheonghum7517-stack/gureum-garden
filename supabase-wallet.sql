@@ -54,7 +54,8 @@ create policy "paw_items_read" on public.paw_items for select to anon, authentic
 insert into public.paw_items(id, kind, price) values
   ('bed','deco',30),('ball','deco',10),('rug','deco',450),('bone','deco',150),('lamp','deco',500),('plant','deco',400),
   ('standlamp','deco',550),('frame','deco',400),('cloudcushion','deco',500),('heartcushion','deco',450),
-  ('toybasket','deco',500),('starlights','deco',550),('vase','deco',400)
+  ('toybasket','deco',500),('starlights','deco',550),('vase','deco',400),
+  ('succulent','deco',100),('knitcushion','deco',130)                 -- 12-26 첫 장식(첫날~이틀 안에 하나)
 on conflict (id) do update set price = excluded.price, kind = excluded.kind;
 
 alter table public.paw_wallets enable row level security;
