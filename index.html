@@ -1105,6 +1105,14 @@ function dogCheer(kind){
   NET.act({a:'cheer',p:pick});
 }
 
+/* 강아지끼리 만날 때 킁킁 소리(12-26 사용자: 여러 번 겹쳐 들려 어색함) — 만남 한 번에 한 번만, 내 화면에선 25초에 한 번까지.
+   만나는 동안(6초) 킁킁 동작이 두 번 돌아도 소리는 처음 한 번. 만남 연출이 바뀌어도 이 함수만 부르면 된다. */
+let meetSfxNext=0;
+function dogMeetSfx(meet){
+  if(!meet||meet.sounded)return; meet.sounded=true;
+  const now=performance.now(); if(now<meetSfxNext)return; meetSfxNext=now+25000;
+  gsfx('d_sniff');
+}
 const me={x:0,z:0,path:null,onArrive:null,face:1};
 const pup={x:0,z:0,face:-1,frame:0,ft:0,moving:false};
 const trail=[];
@@ -2388,7 +2396,7 @@ function tick(now){
    if(Math.abs(dx)>0.18||(pup.moving&&Math.abs(dx)>0.04&&Math.abs(dx)>Math.abs(dz)*0.6))pup.face=dx>0?1:-1;   // 방향이 자잘하게 뒤집히지 않게
    if(pup.moving){if(myWalkV){pup.ft=(pup.ft||0)+dt;while(pup.ft>=myWalkV.dt-1e-4){pup.ft-=myWalkV.dt;pup.frame=(pup.frame+1)%myWalkV.n}}   // 영상 걷기: 영상 속도 그대로(12-24)
      else{pup.dist=(pup.dist||0)+step;if(pup.dist>0.07){pup.dist=0;pup.frame=(pup.frame+1)%8}}}
-   if(pup.meet&&d<0.1&&!pup.react&&dogAct.snk.length){pup.face=pup.meet.face;pup.react={pick:'wag',g:'snk',t:0,dur:2.8,sniff:true};gsfx('d_sniff')}}   // 마주 보고 킁킁
+   if(pup.meet&&d<0.1&&!pup.react&&dogAct.snk.length){pup.face=pup.meet.face;pup.react={pick:'wag',g:'snk',t:0,dur:2.8,sniff:true};dogMeetSfx(pup.meet)}}   // 마주 보고 킁킁
   const dh=heightAt(pup.x,pup.z); dog.position.x=pup.x; dog.position.z=pup.z;
   if(dogTex.length){
     const R=pup.face>0&&dogTexR.length===dogTex.length, W=R?dogTexR:dogTex, y0=dh+FOOT;
