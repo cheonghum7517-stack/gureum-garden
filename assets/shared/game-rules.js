@@ -78,6 +78,16 @@
     like:   {n:'꼬순내',u:'개',names:[[100,'꼬수운사람'],[300,'인플루엔자'],[500,'난리자베스'],[1000,'꼬순내 그자체'],[3000,'"강아지"'],[5000,'"개"'],[10000,'"강형웁"']]}};
   const ONCE={legend:'구름을 낚은 사람',cloud:'구름 캔 사람',dex:'연못 박사',jackpot:'대박 손님',reunion:'다시 만난 날',warm:'따뜻한 이웃',neighbor:'새내기 이웃',lv10:'열 걸음',lv50:'쉰 걸음',lv101:'구름 꼭대기'};
   const ONCE_HOW={legend:'전설 구름 물고기 낚기',cloud:'땅속에서 구름 조각 찾기',dex:'물고기 도감 20종',jackpot:'사업가 2배 처음',reunion:'추모함 완성',warm:'다른 집 10곳 추모',neighbor:'집 분양받기',lv10:'10레벨',lv50:'50레벨',lv101:'101레벨'};
+  /* 12-26 점검(사용자 "전부다하자"): 5레벨마다 선물, 10레벨마다 크게. 서버 paw_wallet 'lvgift'와 같은 표(supabase-wallet.sql)
+     · 5: 꼬마 다육이(이미 있으면 발도장 100) · 10: 뜨개 방석(이미 있으면 발도장 130)
+     · 15·25·35…: 간식 꾸러미(육포 2·치즈볼 2) · 20·30·40…: 강아지 생일 케이크 1 + 발도장 50 */
+  function lvGift(L){
+    if(!(L>=5&&L%5===0&&L<=MAX_LV))return null;
+    if(L===5)return{deco:'succulent',alt:100,text:'꼬마 다육이'};
+    if(L===10)return{deco:'knitcushion',alt:130,text:'뜨개 방석'};
+    if(L%10===5)return{bag:{jerky:2,cheese:2},text:'간식 꾸러미(닭가슴살 육포 2·치즈볼 2)'};
+    return{bag:{cake:1},kk:50,text:'강아지 생일 케이크와 발도장 50개'};
+  }
   const tierOf=n=>n<100?0:n<=1000?Math.floor(n/100):Math.min(19,10+Math.floor((n-1000)/1000));
   function titleText(id,n){
     if(!id)return'';
@@ -137,6 +147,11 @@
       const lv=levelOf(p.xp),sp=Object.values(p.pts).reduce((a,b)=>a+(b|0),0);
       if(sp>=lv-1){ok=false;why='no points'}else if((p.pts[arg]|0)>=SKILL_MAX){ok=false;why='skill max'}else p.pts[arg]=(p.pts[arg]|0)+1}
     else if(act==='title'){const own=titlesOwned(p);if(!arg)p.title='';else if(own.includes(arg))p.title=arg;else{ok=false;why='no title'}}
+    else if(act==='lvgift'){const L=parseInt(arg,10),g=lvGift(L);if(!g)return{ok:false,why:'bad key',w};
+      if(levelOf(p.xp)<L){ok=false;why='low level'}else if(w.once['lvgift:'+L]){ok=false;why='already'}
+      else{w.once['lvgift:'+L]=1;
+        if(g.deco){if((w.bag['deco:'+g.deco]|0)>0){w.kk+=g.alt;got='kk:'+g.alt}else{bagAdd(w,'deco:'+g.deco,1);got='deco:'+g.deco}}
+        else{Object.keys(g.bag).forEach(k=>bagAdd(w,k,g.bag[k]));if(g.kk)w.kk+=g.kk;got='bag'}}}
     else if(act==='plant'){xp(PLANT_XP)}
     else if(act==='plant_seed'){if(!CROP_DAYS[arg])return{ok:false,why:'bad key',w};if((w.bag['seed:'+arg]|0)<1){ok=false;why='empty'}else{bagAdd(w,'seed:'+arg,-1);xp(PLANT_XP)}}
     else if(act==='harvest'){xp(HARVEST_XP_DAY*(CROP_DAYS[arg]||1));cnt('harvest')}
@@ -146,5 +161,5 @@
     return{ok,why,got,w};
   }
   window.GureumGame={BOND_SNACK,BOND_LV,bondLevel,PUP_FX,PUP_SKILLS,pupFx,pupUnlock,FISH,PRICE,FXP,FIRST_XP,PLANT_XP,WATER_XP,DIG_XP,HARVEST_XP_DAY,CROP_DAYS,sellXp,FINDS,FIND_BY,DEX_FINDS,ACORN_TRADE,SELL_MAX,BAIT_COST,BAITS,TRADES,SNACK_TRADES,MAX_LV,need,levelOf,xpAt,SKILLS,SKILL_MAX,walkSpeed,workMul,
-    LADDER,ONCE,ONCE_HOW,tierOf,titleText,titlesOwned,nickWhy,local};
+    LADDER,ONCE,ONCE_HOW,lvGift,tierOf,titleText,titlesOwned,nickWhy,local};
 })();

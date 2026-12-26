@@ -73,6 +73,7 @@ grant select on public.paw_wallets to authenticated;
 --   once       memorial         -   추모함 완성 +50 (처음 한 번)
 --   once       tribute:<1~16>   -   다른 집 추모하기 +5 (집마다 처음 한 번, 내 집은 안 됨)
 --   once       adopt            -   첫 분양 선물 +40 (계정마다 한 번, 집이 있어야)
+--   lvgift     <5의 배수 레벨>  -   레벨 선물(레벨마다 한 번): 5 꼬마 다육이 · 10 뜨개 방석(있으면 발도장 100·130) · 15·25… 육포2·치즈볼2 · 20·30… 케이크1+50
 --   diary      -                -   일기 쓰기 +5 (한국 날짜 기준 하루 한 번, 받은 날은 prof.diary_day)   (12-25)
 --   memfree    <단 0~2>         -   추모함 단마다 첫 소품 공짜(한 번)
 --   buy_deco   <장식 id>        -   방 장식 사기(하나씩만): 발도장 빼고 가방에 deco:<id>=1. 방에 놓고 빼는 건 이 기기에서만
@@ -235,6 +236,24 @@ begin
       if key like 'tribute:%' then
         cn := jsonb_set(cn, '{tribute}', to_jsonb(coalesce((cn ->> 'tribute')::int, 0) + 1));
         if (cn ->> 'tribute')::int >= 10 then pf := jsonb_set(pf, '{ttl,warm}', '1', true); end if;   -- 칭호: 따뜻한 이웃
+      end if;
+    end if;
+
+  elsif act = 'lvgift' then                                          -- 12-26: 레벨 선물(5레벨마다, 레벨마다 한 번). 표는 game-rules.js lvGift와 같게
+    begin house := key::int; exception when others then house := 0; end;   -- house: 선물 레벨(변수 재사용)
+    if house < 5 or house % 5 <> 0 or house > 101 then return jsonb_build_object('ok', false, 'why', 'bad key'); end if;
+    if public.paw_level(coalesce((pf ->> 'xp')::bigint, 0)) < house then ok := false; why := 'low level';
+    elsif w.once ? ('lvgift:' || house) then ok := false; why := 'already';
+    else
+      w.once := w.once || jsonb_build_object('lvgift:' || house, 1);
+      if house = 5 or house = 10 then
+        k := case when house = 5 then 'deco:succulent' else 'deco:knitcushion' end;
+        if coalesce((w.bag ->> k)::int, 0) > 0 then w.kk := w.kk + case when house = 5 then 100 else 130 end;
+        else w.bag := w.bag || jsonb_build_object(k, 1); end if;
+      elsif house % 10 = 5 then
+        w.bag := w.bag || jsonb_build_object('jerky', coalesce((w.bag ->> 'jerky')::int, 0) + 2, 'cheese', coalesce((w.bag ->> 'cheese')::int, 0) + 2);
+      else
+        w.bag := w.bag || jsonb_build_object('cake', coalesce((w.bag ->> 'cake')::int, 0) + 1); w.kk := w.kk + 50;
       end if;
     end if;
 

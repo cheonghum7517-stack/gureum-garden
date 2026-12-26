@@ -279,7 +279,7 @@
     font-weight:700;color:var(--ink2);transition:opacity .4s}
   #load.off{opacity:0;pointer-events:none}
 </style>
-<script src="/assets/shared/game-rules.js?v=20261226b"></script>
+<script src="/assets/shared/game-rules.js?v=20261226g"></script>
 <script src="/assets/shared/paw-wallet.js?v=20261226x"></script>
 <script src="/assets/shared/dog-look.js?v=20261226m"></script>
 <script src="/assets/shared/room-sync.js?v=20261226a"></script>
@@ -2437,8 +2437,33 @@ function paintLevel(){
   // 12-26 점검: 팔기·땅파기는 이 함수 바로 뒤에 자기 알림을 띄워 레벨업 알림이 곧바로 덮였다 → 그 알림 다음 차례에 띄운다
   if(paintLevel.lv&&lv>paintLevel.lv)setTimeout(()=>{toast('레벨이 올랐어요! Lv.'+lv+' · 스킬포인트 1개가 생겼어요',3200);gsfx('levelup');dogCheer('big')},0);
   paintLevel.lv=lv;
+  if(lv>=5)setTimeout(()=>claimLvGifts(lv),0);
   if($('statSheet').classList.contains('on'))openStats();
   if(typeof NET!=='undefined')NET.meta();
+}
+/* 12-26 점검(사용자 "전부다하자"): 레벨이 5의 배수가 될 때마다 선물(GAME.lvGift 표, 서버 'lvgift'). 10의 배수는 크게 알림 + 칭호.
+   못 받은 선물이 여러 개면(예전부터 레벨이 높던 계정) 한 번에 받고 알림도 한 번 */
+let lvGiftBusy=false, lvGiftOff=false;
+async function claimLvGifts(lv){
+  if(lvGiftBusy||lvGiftOff||!hasLoginToken())return;
+  if(PW&&PW.mode==='pending'){clearTimeout(claimLvGifts.t);claimLvGifts.t=setTimeout(()=>claimLvGifts(GAME.levelOf(myProf().xp|0)),1500);return}   // 지갑 불러오는 중이면 조금 뒤에
+  lvGiftBusy=true; const got=[];
+  try{
+    for(let L=5;L<=lv;L+=5){
+      const w=loadWallet(); if(w.once&&w.once['lvgift:'+L])continue;
+      const r=await fishAct('lvgift',String(L));
+      if(!r.ok){if(r.why==='already')continue;if(r.why==='bad act'||r.why==='bad key')lvGiftOff=true;break}
+      const g=GAME.lvGift(L);got.push({L,text:/^kk:/.test(r.got||'')?'발도장 '+r.got.slice(3)+'개('+g.text+'은 이미 있어서)':g.text});
+    }
+  }finally{lvGiftBusy=false}
+  if(!got.length)return;
+  paintCoin(); gsfx('levelup'); dogCheer('big');
+  const big=got.filter(x=>x.L%10===0).pop(), list=got.map(x=>'Lv.'+x.L+' '+x.text).join(' · ');
+  if(big){
+    const tt=GAME.ONCE['lv'+big.L]; const own=tt&&GAME.titlesOwned(myProf()).includes('lv'+big.L);
+    card('Lv.'+big.L+' 달성!',(own?'칭호 「'+tt+'」을 받았어요. ':'')+'선물이 가방에 들어왔어요: '+list+'. 장식은 방에서 놓을 수 있어요.',
+      own?[['칭호 달기',async()=>{closeSheets();if(await statAct('title','lv'+big.L))toast('머리 위에 「'+tt+'」을 달았어요',2600)},true],['닫기',closeSheets]]:[['좋아요',closeSheets,true]]);
+  }else setTimeout(()=>toast('레벨 선물이 가방에 들어왔어요 · '+list,4200),3400);   // 레벨업 알림 다음 차례에
 }
 async function statAct(act,arg){const r=await fishAct(act,arg);if(!r.ok){toast(fishWhy(r.why),2800);return false}paintLevel();return true}
 function openStats(){
