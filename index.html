@@ -281,7 +281,7 @@
 </style>
 <script src="/assets/shared/game-rules.js?v=20261226b"></script>
 <script src="/assets/shared/paw-wallet.js?v=20261226x"></script>
-<script src="/assets/shared/dog-look.js?v=20261225s"></script>
+<script src="/assets/shared/dog-look.js?v=20261226g"></script>
 <script src="/assets/shared/room-sync.js?v=20261226a"></script>
 <script src="/assets/shared/sound.js?v=20261225b"></script>
 </head>
@@ -1082,7 +1082,7 @@ const dogTex=[], dogTexR=[]; let dogIdle=null, dogIdleR=null;   // R: 오른쪽�
 const dog=standCard(0); const DOG_H=0.58; dog.scale.set(DOG_H*284/250,DOG_H*STAND_K,1); scene.add(dog);
 /* 강아지 그림마다 캔버스 크기·발 아래 여백이 달라서(걷기 284×250, 서기 301×248 …) 캔버스 비율로 늘리면 서 있을 때 작아 보였음(12-23 사용자 제보).
    방(room3d)과 같은 표로 '픽셀 1개 = 같은 크기'에 맞추고, 모션별 체구 배율(MOT_SCALE)도 방과 같게 쓴다. 걷기 크기는 예전 그대로. */
-const DOG_GRP={walk:{d:[284,250,0],ms:0.96},stand:{d:[301,248,7],ms:1.05},idleq:{d:[301,248,7],ms:1.176},snk:{d:[301,248,7],ms:1.05},belly:{d:[345,220,7],ms:1.071}};
+const DOG_GRP={walk:{d:[284,250,0],ms:0.96},stand:{d:[301,248,7],ms:1.05},idleq:{d:[301,248,7],ms:1.176},snk:{d:[301,248,7],ms:1.05},belly:{d:[345,220,7],ms:1.071},greet:{d:[301,248,7],ms:1.05}};   // greet = 12-26 인사 영상 컷(서기와 같은 캔버스·배율)
 const DOG_SINK=0.04*DOG_H*STAND_K;                    // 발이 그림자에 살짝 묻히게(예전과 같은 깊이)
 let myWalkV=null, myNat=false;   // myNat: 영상으로 뽑은 몸 = 모션 캔버스가 견종마다 달라 그림 실제 크기를 씀
 const natD=(tex,d,nat)=>{const im=nat&&tex&&tex.image;return(im&&im.width)?[im.width,im.height,d[2]]:d};

@@ -9,23 +9,23 @@
 (function(){
   const DOG_KEY='gureum_room3d_dog_v1';
   const BODIES={
-    pome:{dir:'assets/room3d/',tint:'warm',natDims:true,v:'1225vmha',ballUV:{play:{u:0.277,v:0.836},carry:{u:0.137,v:0.422}},mouthUV:{eat:{u:0.23,v:0.94},drink:{u:0.23,v:0.93}}},   // 12-25 피클 영상 모션 전부
+    pome:{dir:'assets/room3d/',tint:'warm',natDims:true,greet:20,v:'1225vmha',ballUV:{play:{u:0.277,v:0.836},carry:{u:0.137,v:0.422}},mouthUV:{eat:{u:0.23,v:0.94},drink:{u:0.23,v:0.93}}},   // 12-25 피클 영상 모션 전부
     pomerig:{dir:'assets/room3d/breeds/pomerig/',tint:'warm'},   // 시안: 그림 1장 움직이기(?rig=1, 미리보기에서만)                       // 크림 포메 인형(원본)
     /* 12-24 말티즈 = 새 그림(긴 생머리) + 모든 모션을 피클 영상에서 뽑음. natDims: 모션 캔버스가 그림마다 달라 그림 크기를 그대로 쓴다.
        v: 그림 캐시 갱신. mouthUV: 밥·물 먹을 때 입(코 끝) 위치(캔버스 비율) — 그릇 옆 테두리에 맞춘다 */
     maltese:{dir:'assets/room3d/breeds/maltese/',tint:'light',natDims:true,v:'1224vmr2ha',ballUV:{play:{u:0.163,v:0.769},carry:{u:0.146,v:0.57}},mouthUV:{eat:{u:0.139,v:0.761},drink:{u:0.139,v:0.761}}},
     poodle:{dir:'assets/room3d/breeds/poodle/',tint:'warm',baseL:0.57,natDims:true,v:'1225vprha',ballUV:{play:{u:0.261,v:0.767},carry:{u:0.289,v:0.354}},mouthUV:{eat:{u:0.19,v:0.95},drink:{u:0.16,v:0.94}}},   // 12-25 피클 영상 모션 전부  // 살구색 토이푸들 인형(곱슬 털, baseL = 털 밝기 중앙값 실측)
-    chihuahua:{dir:'assets/room3d/breeds/chihuahua/',tint:'warm',baseL:0.67,natDims:true,v:'1225vc2rha',ballUV:{play:{u:0.336,v:0.811},carry:{u:0.193,v:0.52}},mouthUV:{eat:{u:0.22,v:0.93},drink:{u:0.22,v:0.86}}},   // 12-25 피클 영상 모션 전부  // 크림 치와와 인형(큰 귀, 가슴 흰 털은 채도가 낮아 거의 그대로)
+    chihuahua:{dir:'assets/room3d/breeds/chihuahua/',tint:'warm',baseL:0.67,natDims:true,greet:20,v:'1225vc2rha',ballUV:{play:{u:0.336,v:0.811},carry:{u:0.193,v:0.52}},mouthUV:{eat:{u:0.22,v:0.93},drink:{u:0.22,v:0.86}}},   // 12-25 피클 영상 모션 전부  // 크림 치와와 인형(큰 귀, 가슴 흰 털은 채도가 낮아 거의 그대로)
     shihtzu:{dir:'assets/room3d/breeds/shihtzu/',tint:'warm',baseL:0.55,multi:true,sat:[0.26,0.40],natDims:true,v:'1225vsrha',ballUV:{play:{u:0.315,v:0.807},carry:{u:0.252,v:0.58}},mouthUV:{eat:{u:0.2,v:0.92},drink:{u:0.2,v:0.91}}},   // 12-25 피클 영상 모션 전부  // 흰+황갈 시츄 인형(황갈 얼룩만 털색이 바뀐다)
-    jindo:{dir:'assets/room3d/breeds/jindo/',tint:'light',natDims:true,v:'1225vjrha',ballUV:{play:{u:0.302,v:0.827},carry:{u:0.203,v:0.53}},mouthUV:{eat:{u:0.26,v:0.92},drink:{u:0.2,v:0.88}}},   // 12-25 피클 영상 모션 전부                 // 흰 진돗개 인형(선 귀, 말린 꼬리)
-    yorkie:{dir:'assets/room3d/breeds/yorkie/',tint:'warm',baseL:0.58,multi:true,sat:[0.25,0.40],natDims:true,v:'1225vyha',ballUV:{play:{u:0.335,v:0.846},carry:{u:0.166,v:0.667}},mouthUV:{eat:{u:0.21,v:0.93},drink:{u:0.21,v:0.92}}},   // 12-25 피클 영상 모션 전부      // 황갈+회청 요크셔 인형(황갈 털만 털색이 바뀐다)
-    bichon:{dir:'assets/room3d/breeds/bichon/',tint:'light',natDims:true,v:'1225vbrha',ballUV:{play:{u:0.291,v:0.817},carry:{u:0.366,v:0.485}},mouthUV:{eat:{u:0.21,v:0.9},drink:{u:0.15,v:0.83}}},   // 12-25 피클 영상 모션 전부               // 흰 비숑 인형(동그란 솜뭉치 머리, 곱슬 털)
+    jindo:{dir:'assets/room3d/breeds/jindo/',tint:'light',natDims:true,greet:20,v:'1225vjrha',ballUV:{play:{u:0.302,v:0.827},carry:{u:0.203,v:0.53}},mouthUV:{eat:{u:0.26,v:0.92},drink:{u:0.2,v:0.88}}},   // 12-25 피클 영상 모션 전부                 // 흰 진돗개 인형(선 귀, 말린 꼬리)
+    yorkie:{dir:'assets/room3d/breeds/yorkie/',tint:'warm',baseL:0.58,multi:true,sat:[0.25,0.40],natDims:true,greet:20,v:'1225vyha',ballUV:{play:{u:0.335,v:0.846},carry:{u:0.166,v:0.667}},mouthUV:{eat:{u:0.21,v:0.93},drink:{u:0.21,v:0.92}}},   // 12-25 피클 영상 모션 전부      // 황갈+회청 요크셔 인형(황갈 털만 털색이 바뀐다)
+    bichon:{dir:'assets/room3d/breeds/bichon/',tint:'light',natDims:true,greet:20,v:'1225vbrha',ballUV:{play:{u:0.291,v:0.817},carry:{u:0.366,v:0.485}},mouthUV:{eat:{u:0.21,v:0.9},drink:{u:0.15,v:0.83}}},   // 12-25 피클 영상 모션 전부               // 흰 비숑 인형(동그란 솜뭉치 머리, 곱슬 털)
     /* 12-24 코기 = 새 그림(사용자가 고른 펠트 코기) + 모든 모션 피클 영상. natDims·v·mouthUV는 말티즈와 같은 뜻 */
-    corgi:{dir:'assets/room3d/breeds/corgi/',tint:'warm',baseL:0.64,multi:true,sat:[0.28,0.42],natDims:true,v:'1224vcrha',ballUV:{play:{u:0.255,v:0.809},carry:{u:0.286,v:0.625}},mouthUV:{eat:{u:0.247,v:0.911},drink:{u:0.234,v:0.841}}},       // 황갈+흰 웰시코기 인형(큰 선 귀, 황갈 털만 털색이 바뀐다)
-    golden:{dir:'assets/room3d/breeds/golden/',tint:'warm',baseL:0.64,natDims:true,v:'1225vgrha',ballUV:{play:{u:0.285,v:0.83},carry:{u:0.274,v:0.561}},mouthUV:{eat:{u:0.19,v:0.9},drink:{u:0.19,v:0.86}}},   // 12-25 피클 영상 모션 전부     // 금빛 골든리트리버 인형(처진 귀)
-    beagle:{dir:'assets/room3d/breeds/beagle/',tint:'warm',baseL:0.48,multi:true,sat:[0.28,0.42],natDims:true,v:'1225vbgrha',ballUV:{play:{u:0.251,v:0.828},carry:{u:0.163,v:0.501}},mouthUV:{eat:{u:0.15,v:0.92},drink:{u:0.11,v:0.8}}},      // 검정·황갈·흰 비글 인형(황갈 털만 털색이 바뀐다)
-    mix:{dir:'assets/room3d/breeds/mix/',tint:'warm',baseL:0.6,multi:true,sat:[0.3,0.45],natDims:true,v:'1225vx2rha',ballUV:{play:{u:0.365,v:0.857},carry:{u:0.215,v:0.526}},mouthUV:{eat:{u:0.2,v:0.9},drink:{u:0.21,v:0.84}}},   // 12-25 흰+황갈 믹스 인형(선 귀, 말린 꼬리) — 황갈 얼룩만 털색이 바뀐다, 피클 영상 모션 전부
-    pug:{dir:'assets/room3d/breeds/pug/',tint:'warm',baseL:0.68,natDims:true,v:'1225vq4rha',ballUV:{play:{u:0.373,v:0.793},carry:{u:0.264,v:0.48}},mouthUV:{eat:{u:0.2,v:0.94},drink:{u:0.22,v:0.86}}}   // 12-25 폰 퍼그 인형(검은 얼굴) — 검은 부분은 그대로, 피클 영상 모션 전부
+    corgi:{dir:'assets/room3d/breeds/corgi/',tint:'warm',baseL:0.64,multi:true,sat:[0.28,0.42],natDims:true,greet:20,v:'1224vcrha',ballUV:{play:{u:0.255,v:0.809},carry:{u:0.286,v:0.625}},mouthUV:{eat:{u:0.247,v:0.911},drink:{u:0.234,v:0.841}}},       // 황갈+흰 웰시코기 인형(큰 선 귀, 황갈 털만 털색이 바뀐다)
+    golden:{dir:'assets/room3d/breeds/golden/',tint:'warm',baseL:0.64,natDims:true,greet:20,v:'1225vgrha',ballUV:{play:{u:0.285,v:0.83},carry:{u:0.274,v:0.561}},mouthUV:{eat:{u:0.19,v:0.9},drink:{u:0.19,v:0.86}}},   // 12-25 피클 영상 모션 전부     // 금빛 골든리트리버 인형(처진 귀)
+    beagle:{dir:'assets/room3d/breeds/beagle/',tint:'warm',baseL:0.48,multi:true,sat:[0.28,0.42],natDims:true,greet:20,v:'1225vbgrha',ballUV:{play:{u:0.251,v:0.828},carry:{u:0.163,v:0.501}},mouthUV:{eat:{u:0.15,v:0.92},drink:{u:0.11,v:0.8}}},      // 검정·황갈·흰 비글 인형(황갈 털만 털색이 바뀐다)
+    mix:{dir:'assets/room3d/breeds/mix/',tint:'warm',baseL:0.6,multi:true,sat:[0.3,0.45],natDims:true,greet:20,v:'1225vx2rha',ballUV:{play:{u:0.365,v:0.857},carry:{u:0.215,v:0.526}},mouthUV:{eat:{u:0.2,v:0.9},drink:{u:0.21,v:0.84}}},   // 12-25 흰+황갈 믹스 인형(선 귀, 말린 꼬리) — 황갈 얼룩만 털색이 바뀐다, 피클 영상 모션 전부
+    pug:{dir:'assets/room3d/breeds/pug/',tint:'warm',baseL:0.68,natDims:true,greet:20,v:'1225vq4rha',ballUV:{play:{u:0.373,v:0.793},carry:{u:0.264,v:0.48}},mouthUV:{eat:{u:0.2,v:0.94},drink:{u:0.22,v:0.86}}}   // 12-25 폰 퍼그 인형(검은 얼굴) — 검은 부분은 그대로, 피클 영상 모션 전부
   };
   const BREEDS=[
     {id:'pome',label:'포메라니안',body:'pome'},{id:'maltese',label:'말티즈',body:'maltese'},
