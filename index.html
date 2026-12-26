@@ -2463,7 +2463,7 @@ function tick(now){
   authBoot();
   if(params.get('avdbg')==='1')window.__avdbg={me,placeAt,walkTo,setChar:k=>{setChar(k);avEnsureChar(k)},   // 12-26 사람 영상 모션 확인용(주소에 ?avdbg=1일 때만)
     work:(k,s)=>{avLoad(charKey+'_'+k);startWork('확인',s||10,()=>{},k)},stopWork:()=>stopWork(),
-    fish:(ph,t)=>{avLoadFish(charKey).then(()=>{fs={phase:ph||'bait',t:t||0,kind:'basic',face:me.face||-1,tx:me.x+(me.face>0?2.2:-2.2),tz:me.z+0.4,wait:4,hooked:false,bx:0,by:0,bz:0,got:1}})},
+    fish:(ph,t,w)=>{avLoadFish(charKey).then(()=>{fs={phase:ph||'bait',t:t||0,kind:'basic',face:me.face||-1,tx:me.x+(me.face>0?2.2:-2.2),tz:me.z+0.4,wait:w||4,hooked:false,bx:0,by:0,bz:0,got:1}})},
     fishStop:()=>stopFishing(),fishPhase:()=>fs&&fs.phase,ready:k=>!!avSets[k],
     freeze:(k,i,face)=>{avLoad(k);window.__avFreeze=k?{k,i,face}:null},
     scr:()=>{const v=avatar.position.clone().project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}};
