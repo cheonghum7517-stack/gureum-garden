@@ -608,11 +608,11 @@ function waterMat(){
     fragmentShader:`varying vec2 vP;uniform float uN,uTw,uHas;uniform vec4 uO,uO2,uSh;uniform sampler2D uShore;${NOISE_GLSL}
       void main(){vec2 p=vP;
         float sd=uHas>.5?texture2D(uShore,(p-uSh.xy)*uSh.zw).r*2.:1.2;                    // 물가까지 거리(m, 2m까지)
-        float wob=vn(p*1.7+uO.xy)*.12-.06;                                                    // 물가선이 조금씩 일렁이게
+        float wob=vn(p*1.3+uO.xy)*.1-.05;                                                    // 물가선이 조금씩 일렁이게
         float dep=smoothstep(.05,1.25,sd+wob*.5);
         float tint=vn(p*.45+uO2.zw)*.06-.03;
-        vec3 dS=vec3(.72,.92,.89),dM=vec3(.52,.82,.85),dD=vec3(.40,.71,.82);                   // 낮: 물가 민트 → 가운데 하늘색
-        vec3 nS=vec3(.20,.33,.47),nM=vec3(.13,.24,.40),nD=vec3(.08,.16,.31);                   // 밤
+        vec3 dS=vec3(.80,.95,.92),dM=vec3(.66,.88,.89),dD=vec3(.55,.80,.87);                   // 낮: 물가 민트 → 가운데 하늘색
+        vec3 nS=vec3(.24,.36,.50),nM=vec3(.17,.28,.44),nD=vec3(.12,.21,.37);                   // 밤
         vec3 col=mix(mix(mix(dS,dM,smoothstep(0.,.5,dep)),dD,smoothstep(.5,1.,dep)),
                      mix(mix(nS,nM,smoothstep(0.,.5,dep)),nD,smoothstep(.5,1.,dep)),uN)+tint;
         vec3 wh=mix(vec3(1.,1.,.98),vec3(.78,.85,1.),uN);
@@ -623,9 +623,9 @@ function waterMat(){
         float wave=.5+.5*sin(uTw*.9);                                        // 밀려왔다 빠지는 물결선
         float ring=1.-smoothstep(.0,.035,abs(sd+wob*.6-(.2+.12*wave)));
         col=mix(col,wh,clamp(foam*mix(.9,.55,uN)+ring*mix(.55,.3,uN)*(1.-foam),0.,1.));
-        float sp=vn(p*9.+uO2.xy)*vn(p*14.-uO.zw);                                             // 띄엄띄엄 반짝임
-        sp=smoothstep(.5,.62,sp)*(.5+.5*sin(uTw*3.+p.x*23.+p.y*13.))*smoothstep(.2,.5,sd);
-        col+=wh*sp*mix(.7,.45,uN);
+        float sp=vn(p*5.+uO2.xy)*vn(p*7.-uO.zw);                                               // 띄엄띄엄 반짝임(드물게)
+        sp=smoothstep(.68,.76,sp)*(.5+.5*sin(uTw*3.+p.x*23.+p.y*13.))*smoothstep(.2,.5,sd);
+        col+=wh*sp*mix(.45,.3,uN);
         gl_FragColor=vec4(col,1.);}`});
   SKY.waterMats.push(m); return m;
 }
