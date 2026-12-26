@@ -689,7 +689,7 @@ function waterMat(){
         float lI,tw; vec2 lp=base*6.5+dir*uT*.03;                          // 아주 높이 떠 있어서 땅 무늬는 잘게
         vec3 gD=land(lp,far,uN,lI,tw);
         if(uHas>.5){                                                        // 12-26 뮤즈가 그린 한 바퀴 풍경 띠(실사·파스텔): 1시간에 한 바퀴, 모두 같은 자리
-          vec2 su=vec2(base.x*.16+uT/3600., base.y*.41+.2);
+          vec2 su=vec2((base.x*.16+uT/3600.)*.5484, base.y*.41+.2);   // 12-26 띠가 들판·강 + 호수로 길어져(2040→3720px) 같은 크기·같은 속도로 맞춤
           vec3 sc=texture2D(uStrip,su).rgb; gD=mix(sc,sc*.9+.1,far*.5); lI=1.;}
         // 구름: 땅보다 가까워 더 빨리 흐름(떠가는 느낌)
         vec2 q=base*.62+dir*uT*.018;
@@ -726,7 +726,7 @@ function waterMat(){
         gl_FragColor=vec4(mix(mix(seaD,skyD,hz),mix(seaN,skyN,hz),uN),1.);
       }`});
   const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),m); q.frustumCulled=false; q.renderOrder=999; scene.add(q); SKY.bg=m;
-  new THREE.TextureLoader().load('assets/village/scenery_strip_1.webp',t=>{t.colorSpace=THREE.NoColorSpace;   /* 셰이더가 색을 그대로 내보내서 원본 값 그대로 */t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.MirroredRepeatWrapping;
+  new THREE.TextureLoader().load('assets/village/scenery_strip_2.webp',t=>{t.colorSpace=THREE.NoColorSpace;   /* 셰이더가 색을 그대로 내보내서 원본 값 그대로 */t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.MirroredRepeatWrapping;
     t.anisotropy=renderer.capabilities.getMaxAnisotropy();m.uniforms.uStrip.value=t;m.uniforms.uHas.value=1});
 }
 const SKY_OFF=(()=>{const m=/[?&]skyoff=(\d+)/.exec(location.search);return m?+m[1]:0})();   // 점검용: 풍경을 N초 뒤로 넘겨 보기
