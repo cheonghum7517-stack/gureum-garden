@@ -3665,6 +3665,7 @@ async function swapDogBody(body){
   const spec=walkSpecOf(body);
   for(const [n,t] of Object.entries(SPR)){
     if(!t||/^wk\d+$/.test(n)) continue;          // 걷기 컷은 아래에서 새 몸 컷 수대로
+    if(isTrickName(n)) continue;                   // 재롱 컷은 아래 trickTexSync(몸마다 있을 수도 없을 수도)
     jobs.push(loadImg(dir+'mot_'+n+'.webp?v='+motVer(body)).then(im=>[n,im]));   // 12-23 전 동작 크기 맞춤(캐시 갱신)
   }
   for(let i=1;i<=spec.n;i++) jobs.push(loadImg(dir+spec.file(i)).then(im=>['wk'+i,im]));
@@ -3681,7 +3682,19 @@ async function swapDogBody(body){
   }
   WALK=spec; WALK_NAMES=Array.from({length:spec.n},(_,i)=>'wk'+(i+1));
   if(dog.frame>=spec.n) dog.frame=0;
+  trickTexSync();
   return true;
+}
+/* 몸이 바뀌면 재롱 컷을 버리고, 새 몸에 재롱 영상이 있으면 다시 받는다(없는 파일을 받으려다 404 나지 않게) */
+function trickTexSync(){
+  const body=dogBody;
+  for(const g of Object.keys(MOTS)) if(MOTS[g].trick){
+    if(dog.act&&dog.act.g===g) stopDogAct();
+    for(const n of MOTS[g].names){ const t=SPR[n]; if(t){ delete SPR[n]; retireTex(t); } }
+    if(!trickHas(g,body)) continue;
+    for(const n of MOTS[g].names) loadDogTex(BODIES[body].dir+'mot_'+n+'.webp?v='+motVer(body))
+      .then(t=>{ if(dogBody!==body){ t.dispose(); return; } SPR[n]=t; }).catch(()=>{});
+  }
 }
 
 async function loadDog(){
@@ -6032,6 +6045,7 @@ for(let i=1;i<=14;i++){ const n='idle_l'+String(i).padStart(2,'0'); STAND_NAMES.
    fps는 '키 컷이 바뀌는 속도'(예전과 같음), sub는 키 한 칸당 프레임 수. 실제 재생은 fps×sub.
    names는 이미 왕복 순서로 펼쳐 둔 루프라 그대로 앞으로만 돈다.
    keys[i]는 i번째 원본 키 컷에 해당하는 프레임들 — startDogAct의 list:[i]가 이걸로 바뀐다. */
+MOT_TABLE.trk=[504,318,6];   // 재롱 영상 캔버스(쓰담과 같은 폭 — 손이 들어올 자리)
 const SNACK_NAMES=[]; for(let i=1;i<=5;i++){ const n='snk'+i; SNACK_NAMES.push(n); MOT_TABLE[n]=[301,248,7]; }
 const MOT_STRIP=(g,n,base)=>{ const a=[]; for(let i=1;i<=n;i++){ const k=g+'_s'+String(i).padStart(2,'0'); a.push(k); MOT_TABLE[k]=MOT_TABLE[base]; } return a; };
 const MOTS={
@@ -6051,18 +6065,25 @@ const MOTS={
   down:{names:['down1','down2'],fps:5},
   /* 간식 먹기 — 밥 먹기 컷에서 그릇 자국(하얀 테두리)을 지운 사본(2026-12-20) */
   /* 간식 전용 5컷(냄새 맡기 → 고개 숙여 입 벌려 집기 → 오물오물 ×2 → 입맛 다시기). 사료 그림은 입이 그릇 속이라 쓰지 않는다 */
-  snack:{names:SNACK_NAMES,fps:2.5}
+  snack:{names:SNACK_NAMES,fps:2.5},
+  /* 12-26 재롱 영상(피클): 서기 → 앉아서 손/하이파이브 → 다시 서기를 한 번에 재생(왕복 없음). 사람 손은 캔버스 끝에서 잘려 들어온다(쓰담과 같음).
+     영상이 있는 몸만 받는다(TRICK_BODIES) — 없는 몸은 예전처럼 앉은 채 대답 */
+  paw:{names:MOT_STRIP('paw',37,'trk'),fps:12,trick:true},   // 35~37 = 영상 끝 → 서기 첫 컷 이어 주기(trick_tween_end.py)
+  high5:{names:MOT_STRIP('high5',30,'trk'),fps:12,trick:true}
 };
+const TRICK_BODIES={paw:['pome'],high5:['pome']};
+function trickHas(g,b){ const m=MOTS[g]; return !m||!m.trick||(TRICK_BODIES[g]||[]).includes(b||dogBody); }
+function isTrickName(n){ const g=String(n).split('_s')[0]; return !!(MOTS[g]&&MOTS[g].trick); }
 /* 모션별 체구 보정 배율 (2026-12-17 사용자 제보 — 모션마다 강아지 크기가 달라짐)
    기준: 8프레임 걷기(pome_walk_f*) 스프라이트 속 강아지 코(nose) 크기 = 기준 1.00.
    각 모션 시트에서 코의 픽셀 크기를 실측해 '걷기와 같은 체구'가 되는 배율을 넣는다. */
 /* 2026-12-19 재측정: 키 컷마다 체구가 달라 동작 중 작아졌다 커졌다 했다. 키 컷별 배율은
    tools/motion/normalize_scale.py가 프레임에 구워 넣고, 여기엔 그 동작의 최대 배율만 남긴다(서 있기 체구 기준). */
 const MOT_SCALE={walk:0.96, eat:1.098, drink:1.054, pet:0.97, belly:1.071,
-  sleep:1.06, lie:1.113, idleq:1.176, stand:1.05, chew:1.113, play:1.04, carry:1.241, down:1.113, snack:1.05};
+  sleep:1.06, lie:1.113, idleq:1.176, stand:1.05, chew:1.113, play:1.04, carry:1.241, down:1.113, snack:1.05, paw:1, high5:1};
 /* 모션별 몸통 가로 중심 보정(캔버스 폭 대비 비율) — 포즈가 바뀔 때 옆으로 튀지 않게 */
 const MOT_OFFX={walk:0, eat:0.02, drink:0.01, pet:-0.01, belly:0, sleep:0, lie:0,
-  idleq:0, stand:0, chew:0, play:0, carry:0, down:0, snack:0};
+  idleq:0, stand:0, chew:0, play:0, carry:0, down:0, snack:0, paw:-0.05, high5:-0.05};
 const CARRY_WALK=(()=>{ const b=[...MOTS.carry.keys[0],...MOTS.carry.keys[1]]; return [...b,...b.slice(1,-1).reverse()]; })();   // 왕복 — 끝 컷에서 첫 컷으로 튀지 않게
 const SPR={};                       // 키 → THREE.Texture
 const INTERACT_IDS=['ball','bone','bowls','pad','bed'];
@@ -6084,12 +6105,13 @@ function motionReady(g){
 function loadMotionTex(){
   const q=[];
   // 서 있기 루프를 먼저 받는다(가장 자주 보이는 모션) — 나머지는 그 뒤에
-  for(const g of ['stand',...Object.keys(MOTS).filter(k=>k!=='stand')]) for(const n of MOTS[g].names) if(!SPR[n]) q.push(n);
+  for(const g of ['stand',...Object.keys(MOTS).filter(k=>k!=='stand')]) if(trickHas(g,dogBodyWant)) for(const n of MOTS[g].names) if(!SPR[n]) q.push(n);
   window.__MOT_FAIL=[];
   // 6개씩 나눠 받고, 실패한 컷은 두 번 더 재시도(한 장만 실패해도 그 모션이 통째로 빠지므로)
   const worker=async()=>{
     while(q.length){
       const n=q.shift();
+      if(isTrickName(n)&&!trickHas(n.split('_s')[0],dogBodyWant)) continue;   // 받는 사이 재롱 영상 없는 몸으로 바뀜
       for(let k=0;k<3;k++){
         try{
           const b=dogBodyWant; let t=await loadDogTex(BODIES[b].dir+'mot_'+n+'.webp?v='+motVer(b));
@@ -7036,9 +7058,13 @@ const BOND_SNACK={sweetpotato:6, jerky:10, cheese:8, strawberry:5, watermelon:5,
 const TRICKS=[
   {id:'sit',  name:'앉아',     need:15, line:'앉았어! 잘했지?',     cmd:'앉아!'},
   {id:'paw',  name:'손',       need:40, line:'자, 손!',            cmd:'손!'},
-  {id:'high5',name:'하이파이브', need:80, line:'하이파이브! 짝!',     cmd:'하이파이브!'}
+  {id:'high5',name:'하이파이브', need:80, line:'하이파이브! 짝!',     cmd:'하이파이브!'},
+  {id:'spin', name:'돌아',     need:130, line:'빙그르르~ 한 바퀴!',  cmd:'돌아!'},   // 12-26 사용자: 한 바퀴 빙 도는 거
+  {id:'bang', name:'빵',       need:200, line:'으앙 맞았다… 헤헤 다시 살았어!', cmd:'빵!'}   // 12-26 사용자: 손 총 모양으로 쏘면 쓰러지는 거
 ];
-const TRICK_ART={sit:{g:'idleq',k:5}};   // paw·high5는 그림이 생기면 {g:'paw'...} 식으로 추가
+/* 동작 그림: full = 영상 한 편을 처음부터 끝까지(k는 카드 그림 컷). 그 몸에 영상이 없으면 앉은 채 대답 + '동작 그림 준비 중' */
+const TRICK_ART={sit:{g:'idleq',k:5}, paw:{g:'paw',k:17,full:true}, high5:{g:'high5',k:15,full:true}};
+function trickArt(id){ const a=TRICK_ART[id]; return (a&&trickHas(a.g))?a:null; }
 var _bond=null;
 function bondData(){
   if(_bond) return _bond;
@@ -7065,7 +7091,7 @@ function bondFromSnack(id){
 }
 /* 카드 그림 — 도감처럼 우리 아이 컷 */
 function trickImg(t){
-  const a=TRICK_ART[t.id]||TRICK_ART.sit, m=MOTS[a.g]; if(!m) return null;
+  const a=trickArt(t.id)||TRICK_ART.sit, m=MOTS[a.g]; if(!m) return null;
   const idx=m.keys?m.keys[Math.min(m.keys.length-1,a.k)][0]:a.k;
   const n=m.names[idx], tex=SPR[n]; if(!tex||!tex.image) return null;
   const key='trick|'+dogBody+'|'+(dogLook.coat||'')+'|'+n;
@@ -7093,7 +7119,7 @@ function renderTrick(){
     const pct=Math.min(100,Math.round(b.aff/t.need*100));
     return '<div class="trickCard'+(on?'':' lock')+'"><span class="ph">'+(url?'<img alt="" src="'+url+'">':'')+'</span>'+
       '<span class="nm">'+t.name+'</span>'+
-      (on?('<span class="st">'+(TRICK_ART[t.id]?dexDate(b.learned[t.id])+' 배움':'동작 그림 준비 중')+'</span><button type="button" class="go" data-trick="'+t.id+'">시키기</button>')
+      (on?('<span class="st">'+(trickArt(t.id)?dexDate(b.learned[t.id])+' 배움':'동작 그림 준비 중')+'</span><button type="button" class="go" data-trick="'+t.id+'">시키기</button>')
          :('<span class="st">친밀도 '+Math.min(b.aff,t.need)+' / '+t.need+'</span><span class="pg"><i style="width:'+pct+'%"></i></span>'))+'</div>';
   }).join('');
   clearTimeout(trickWait); if(missing&&trickOpen) trickWait=setTimeout(()=>{ if(trickOpen) renderTrick(); },900);
@@ -7115,12 +7141,16 @@ function doTrick(id){
   if(activeSnack) return '간식을 먹는 중이에요';
   if(dog.fetch||dog.carrying) return '공놀이 중이에요';
   yieldBall(); clearPendingGoals(); dog.path=[];
-  const a=TRICK_ART[id]||TRICK_ART.sit;
+  let a=trickArt(id)||TRICK_ART.sit;
+  if(a.full&&!motionReady(a.g)) a=TRICK_ART.sit;           // 영상 컷을 아직 받는 중이면 앉아서 대답
   say(t.cmd);
   setTimeout(()=>{
     if(!motionReady(a.g)){ dogReact(); return; }
     faceLeft();
-    gsfx('d_bark');startDogAct(a.g,{list:[a.k],dur:1.8,quiet:true,onEnd:()=>{ hearts(4); say(t.line); addHappy('trick',3); stopDogAct(); }});
+    const done=()=>{ hearts(4); say(t.line); addHappy('trick',3); stopDogAct(); };
+    gsfx('d_bark');
+    if(a.full){ const m=MOTS[a.g]; startDogAct(a.g,{hold:true,ping:false,dur:m.names.length/m.fps+0.15,quiet:true,onEnd:()=>{ dog.frame=0; dog.fAcc=0; done(); }}); }   // 끝 컷 = 서기 첫 컷과 이어짐
+    else startDogAct(a.g,{list:[a.k],dur:1.8,quiet:true,onEnd:done});
   },450);
   return '';
 }
