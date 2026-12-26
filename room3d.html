@@ -6076,9 +6076,12 @@ const MOTS={
   /* 12-26 재롱 영상(피클): 서기 → 앉아서 손/하이파이브 → 다시 서기를 한 번에 재생(왕복 없음). 사람 손은 캔버스 끝에서 잘려 들어온다(쓰담과 같음).
      영상이 있는 몸만 받는다(TRICK_BODIES) — 없는 몸은 예전처럼 앉은 채 대답 */
   paw:{names:MOT_STRIP('paw',37,'trk'),fps:12,trick:true},   // 35~37 = 영상 끝 → 서기 첫 컷 이어 주기(trick_tween_end.py)
-  high5:{names:MOT_STRIP('high5',30,'trk'),fps:12,trick:true}
+  high5:{names:MOT_STRIP('high5',30,'trk'),fps:12,trick:true},
+  spin:{names:MOT_STRIP('spin',32,'trk'),fps:12,trick:true},
+  bang:{names:MOT_STRIP('bang',37,'trk'),fps:12,trick:true}    // 영상이 처음 자세로 안 돌아오는 몸은 끝 3장 = 서기 이어 주기
 };
-const TRICK_BODIES={paw:['pome'],high5:['pome']};
+/* 견종마다 영상 컷 수는 같게 뽑는다(손 37·하이파이브 30·돌아 32·빵 37). 영상이 들어온 몸만 여기에 넣는다 */
+const TRICK_BODIES={paw:['pome','corgi','maltese','bichon'],high5:['pome','corgi','maltese','bichon'],spin:['bichon'],bang:['pome','corgi','maltese','bichon']};
 function trickHas(g,b){ const m=MOTS[g]; return !m||!m.trick||(TRICK_BODIES[g]||[]).includes(b||dogBody); }
 function isTrickName(n){ const g=String(n).split('_s')[0]; return !!(MOTS[g]&&MOTS[g].trick); }
 /* 모션별 체구 보정 배율 (2026-12-17 사용자 제보 — 모션마다 강아지 크기가 달라짐)
@@ -6087,10 +6090,10 @@ function isTrickName(n){ const g=String(n).split('_s')[0]; return !!(MOTS[g]&&MO
 /* 2026-12-19 재측정: 키 컷마다 체구가 달라 동작 중 작아졌다 커졌다 했다. 키 컷별 배율은
    tools/motion/normalize_scale.py가 프레임에 구워 넣고, 여기엔 그 동작의 최대 배율만 남긴다(서 있기 체구 기준). */
 const MOT_SCALE={walk:0.96, eat:1.098, drink:1.054, pet:0.97, belly:1.071,
-  sleep:1.06, lie:1.113, idleq:1.176, stand:1.05, chew:1.113, play:1.04, carry:1.241, down:1.113, snack:1.05, paw:1, high5:1};
+  sleep:1.06, lie:1.113, idleq:1.176, stand:1.05, chew:1.113, play:1.04, carry:1.241, down:1.113, snack:1.05, paw:1, high5:1, spin:1, bang:1};
 /* 모션별 몸통 가로 중심 보정(캔버스 폭 대비 비율) — 포즈가 바뀔 때 옆으로 튀지 않게 */
 const MOT_OFFX={walk:0, eat:0.02, drink:0.01, pet:-0.01, belly:0, sleep:0, lie:0,
-  idleq:0, stand:0, chew:0, play:0, carry:0, down:0, snack:0, paw:-0.05, high5:-0.05};
+  idleq:0, stand:0, chew:0, play:0, carry:0, down:0, snack:0, paw:-0.05, high5:-0.05, spin:-0.05, bang:-0.05};
 const CARRY_WALK=(()=>{ const b=[...MOTS.carry.keys[0],...MOTS.carry.keys[1]]; return [...b,...b.slice(1,-1).reverse()]; })();   // 왕복 — 끝 컷에서 첫 컷으로 튀지 않게
 const SPR={};                       // 키 → THREE.Texture
 const INTERACT_IDS=['ball','bone','bowls','pad','bed'];
@@ -7070,7 +7073,7 @@ const TRICKS=[
   {id:'bang', name:'빵',       need:200, line:'으앙 맞았다… 헤헤 다시 살았어!', cmd:'빵!'}   // 12-26 사용자: 손 총 모양으로 쏘면 쓰러지는 거
 ];
 /* 동작 그림: full = 영상 한 편을 처음부터 끝까지(k는 카드 그림 컷). 그 몸에 영상이 없으면 앉은 채 대답 + '동작 그림 준비 중' */
-const TRICK_ART={sit:{g:'idleq',k:5}, paw:{g:'paw',k:17,full:true}, high5:{g:'high5',k:15,full:true}};
+const TRICK_ART={sit:{g:'idleq',k:5}, paw:{g:'paw',k:17,full:true}, high5:{g:'high5',k:15,full:true}, spin:{g:'spin',k:9,full:true}, bang:{g:'bang',k:17,full:true}};
 function trickArt(id){ const a=TRICK_ART[id]; return (a&&trickHas(a.g))?a:null; }
 var _bond=null;
 function bondData(){

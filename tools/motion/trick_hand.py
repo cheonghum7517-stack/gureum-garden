@@ -9,7 +9,7 @@ def comps(a):
     op=a[...,3]>40; lb,n=ndi.label(op); H,W=op.shape
     edge=set(np.unique(lb[:,:2]))|set(np.unique(lb[:2,:int(W*.6)])); edge.discard(0)
     sz=ndi.sum(op,lb,range(1,n+1)); return op,lb,n,edge,sz
-Xh=[];Xd=[]
+Xh=[];Xd=[];XL=[]
 for f,a in A.items():
     op,lb,n,edge,sz=comps(a)
     inner=[k for k in range(1,n+1) if k not in edge]
@@ -20,11 +20,14 @@ for f,a in A.items():
     if sz[dk-1]<20000: continue
     hm=np.isin(lb,list(edge))&(a[...,3]>200); hm=ndi.binary_erosion(hm,iterations=2)
     Xh.append(a[hm][:,:3]); Xd.append(a[ndi.binary_erosion(lb==dk,iterations=2)][:,:3][::3])
+    XL.append(int(np.nonzero((lb==dk).any(0))[0].min()))   # 손과 떨어진 컷에서 강아지 왼쪽 끝(앞발 뻗은 것 포함)
 Xh=np.concatenate(Xh).astype(float); Xd=np.concatenate(Xd).astype(float)
 print('train hand',len(Xh),'dog',len(Xd))
 def fit(X):
     m=X.mean(0); C=np.cov(X.T)+np.eye(3)*4; Ci=np.linalg.inv(C); return m,Ci,np.log(np.linalg.det(C))
 Gh,Gd=fit(Xh),fit(Xd)
+XCUT=min(XL) if XL else -1   # 손이 발에 닿은 컷: 이보다 왼쪽은 강아지가 닿은 적 없는 자리 = 손(코기처럼 털색이 살색과 비슷할 때)
+print('xcut',XCUT)
 def ll(P,G):
     m,Ci,ld=G; d=P-m; return -0.5*np.einsum('ij,jk,ik->i',d,Ci,d)-0.5*ld
 prior=np.log(0.5)
@@ -36,6 +39,9 @@ for f,a in A.items():
         P=a[...,:3].reshape(-1,3).astype(float)
         hp=(ll(P,Gh)>ll(P,Gd)+1.0).reshape(op.shape)
         cand=em&hp
+        if XCUT>4:
+            xs=np.arange(op.shape[1])[None,:]; big=[k for k in edge if sz[k-1]>20000]
+            if big: cand|=np.isin(lb,big)&(xs<XCUT-3)
         cand=ndi.binary_opening(cand,iterations=1)
         cl,cn=ndi.label(cand); H,W=op.shape
         keep=set(np.unique(cl[:,:2]))|set(np.unique(cl[:2,:int(W*.6)])); keep.discard(0)
