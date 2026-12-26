@@ -1483,7 +1483,7 @@ function openFish(mode){
   }else if(mode==='ddex'){                                          // 12-26 땅속 도감: 땅파기에서 처음 찾은 것(지렁이 빼고 6종)
     list.className='dex';
     GAME.DEX_FINDS.forEach(id=>{const f=GAME.FIND_BY[id],have=v.fdex.includes(id),c=document.createElement('div');c.className='cell'+(have?'':' no');
-      const b=document.createElement('b');b.textContent=have?f.n:'???';const s=document.createElement('span');s.textContent=(f.p*100>=1?Math.round(f.p*100):f.p*100)+'%';
+      const b=document.createElement('b');b.textContent=have?f.n:'???';const s=document.createElement('span');s.textContent=String(+(f.p*100).toFixed(1))+'%';
       c.append(ph(have?f.n:'?'),b,s);list.appendChild(c)});
     $('fishHelp').textContent='연못가 땅을 파다 처음 찾은 것이 여기 남아요. 구름 조각은 천 번에 한 번쯤 나와요.';
     $('fishB').innerHTML='';const back=document.createElement('button');back.textContent='낚시로 돌아가기';back.onclick=()=>openFish();$('fishB').appendChild(back);
@@ -2322,7 +2322,7 @@ function digFound(got){
   const nm=id==='seed'&&CROP_BY[a]?CROP_BY[a].name+' 씨앗 봉투':f.n, eul=nm+(jong(nm)?'을':'를'), dex=isNew?' · 땅속 도감에 남았어요':'';
   gsfx(isNew||f.xp?'firstfind':'worm');
   if(f.xp){                                                          // 조개·편지·구름: 드문 것은 카드로
-    card(eul+' 찾았어요!','팔면 발도장 '+f.price+' · 경험치 +'+f.xp+(id==='cloud'?' · 칭호 "'+GAME.ONCE.cloud+'"를 얻었어요':'')+dex,[['가방 보기',()=>openBag('find')],['계속 파기',closeSheets,true]]);
+    card(eul+' 찾았어요!','팔면 발도장 '+f.price+' · 경험치 +'+f.xp+(id==='cloud'?' · 칭호 "'+GAME.ONCE.cloud+'"'+(jong(GAME.ONCE.cloud)?'을':'를')+' 얻었어요':'')+dex,[['가방 보기',()=>openBag('find')],['계속 파기',closeSheets,true]]);
     dogCheer('big');paintLevel();return}
   toast(eul+' 찾았어요'+(id==='seed'?' · 텃밭에서 공짜로 심어요':id==='acorn'?' · 5개면 상점에서 치즈볼':' · 팔면 발도장 '+f.price)+dex,3000);
   dogCheer(isNew?'big':'plant');
@@ -2468,7 +2468,7 @@ function tick(now){
   NET.tick(dt);
   fishBtn.classList.toggle('on',FISHING&&!me.path&&!work&&(fs?['bait','cast1','cast2','wait','bite'].includes(fs.phase):nearWater(me.x,me.z)));
   {const dg=FISHING&&!me.path&&!fs&&(work?work.kind==='dig':canDig(me.x,me.z));digBtn.classList.toggle('on',dg);digBtn.classList.toggle('solo',dg&&!fishBtn.classList.contains('on'));
-   if(dg)digBtn.textContent=work?'그만 파기':'땅파기 (지렁이)'}
+   if(dg)digBtn.textContent=work?'그만 파기':'땅파기'}
   // 낮밤
   nightGoal=kstNight();
   if((nightGoal>0.5)!==document.body.classList.contains('night'))document.body.classList.toggle('night',nightGoal>0.5);
