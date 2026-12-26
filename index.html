@@ -114,6 +114,8 @@
   #goList .it,#seedList .it{display:flex;align-items:center;gap:7px}
   #goList .nm,#seedList .nm{flex:1.3;font-weight:800;font-size:13px}
   #goList button,#seedList button{min-height:38px}
+  #pickList{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;max-height:40vh;overflow:auto}
+  #pickList button{min-height:42px;font-weight:800}
   #seedList .sub{display:block;font-weight:600;font-size:11.5px;color:var(--ink2)}
   body.night #seedList .sub{color:#a9b4d4}
   .sheet button:disabled{opacity:.55}
@@ -399,6 +401,12 @@
   <h2>어디로 갈까요?</h2>
   <p>걸어가기는 아이와 같이 걷고, 바로 이동은 그 앞에 바로 도착해요.</p>
   <div id="goList"></div>
+</div>
+
+<div class="sheet" id="pickSheet">
+  <h2 id="pickT">새로 살 집을 골라 주세요</h2>
+  <p id="pickD"></p>
+  <div id="pickList"></div>
 </div>
 
 <div id="dock">
@@ -1283,7 +1291,18 @@ async function myServerHouse(c,u){                                    // 서버�
   const r=await c.from('village_houses').select('house_no').eq('user_id',u.id).maybeSingle();
   if(r.error)return null; return r.data?+r.data.house_no:0;
 }
-function freeHouse(){for(let n=1;n<=16;n++)if(!TAKEN.has(n))return n;return 0}   // 서버에 주인이 없는 가장 앞 번호
+/* 12-26 사용자("그렇게 바꿔"): 임시 집 자리에 그사이 주인이 생기면 아무 데나 옮기지 않고 빈 집을 직접 고르게 한다(계속 살 집이라서).
+   고를 때까지 닫지 않는다(마을을 눌러도 안 닫힘). 빈 집이 없으면 false */
+function pickHouse(title,desc,onPick){
+  const free=[];for(let n=1;n<=16;n++)if(!TAKEN.has(n))free.push(n);
+  if(!free.length)return false;
+  $('pickT').textContent=title;$('pickD').textContent=desc;
+  const box=$('pickList');box.innerHTML='';
+  free.forEach(n=>{const b=document.createElement('button');b.textContent=n+'호';
+    b.onclick=()=>{box.querySelectorAll('button').forEach(x=>x.disabled=true);$('pickSheet').classList.remove('on');onPick(n)};box.appendChild(b)});
+  if(viewMode!=='all'){viewMode='all';$('bView').textContent='따라가기';$('bView').classList.remove('on');computeView()}   // 집 위치가 보이게 마을 전체로
+  closeSheets();$('pickSheet').classList.add('on');return true;
+}
 async function adopt(no,moving){                                      // moving: 임시 집을 계정으로 올리는 중(그 집이 찼으면 다른 빈 집으로)
   const c=await authClient(), u=auth.user;
   if(c&&u&&houseTable!==false){
@@ -1293,8 +1312,8 @@ async function adopt(no,moving){                                      // moving:
       if(mine)return keepHouse(mine,'이미 '+mine+'호가 우리 집이에요 · 집은 한 사람에 한 채예요');
       try{sessionStorage.removeItem(ADOPT_KEY)}catch(e){}
       TAKEN.add(no);
-      if(moving){await loadTaken();TAKEN.add(no);const f=freeHouse();
-        if(f&&moving<4)return adopt(f,moving+1);
+      if(moving){await loadTaken();TAKEN.add(no);
+        if(pickHouse(no+'호에 그사이 이웃이 왔어요','로그인하는 사이 다른 분이 '+no+'호를 분양받았어요. 내 아이 방과 발도장은 그대로 계정에 저장되니까, 계속 살 집만 골라 주세요.',n=>adopt(n,2)))return;
         return toast('빈 집이 없어서 계정에 집을 올리지 못했어요 · 지금 집은 이 기기에서만 보여요',5000)}
       toast(no+'호는 방금 다른 분이 분양받았어요 · 다른 빈 집을 골라 주세요',4000);return;
     }
@@ -1305,7 +1324,7 @@ async function adopt(no,moving){                                      // moving:
   const gift=!w.once.adopt; if(gift){w.once.adopt=1;w.kk+=ADOPT_REWARD;saveWallet(w)}
   if(PW){PW.send('once','adopt');await PW.idle(3000)}              // 로그인했으면 계정 지갑에도(서버가 계정마다 한 번만 줌) — 새로고침 전에 보내 둔다
   const temp=!u;                                                      // 로그인 전 = 임시 집
-  keepHouse(no,moving?(no===MY_HOUSE?no+'호를 계정에 저장했어요 · 이제 다른 기기에서도 우리 집이에요':MY_HOUSE+'호에 그사이 이웃이 와서 '+no+'호로 옮겨 계정에 저장했어요 · 방과 발도장은 그대로예요')
+  keepHouse(no,moving?(no===MY_HOUSE?no+'호를 계정에 저장했어요 · 이제 다른 기기에서도 우리 집이에요':no+'호로 정해서 계정에 저장했어요 · 방과 발도장은 그대로예요')
     :no+'호에 들어왔어요 · 여기가 이제 우리 집이에요'+(gift?' · 첫 분양 선물 발도장 '+ADOPT_REWARD+'개':'')+(temp?' · 로그인하면 계정에 저장돼요':''));
 }
 const ADOPT_REWARD=40;
@@ -1357,8 +1376,9 @@ async function authBoot(){                                            // 로그�
   if(!pend&&!hasSession&&!/[?&]code=/.test(location.search)){        // 로그인한 적 없으면 SDK도 안 불러옴(발도장은 이 기기 지갑)
     if(PW)PW.boot(null);
     if(TEMP_HOUSE&&houseTable&&TAKEN.has(MY_HOUSE)){                   // 임시 집에 그사이 진짜 주인이 생김 → 다른 빈 집으로(방·텃밭·발도장은 이 기기 것 그대로)
-      const f=freeHouse();
-      if(f)return keepHouse(f,MY_HOUSE+'호에 새 이웃이 와서 '+f+'호로 옮겼어요 · 방과 발도장은 그대로예요 · 로그인하면 집이 계정에 저장돼요');
+      const old=MY_HOUSE;
+      if(pickHouse(old+'호에 새 이웃이 왔어요','그사이 다른 분이 '+old+'호를 분양받았어요. 내 아이 방과 텃밭, 발도장은 그대로니까 새로 살 집만 골라 주세요.',
+        n=>keepHouse(n,n+'호로 옮겼어요 · 방과 발도장은 그대로예요 · 로그인하면 집이 계정에 저장돼요')))return;
       toast('빈 집이 다 찼어요 · 지금 집은 이 기기에서만 보여요',5000);
     }
     return}
