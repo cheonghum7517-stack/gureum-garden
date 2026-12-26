@@ -25,6 +25,22 @@
   const FIND_BY={}; FINDS.forEach(f=>FIND_BY[f.id]=f);
   const DEX_FINDS=FINDS.filter(f=>f.id!=='worm').map(f=>f.id);         // 땅속 도감 6종
   const ACORN_TRADE=['cheese',5];                                      // 도토리 5개 → 치즈볼 1개
+  /* 아이 효과(12-26 사용자: 아이는 일하지 않고 옆에서 같이 논다, "약간 악세서리 효과마냥").
+     친밀도(방에서 간식을 먹으면 참) 10단계. 1~3단계에서 재롱(앉아·손·하이파이브)을 배우는 문턱과 같다.
+     같이 파기 = 땅 팔 때 아이가 보물을 하나 더 찾을 확률 · 먼저 짖기 = 입질 때 짖어 줘서 놓칠 확률이 준다(%p) · 킁킁 찾기 = 물 줄 때 씨앗 봉투 확률.
+     친밀도 저장: 방 gureum_room3d_bond_v1.aff(이 기기) + 지갑 prof.bond(계정은 서버가 셈). 둘 중 큰 값을 쓴다 */
+  const BOND_SNACK={sweetpotato:6,jerky:10,cheese:8,strawberry:5,watermelon:5,cake:25};   // room3d.html 과 같게
+  const BOND_LV=[15,40,80,140,220,320,450,600,800,1000];
+  const bondLevel=a=>{let l=0;while(l<BOND_LV.length&&(a|0)>=BOND_LV[l])l++;return l};
+  const PUP_FX=[[0,0,0],[2,0,0],[2,1,0],[3,1,3],[4,2,3],[5,2,5],[6,3,5],[7,3,7],[8,4,7],[9,4,9],[10,5,10]];   // 단계마다 [같이 파기 %, 먼저 짖기 %p, 킁킁 찾기 %]
+  const PUP_SKILLS=[{i:0,n:'같이 파기',d:'땅 팔 때 아이도 옆에서 파다가 보물을 하나 더 찾아요',f:v=>'보물 하나 더 '+v+'%'},
+    {i:1,n:'먼저 짖기',d:'입질이 오면 아이가 먼저 짖어 줘요',f:v=>'놓칠 확률 -'+v+'%'},
+    {i:2,n:'킁킁 찾기',d:'물 줄 때 아이가 밭을 킁킁하다 씨앗 봉투를 찾아요',f:v=>'씨앗 봉투 '+v+'%'}];
+  const pupFx=a=>PUP_FX[bondLevel(a)];
+  const pupUnlock=i=>PUP_FX.findIndex(r=>r[i]>0);                      // 그 효과가 처음 생기는 단계
+  function rollFind(noWorm){                                           // 땅속 표에서 하나 뽑기(아이는 지렁이 말고)
+    const list=noWorm?FINDS.filter(f=>f.id!=='worm'):FINDS, tot=list.reduce((a,f)=>a+f.p,0);
+    let x=Math.random()*tot;for(const f of list){if(x<f.p)return f;x-=f.p}return list[list.length-1]}
   const BAITS={
     basic:      {n:'지렁이',      esc:0.30,unc:1,rare:1,how:'발도장 1개 · 연못가 땅파기로 공짜', fx:'효과 없음'},
     carrot:     {n:'당근 미끼',   esc:0.15,unc:1,rare:1,how:'당근 1개 → 2개',   fx:'놓칠 확률 15%'},
@@ -87,13 +103,15 @@
     let ok=true,why='',got=null;
     if(act==='buy_bait'){if(w.kk<BAIT_COST){ok=false;why='not enough'}else{w.kk-=BAIT_COST;bagAdd(w,'bait:basic',1)}}
     else if(act==='dig'){if(now-(p.dig_at||0)<10*workMul(p.pts.dig)-0.6){ok=false;why='too fast'}else{p.dig_at=now;xp(DIG_XP);cnt('dig');
-      let x=Math.random(),f=FINDS[0];for(const it of FINDS){if(x<it.p){f=it;break}x-=it.p}
-      if(f.id==='worm'){bagAdd(w,'bait:basic',1);got='worm'}
-      else{const first=!w.once['find:'+f.id];w.once['find:'+f.id]=1;
-        if(f.id==='seed'){const cs=Object.keys(CROP_DAYS),c=cs[Math.floor(Math.random()*cs.length)];bagAdd(w,'seed:'+c,1);got='seed:'+c}
-        else{bagAdd(w,'find:'+f.id,1);got=f.id}
-        xp(f.xp||0);if(f.id==='cloud')p.ttl.cloud=1;if(first)got+=':new'}}}
-    else if(act==='water'){if(now-(p.water_at||0)<8){ok=false;why='too fast'}else{p.water_at=now;xp(WATER_XP)}}
+      const give=f=>{if(f.id==='worm'){bagAdd(w,'bait:basic',1);return'worm'}
+        const first=!w.once['find:'+f.id];w.once['find:'+f.id]=1;let g;
+        if(f.id==='seed'){const cs=Object.keys(CROP_DAYS),c=cs[Math.floor(Math.random()*cs.length)];bagAdd(w,'seed:'+c,1);g='seed:'+c}
+        else{bagAdd(w,'find:'+f.id,1);g=f.id}
+        xp(f.xp||0);if(f.id==='cloud')p.ttl.cloud=1;return first?g+':new':g};
+      got=give(rollFind(false));
+      if(Math.random()*100<pupFx(p.bond)[0])got+='|'+give(rollFind(true))}}     // 아이 효과: 같이 파기(답 뒤에 '|아이가 찾은 것')
+    else if(act==='water'){if(now-(p.water_at||0)<8){ok=false;why='too fast'}else{p.water_at=now;xp(WATER_XP);
+      if(Math.random()*100<pupFx(p.bond)[2]){const cs=Object.keys(CROP_DAYS),c=cs[Math.floor(Math.random()*cs.length)];bagAdd(w,'seed:'+c,1);w.once['find:seed']=1;got='seed:'+c}}}   // 아이 효과: 킁킁 찾기
     else if(act==='trade_bait'){const t=TRADES[arg];if(!t)return{ok:false,why:'bad key',w};if((w.bag['crop:'+arg]|0)<1){ok=false;why='empty'}else{bagAdd(w,'crop:'+arg,-1);bagAdd(w,'bait:'+t[0],t[1])}}
     else if(act==='fish'){
       const kind=String(arg).split(':')[0],b=BAITS[kind],k='bait:'+kind;if(!b)return{ok:false,why:'bad key',w};
@@ -101,7 +119,7 @@
       else if(now-(p.fish_at||0)<9*workMul(p.pts.fish)-0.6){ok=false;why='too fast'}
       else{bagAdd(w,k,-1);p.fish_at=now;xp(1);
         if(/:miss$/.test(arg)){}
-        else if(Math.random()<b.esc)why='escaped';
+        else if(Math.random()<b.esc-pupFx(p.bond)[1]/100)why='escaped';   // 아이 효과: 먼저 짖기
         else{const x=Math.random(),r=x<0.001*b.rare?3:x<0.011*b.rare?2:x<0.011*b.rare+0.12*b.unc?1:0;
           const pool=Object.keys(FISH).filter(id=>FISH[id]===r);got=pool[Math.floor(Math.random()*pool.length)];
           bagAdd(w,'fish:'+got,1);if(!w.once['fish:'+got])xp(FIRST_XP);w.once['fish:'+got]=1;xp(FXP[r]);cnt('fish');
@@ -127,6 +145,6 @@
     else return{ok:false,why:'bad act',w};
     return{ok,why,got,w};
   }
-  window.GureumGame={FISH,PRICE,FXP,FIRST_XP,PLANT_XP,WATER_XP,DIG_XP,HARVEST_XP_DAY,CROP_DAYS,sellXp,FINDS,FIND_BY,DEX_FINDS,ACORN_TRADE,SELL_MAX,BAIT_COST,BAITS,TRADES,SNACK_TRADES,MAX_LV,need,levelOf,xpAt,SKILLS,SKILL_MAX,walkSpeed,workMul,
+  window.GureumGame={BOND_SNACK,BOND_LV,bondLevel,PUP_FX,PUP_SKILLS,pupFx,pupUnlock,FISH,PRICE,FXP,FIRST_XP,PLANT_XP,WATER_XP,DIG_XP,HARVEST_XP_DAY,CROP_DAYS,sellXp,FINDS,FIND_BY,DEX_FINDS,ACORN_TRADE,SELL_MAX,BAIT_COST,BAITS,TRADES,SNACK_TRADES,MAX_LV,need,levelOf,xpAt,SKILLS,SKILL_MAX,walkSpeed,workMul,
     LADDER,ONCE,ONCE_HOW,tierOf,titleText,titlesOwned,nickWhy,local};
 })();

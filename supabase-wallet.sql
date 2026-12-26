@@ -88,6 +88,8 @@ grant select on public.paw_wallets to authenticated;
 --   plant_seed <작물>           -   씨앗 봉투로 공짜 심기(가방 seed:<작물> -1), 경험치 2
 --   sell_find  <id>             n   땅속에서 찾은 것 팔기: 단추 3 · 도토리 1 · 조개 15 · 편지 40 · 구름 100, 종류마다 하루 20개
 --   trade_acorn -               -   도토리 5개 → 치즈볼 1개
+--   bond_sync  <친밀도 수>       -   이 기기 친밀도를 계정으로 한 번(서버 값보다 클 때만, 1000까지). 간식 use 하면 친밀도 +, 취소 give 하면 -  (12-26 아이 효과)
+--   water      -                -   물 주기: 경험치 2, 아이 효과 '킁킁 찾기'로 씨앗 봉투면 got=seed:<작물>
 --   trade_bait <작물>           -   미끼 바꾸기: 당근 1→당근 미끼 2, 고구마 1→고구마 떡밥 2, 단호박 1→단호박 경단(good) 1, 블루베리 1→블루베리 경단 1
 --   fish       <미끼>[:miss]    -   던지기 한 번(하루 제한 없음): 미끼 1개 씀. :miss(못 당김)가 아니면 놓칠 확률을 굴리고,
 --                                  안 놓치면 서버가 물고기를 정해 가방에 fish:<id> +1. 답에 got=<id> 또는 why='escaped'
@@ -152,6 +154,14 @@ declare
   fprices constant jsonb := '{"button":3,"acorn":1,"shell":15,"letter":40,"cloud":100}';
   c_acorn constant int := 5;                                          -- 도토리 5개 → 치즈볼 1개
   gx    int;
+  -- 아이 효과(12-26, game-rules.js 와 같게): 친밀도 prof.bond 10단계 → [같이 파기 %, 먼저 짖기 %p, 킁킁 찾기 %]
+  bond_snack constant jsonb := '{"sweetpotato":6,"jerky":10,"cheese":8,"strawberry":5,"watermelon":5,"cake":25}';
+  bond_lv   constant int[] := array[15,40,80,140,220,320,450,600,800,1000];
+  pup_fx    constant jsonb := '[[0,0,0],[2,0,0],[2,1,0],[3,1,3],[4,2,3],[5,2,5],[6,3,5],[7,3,7],[8,4,7],[9,4,9],[10,5,10]]';
+  c_bond_imp constant int := 1000;                                    -- 이 기기 친밀도를 계정으로 한 번 옮길 때 상한
+  blv   int := 0;
+  fx    jsonb;
+  dg    text;
   bad_words constant text[] := array['시발','씨발','ㅅㅂ','병신','ㅂㅅ','좆','존나','개새','새끼','fuck','shit','bitch','운영자','관리자','admin'];
   pf    jsonb;
   pts   jsonb;
@@ -179,6 +189,8 @@ begin
   pf  := pf || jsonb_build_object('ttl', coalesce(pf -> 'ttl', '{}'::jsonb));
   pts := coalesce(pf -> 'pts', '{}'::jsonb);
   cn  := coalesce(pf -> 'cnt', '{}'::jsonb);
+  select count(*) into blv from unnest(bond_lv) t(x) where coalesce((pf ->> 'bond')::int, 0) >= t.x;   -- 친밀도 단계
+  fx  := pup_fx -> blv;
 
   -- 가방 칸 이름: 간식 id · mem:<소품> · crop:<작물> (영문 소문자·숫자·_ 만)
   key := coalesce(arg, '');
@@ -260,6 +272,17 @@ begin
     if cnt < 1 then ok := false; why := 'empty';
     elsif cnt = 1 then w.bag := w.bag - key;
     else w.bag := w.bag || jsonb_build_object(key, cnt - 1); end if;
+    if ok and bond_snack ? key then                                    -- 간식 주기: 친밀도(취소하면 give 에서 도로 뺌)
+      pf := pf || jsonb_build_object('bond', coalesce((pf ->> 'bond')::int, 0) + (bond_snack ->> key)::int);
+    end if;
+
+  elsif act = 'bond_sync' then                                         -- 이 기기 친밀도를 계정으로 한 번: 서버 값보다 클 때만 올림(낮추지 않음), 1000까지
+    if w.once ? 'bondimp' then ok := false; why := 'already';
+    elsif key !~ '^[0-9]{1,7}$' then return jsonb_build_object('ok', false, 'why', 'bad key');
+    else
+      w.once := w.once || '{"bondimp":1}'::jsonb;
+      pf := pf || jsonb_build_object('bond', greatest(coalesce((pf ->> 'bond')::int, 0), least(key::int, c_bond_imp)));
+    end if;
 
   elsif act = 'give' then
     if n is null or n < 1 or n > (case when key like 'crop:%' then 2 else 1 end)
@@ -271,6 +294,9 @@ begin
     else
       w.free_n := w.free_n + n;
       w.bag := w.bag || jsonb_build_object(key, coalesce((w.bag ->> key)::int, 0) + n);
+      if bond_snack ? key then                                           -- 간식 취소: 준 친밀도 도로 빼기
+        pf := pf || jsonb_build_object('bond', greatest(0, coalesce((pf ->> 'bond')::int, 0) - n * (bond_snack ->> key)::int));
+      end if;
       if key like 'crop:%' then                                          -- 수확: 경험치 = 기른 날 × 10, 수확 횟수 +1
         pf := jsonb_set(pf, '{xp}', to_jsonb(coalesce((pf ->> 'xp')::bigint, 0) + 10 * coalesce((crop_days ->> substr(key, 6))::int, 1)));
         cn := jsonb_set(cn, '{harvest}', to_jsonb(coalesce((cn ->> 'harvest')::int, 0) + 1));
@@ -316,7 +342,14 @@ begin
     else
       pf := pf || jsonb_build_object('dig_at', nowt, 'xp', coalesce((pf ->> 'xp')::bigint, 0) + 2);
       cn := jsonb_set(cn, '{dig}', to_jsonb(coalesce((cn ->> 'dig')::int, 0) + 1));
-      roll := random(); got := 'worm'; gx := 0;
+      dg := '';
+      for i in 1..2 loop                                               -- 1번째: 내가 찾은 것 · 2번째: 아이 효과 '같이 파기'(지렁이 빼고)
+        if i = 2 then
+          exit when random() * 100 >= (fx ->> 0)::float8;
+          dg := got;
+          roll := 0.32 * random() + 0.68;                                -- 지렁이(0.68) 다음부터만 뽑기
+        else roll := random(); end if;
+      got := 'worm'; gx := 0;
       for j in 0..jsonb_array_length(finds) - 1 loop
         if roll < (finds -> j ->> 1)::float8 then got := finds -> j ->> 0; gx := (finds -> j ->> 3)::int; exit; end if;
         roll := roll - (finds -> j ->> 1)::float8;
@@ -337,6 +370,8 @@ begin
         if got = 'cloud' then pf := jsonb_set(pf, '{ttl,cloud}', '1', true); end if;                -- 칭호: 구름 캔 사람
         if mine then got := got || ':new'; end if;                                                    -- 답: 처음 찾은 것
       end if;
+      end loop;
+      if dg <> '' then got := dg || '|' || got; end if;                -- 답: '내 것|아이가 찾은 것'
     end if;
 
   elsif act = 'plant_seed' then                                        -- 땅에서 나온 씨앗 봉투로 공짜 심기
@@ -386,7 +421,15 @@ begin
 
   elsif act = 'water' then
     if nowt - coalesce((pf ->> 'water_at')::float8, 0) < 8 then ok := false; why := 'too fast';
-    else pf := pf || jsonb_build_object('water_at', nowt, 'xp', coalesce((pf ->> 'xp')::bigint, 0) + 2); end if;
+    else
+      pf := pf || jsonb_build_object('water_at', nowt, 'xp', coalesce((pf ->> 'xp')::bigint, 0) + 2);
+      if random() * 100 < (fx ->> 2)::float8 then                       -- 아이 효과: 킁킁 찾기(씨앗 봉투)
+        k := (array['carrot','sweetpotato','pumpkin','blueberry'])[1 + floor(random() * 4)::int];
+        w.bag := w.bag || jsonb_build_object('seed:' || k, coalesce((w.bag ->> ('seed:' || k))::int, 0) + 1);
+        w.once := w.once || '{"find:seed":1}'::jsonb;
+        got := 'seed:' || k;
+      end if;
+    end if;
 
   elsif act = 'trade_snack' then                                       -- 마을 상점: 수확물 → 간식(가방)
     if not (strades ? key) then return jsonb_build_object('ok', false, 'why', 'bad key'); end if;
@@ -421,7 +464,7 @@ begin
       if cnt = 1 then w.bag := w.bag - k; else w.bag := w.bag || jsonb_build_object(k, cnt - 1); end if;
       pf := pf || jsonb_build_object('fish_at', nowt, 'xp', coalesce((pf ->> 'xp')::bigint, 0) + 1);
       if key like '%:miss' then null;
-      elsif random() < (bt ->> 'esc')::float8 then why := 'escaped';     -- 당겼는데 놓침
+      elsif random() < (bt ->> 'esc')::float8 - (fx ->> 1)::float8 / 100 then why := 'escaped';     -- 당겼는데 놓침(아이 효과 '먼저 짖기'만큼 덜)
       else
         roll := random();
         rk := case when roll < 0.001 * (bt ->> 'rare')::float8 then 3

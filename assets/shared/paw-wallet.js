@@ -78,6 +78,10 @@
       }
     }                                                    // meta.uid가 다른 계정이면 그 계정 사본이라 옮기지 않음
     mode='account';
+    try{                                                 // 12-26 아이 효과: 이 기기 친밀도(방)가 계정보다 크면 계정으로 한 번 옮김(서버가 1000까지, 낮추지 않음)
+      var bl=jget('gureum_room3d_bond_v1'), la=bl&&typeof bl.aff==='number'?Math.floor(bl.aff):0;
+      if(la>(((w.prof||{}).bond)|0)&&!((w.once||{}).bondimp)) queue.push(['bond_sync',String(la),1]);
+    }catch(e){}
     if(queue.length){ apply(w); pump(); } else apply(w);
   }
 

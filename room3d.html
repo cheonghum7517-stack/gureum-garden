@@ -699,6 +699,11 @@
   .bond .tr i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#f0a98f,#e2725b)}
   .bond p{margin:7px 0 0;font-size:11px;font-weight:700;color:var(--ink2);line-height:1.4}
   body.night .bond{background:rgba(52,62,98,.8);border-color:rgba(160,175,215,.3)}
+  .bond .fx{margin-top:8px;display:flex;flex-direction:column;gap:4px}                       /* 12-26 아이 효과: 장비 칸처럼 */
+  .bond .fx div{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:5px 8px;background:rgba(255,255,255,.55)}
+  .bond .fx b{flex:0 0 62px;color:var(--ink);font-size:11.5px}.bond .fx span{flex:1}.bond .fx i{font-style:normal;font-weight:800;color:#c8643e}
+  .bond .fx div.off{opacity:.5}.bond .fx div.off i{color:var(--ink2)}
+  body.night .bond .fx div{background:rgba(38,46,76,.6)}
   .trickGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .trickCard{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid var(--line);background:#fffdf8;
     border-radius:14px;padding:8px 6px 9px;text-align:center;color:inherit;font:inherit}
@@ -747,7 +752,8 @@
     padding:9px 0;font:800 12px/1 inherit;color:var(--ink)}
   #guestNb.on{display:block}
 </style>
-<script src="/assets/shared/paw-wallet.js?v=20261223b"></script>
+<script src="/assets/shared/game-rules.js?v=20261226b"></script>
+<script src="/assets/shared/paw-wallet.js?v=20261226a"></script>
 <script src="/assets/shared/dog-look.js?v=20261225s"></script>
 <script src="/assets/shared/sound.js?v=20261225b"></script>
 </head>
@@ -6418,7 +6424,7 @@ function kkPop(t){
 }
 function todayKey(){ return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'}); }   // 한국 날짜(서버와 같게)
 if(PW){
-  PW.onSync(w=>{ wallet.kk=w.kk; wallet.bag=w.bag; wallet.once=w.once; wallet.day=w.day; wallet.care=w.care; if(w.prof) wallet.prof=w.prof; saveWallet(); });
+  PW.onSync(w=>{ wallet.kk=w.kk; wallet.bag=w.bag; wallet.once=w.once; wallet.day=w.day; wallet.care=w.care; if(w.prof) wallet.prof=w.prof; saveWallet(); bondMerge(); });
   PW.onReject(()=>showChip('발도장이 계정과 안 맞아서 계정 값으로 맞췄어요',2600));
 }
 /* 12-25: 다른 탭(마을)에서 지갑이 바뀌면 이 탭도 다시 읽는다. 안 그러면 방이 처음 읽은 옛 지갑을 통째로 저장해서
@@ -7050,6 +7056,13 @@ function bondData(){
   return (_bond=b);
 }
 function bondSave(){ try{ localStorage.setItem(BOND_KEY,JSON.stringify(bondData())); }catch(e){} }
+/* 12-26: 계정 친밀도(지갑 prof.bond, 서버가 셈)가 이 기기보다 크면 그 값으로(다른 기기에서 간식을 줬을 때). 낮추지는 않는다 */
+function bondMerge(){
+  if(VISIT) return;
+  const b=bondData(), sv=((wallet.prof||{}).bond)|0; if(sv<=b.aff) return;
+  b.aff=sv; for(const t of TRICKS) if(!b.learned[t.id]&&b.aff>=t.need){ b.learned[t.id]=dexKST(); b.seen[t.id]=1; }
+  bondSave(); trickPaintBtn(); if(trickOpen) renderTrick();
+}
 const trickBtnEl=document.getElementById('trickBtn');
 function trickPaintBtn(){ const b=bondData(); trickBtnEl.classList.toggle('new',TRICKS.some(t=>b.learned[t.id]&&!b.seen[t.id])); }
 /* 간식을 다 먹었을 때(eatSnackNow) 친밀도를 올리고, 문턱을 넘으면 재롱을 배운다 */
@@ -7083,10 +7096,14 @@ function renderTrick(){
   // 방 아이 이름(12-24부터 추모함과 따로) → 없으면 추모함 이름 → '아이'
   const name=String(dogMeta.name||'').trim().slice(0,12)||(shelfState.tiers.find(x=>x&&x.filled&&x.name)||{}).name||'아이';
   document.getElementById('trickSub').textContent='배운 재롱 '+TRICKS.filter(t=>b.learned[t.id]).length+' / '+TRICKS.length;
+  /* 12-26 아이 효과: 친밀도 10단계(GureumGame.BOND_LV, 1~3단계 = 재롱 문턱) · 단계마다 마을에서 같이 놀며 생기는 효과 */
+  const G=window.GureumGame, lv=G?G.bondLevel(b.aff):0, lo=lv&&G?G.BOND_LV[lv-1]:0, hi=G&&G.BOND_LV[lv]!=null?G.BOND_LV[lv]:0;
+  const fxRows=G?G.PUP_SKILLS.map(k=>{ const v=G.PUP_FX[lv][k.i]; return '<div'+(v?'':' class="off"')+'><b>'+k.n+'</b><span>'+k.d+'</span><i>'+(v?k.f(v):G.pupUnlock(k.i)+'단계부터')+'</i></div>'; }).join(''):'';
   bondBoxEl.innerHTML='<div class="hd"><svg viewBox="0 0 24 24"><path d="M12 20.6s-7.2-4.4-8.8-8.6C2.1 8.3 4 5.2 7 5.2c1.8 0 3.2 1 4.1 2.4.9-1.4 2.3-2.4 4.1-2.4 3 0 4.9 3.1 3.8 6.8-1.6 4.2-8.8 8.6-8.8 8.6z"/></svg>'+
-    dexEsc(josa(name,'과','와'))+' 친밀도<span>'+b.aff+(next?' / '+next.need:'')+'</span></div>'+
-    '<div class="tr"><i style="width:'+Math.min(100,Math.round(b.aff/top*100))+'%"></i></div>'+
-    '<p>'+(next?('간식을 주면 친밀도가 차요 · '+(next.need-b.aff)+' 더 차면 「'+next.name+'」'+josaEul(next.name)+' 배워요'):'재롱을 다 배웠어요! 간식을 줄수록 더 가까워져요')+'</p>';
+    dexEsc(josa(name,'과','와'))+' 친밀도'+(G?' '+lv+'단계':'')+'<span>'+b.aff+(hi?' / '+hi:(next?' / '+next.need:''))+'</span></div>'+
+    '<div class="tr"><i style="width:'+(G?(hi?Math.min(100,Math.round((b.aff-lo)/(hi-lo)*100)):100):Math.min(100,Math.round(b.aff/top*100)))+'%"></i></div>'+
+    '<p>'+(next?('간식을 주면 친밀도가 차요 · '+(next.need-b.aff)+' 더 차면 「'+next.name+'」'+josaEul(next.name)+' 배워요'):hi?('간식을 주면 친밀도가 차요 · '+(hi-b.aff)+' 더 차면 '+(lv+1)+'단계, 마을에서 아이 효과가 커져요'):'친밀도 끝 단계예요! 마을에서 아이 효과가 가장 커요')+'</p>'+
+    (fxRows?'<div class="fx">'+fxRows+'</div>':'');
   let missing=false;
   trickGridEl.innerHTML=TRICKS.map(t=>{
     const on=!!b.learned[t.id], url=trickImg(t); if(!url) missing=true;
