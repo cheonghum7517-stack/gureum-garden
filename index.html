@@ -511,7 +511,7 @@ function blobPath(e,n=160){const p=new THREE.Path();p.curves=blobShape(e,n).curv
   // 잔디: 펠트 잔디 그림(12-22)을 2.2m마다 반복. 12-26 파스텔 톤으로 조금 밝고 따뜻하게
   const gt=new THREE.TextureLoader().load('assets/village/grass_felt.webp'); gt.colorSpace=THREE.SRGBColorSpace;
   gt.wrapS=gt.wrapT=THREE.RepeatWrapping; gt.repeat.set(1/2.2,1/2.2); gt.anisotropy=renderer.capabilities.getMaxAnisotropy();
-  mat.grass=M('#eef0d2',{map:gt,roughness:1});
+  mat.grass=M('#f7f0e4',{map:gt,roughness:1});
   const isl=new THREE.Mesh(g,[mat.grass,mat.grassSide]); isl.receiveShadow=true; ground.add(isl);
   isl.position.y=-0.15;
   isl.userData.ground=true; pickables.push(isl);
@@ -531,7 +531,7 @@ function ribbon(pts,w,closed){       // 굽은 길: 점들을 따라 납작한 �
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
   const m=new THREE.Mesh(g,Object.assign(mat.road.clone(),{side:THREE.DoubleSide}));m.position.y=0.022;m.receiveShadow=true;ground.add(m);m.userData.ground=true;pickables.push(m);
 }
-const roadR=a=>ROAD_R*(1+0.035*Math.sin(2*a+0.7)+0.025*Math.sin(4*a+2.0));
+const roadR=a=>ROAD_R*(1+0.05*Math.sin(2*a+0.7)+0.04*Math.sin(3*a+2.0)+0.015*Math.sin(5*a+1.1));   // 덜 반듯한 고리(집 바닥과 0.7m 이상 떨어지게 맞춤)
 // 고리 길 한 바퀴 + 연못 데크·다리로 들어가는 샛길 넷 + 아래 정류장으로 내려가는 길
 ribbon(Array.from({length:24},(_,i)=>{const a=i/24*Math.PI*2;return[Math.cos(a)*roadR(a),Math.sin(a)*roadR(a)]}),1.15,true);
 const ROAD_TOP=-11, ROAD_BOT=11, ROAD_SIDE=11, COL_Z=[];   // (옛 이름 유지, 쓰지 않음)
@@ -572,7 +572,7 @@ function waterMat(){
       void main(){vec2 p=vP;
         float a=fbm(p*.35+vec2(uT*.02,uT*.013)), b=vn(p*1.6+vec2(-uT*.18,uT*.11)), c=vn(p*2.7+vec2(uT*.14,uT*.2));
         float w=a*.65+b*.25+c*.1;
-        vec3 day=mix(vec3(.35,.67,.74),vec3(.62,.86,.86),smoothstep(.35,.75,w));
+        vec3 day=mix(vec3(.50,.77,.82),vec3(.76,.91,.91),smoothstep(.35,.75,w));   // 12-26 파스텔 물빛
         vec3 nit=mix(vec3(.09,.15,.28),vec3(.17,.27,.42),smoothstep(.35,.75,w));
         float rip=smoothstep(.62,.7,vn(p*3.2+vec2(uT*.25,-uT*.15)+a*2.))*.55;          // 잔물결 결
         float sp=vn(p*11.+uT*.5)*vn(p*17.-uT*.37); sp=smoothstep(.46+uN*.14,.62+uN*.12,sp)*(.55+.45*sin(uT*5.+p.x*31.+p.y*17.));
@@ -685,8 +685,8 @@ function waterMat(){
         float lI,tw; vec2 lp=base*6.5+dir*uT*.03;                          // 아주 높이 떠 있어서 땅 무늬는 잘게
         vec3 gD=land(lp,far,uN,lI,tw);
         if(uHas>.5){                                                        // 12-26 뮤즈가 그린 한 바퀴 풍경 띠(실사·파스텔): 1시간에 한 바퀴, 모두 같은 자리
-          vec2 su=vec2(base.x*.05+uT/3600., base.y*.13+.2);
-          vec3 sc=texture2D(uStrip,su).rgb; gD=mix(sc,gD,far*.55); lI=1.;}
+          vec2 su=vec2(base.x*.16+uT/3600., base.y*.41+.2);
+          vec3 sc=texture2D(uStrip,su).rgb; gD=mix(sc,sc*.9+.1,far*.5); lI=1.;}
         // 구름: 땅보다 가까워 더 빨리 흐름(떠가는 느낌)
         vec2 q=base*.62+dir*uT*.018;
         float f=fbm(q), fl=fbm(q+vec2(-.05,.06));
@@ -738,8 +738,8 @@ function skyTick(dt,n){
 const HOUSES=[];
 const addH=(no,x,z)=>HOUSES.push({no,x,z,face:'s',px:x+2.1,pz:z});
 // 12-26: 고리 길 바깥 12채(왼쪽 위부터 시계 방향 1~12) + 안쪽 4채(13~16), 2~3채씩 모여 있게. [각도°, 반지름] = 집+밭 한 쌍의 가운데
-[[-150,14.6],[-120,14.4],[-98,14.8],[-76,14.4],[-42,13.6],[-17,14.0],[12,14.2],[36,14.0],[63,14.0],[117,14.2],[144,14.4],[167,14.6],
- [-128,7.8],[-52,7.6],[14,8.0],[162,7.6]].forEach(([d,r],k)=>{const a=d*Math.PI/180;addH(1+k,+(Math.cos(a)*r-1.05).toFixed(2),+(Math.sin(a)*r).toFixed(2))});
+[[-144,14.95],[-120,14.4],[-98,14.8],[-76,14.4],[-42,13.6],[-14,14.7],[12,15.0],[36,14.15],[63,14.0],[117,14.2],[144,14.4],[167,14.6],
+ [-128,7.8],[-52,7.45],[14,8.1],[162,7.6]].forEach(([d,r],k)=>{const a=d*Math.PI/180;addH(1+k,+(Math.cos(a)*r-1.05).toFixed(2),+(Math.sin(a)*r).toFixed(2))});
 const FACE={s:0,e:Math.PI/2,n:Math.PI,w:-Math.PI/2};      // 로컬 +z(앞)를 돌리는 각
 const FACEV={s:[0,1],e:[1,0],n:[0,-1],w:[-1,0]};
 
@@ -990,8 +990,7 @@ const TREES=OBST;
   window.__okSpot=okSpot;
   // 연못 데크·다리 끝에서 고리 길까지 샛길 넷 + 고리 길에서 정류장까지
   {const nE=lakeR(0)+0.5, nW=lakeR(Math.PI)+0.5, nN=lakeR(-Math.PI/2)+0.5, nS=lakeR(Math.PI/2)+0.5;
-   strip(nE,0,roadR(0),0,0.8); strip(-nW,0,-roadR(Math.PI),0,0.8); strip(0,-nN,0,-roadR(-Math.PI/2),0.8); strip(0,nS,0,roadR(Math.PI/2),0.8);
-   strip(0,roadR(Math.PI/2),STOP.x,STOP.z,0.9)}
+   ribbon([[0,nS-0.2],[0.25,nS+2.2],[-0.35,roadR(Math.PI/2)],[0.3,roadR(Math.PI/2)+2.2],[STOP.x,STOP.z]],0.85,false)}   // 바둑판처럼 안 보이게 남쪽 한 줄만, 살짝 굽게
   // 꽃밭: 집 앞 양옆·길가에 작은 꽃 무더기(파스텔). 몽실 솜구름 덤불: 섬 가장자리 잔디
   {const fg=new THREE.SphereGeometry(0.075,6,5), rf=mulberry(29), fcols=['#f6b8c8','#fff0b8','#cdb8ee','#f8c7a4','#ffffff','#b8e0d0'].map(c=>M(c));
    const lg=new THREE.SphereGeometry(0.1,6,5), leafM=M('#9fbf7a');
@@ -2681,6 +2680,7 @@ function tick(now){
   paintLevel(); setTimeout(paintHouseNames,2500);                    // 레벨 칩·내 이름표, 집 위 별명(10-5)                                  // 함께 있는 마을(10-3) — 화면이 뜬 뒤에 붙음
   requestAnimationFrame(t=>{last=t;tick(t)});
 })();
+if(/[?&]qa=1/.test(location.search))window.__scene=scene;
 window.__walkTest=()=>{const out=[],T=[];HOUSES.forEach(h=>{T.push(['문'+h.no,h.door]);T.push(['밭'+h.no,h.plotFront])});
   T.push(['연못',FISH],['상점',SHOP.door],['정류장',STOP],['건의함',{x:SUG.x,z:SUG.z+0.7}],['게시판',{x:BOARD.x,z:BOARD.z+0.7}]);
   for(let i=0;i<24;i++){const a=i/24*Math.PI*2,r=islandR(a)-0.35;T.push(['둑'+i,{x:Math.cos(a)*r,z:Math.sin(a)*r}])}
