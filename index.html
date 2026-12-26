@@ -869,20 +869,23 @@ HOUSES.forEach(h=>{makeHouse(h);makePlot(h)});
 /* ---------- 6. 연못(저수지 느낌 큰 물, 낚시터)·구름 정류장·나무 ---------- */
 const LAKE={rx:4.3,rz:4.3};
 const FOOT=0.06;                                       // 발을 길(두께 0.04)·물가 위로 살짝 올려 그림 발이 묻히지 않게
-const BOARD_Y=0.24, PLAT=0.95, ARCH=0.5;              // 데크 높이 · 가운데 정자 반폭 · 다리 아치 높이
-const bridgeY=t=>BOARD_Y+ARCH*Math.sin(Math.PI*t);     // 동서 다리: 정자(t=0)→물가(t=1)
+const BOARD_Y=0.2;                                     // 데크 높이
+/* 12-26 사용자 "십자데크말고 저렇게 해도 될듯": 시안처럼 연못 왼쪽 위 물가에 붙은 네모 나무 데크 하나(짧은 잔교 + 넓은 판, 세 면 낮은 난간).
+   데크 좌표: s = 물가에서 연못 안쪽으로 들어간 거리, t = 옆 방향 */
+const DECK={a:-2.3,cw:0.45,c0:-0.55,c1:0.55,p1:2.35,pw:1.25};
+DECK.ux=Math.cos(DECK.a); DECK.uz=Math.sin(DECK.a); DECK.rb=0;     // rb(물가 반지름)는 lakeR 정해진 뒤 채움
+const deckST=(x,z)=>({s:DECK.rb-(x*DECK.ux+z*DECK.uz), t:-x*DECK.uz+z*DECK.ux});
+const onDeck=(x,z)=>{const {s,t}=deckST(x,z);return (s>DECK.c0&&s<=DECK.c1+0.05&&Math.abs(t)<DECK.cw)||(s>DECK.c1&&s<DECK.p1&&Math.abs(t)<DECK.pw)};
+const deckXZ=(sv,tv)=>({x:(DECK.rb-sv)*DECK.ux-tv*DECK.uz, z:(DECK.rb-sv)*DECK.uz+tv*DECK.ux});
 const inLake=(x,z)=>Math.hypot(x,z)<lakeR(Math.atan2(z,x))+0.4;
-const onNS=(x,z)=>Math.abs(x)<0.42;                     // 남북 데크 위(연못 안에서)
-const onEW=(x,z)=>Math.abs(z)<0.42;                     // 동서 다리 위
-const onPlat=(x,z)=>Math.abs(x)<PLAT-0.1&&Math.abs(z)<PLAT-0.1;
 function heightAt(x,z){                                 // 서 있는 바닥 높이
   if(!inLake(x,z))return 0;
-  if(onPlat(x,z)||onNS(x,z))return BOARD_Y;
-  if(onEW(x,z)){const L=(x<0?lakeR(Math.PI)+0.5:lakeR(0)+0.5)-PLAT;const t=Math.min(1,Math.max(0,(Math.abs(x)-PLAT)/L));return bridgeY(t)}
+  if(onDeck(x,z)){const s=deckST(x,z).s;return BOARD_Y*Math.min(1,Math.max(0,(s+0.4)/0.5))}   // 잔교 입구는 살짝 오르막
   return 0;
 }
 const nearWater=(x,z)=>Math.hypot(x,z)<lakeR(Math.atan2(z,x))+1.0||nearRing(x,z);   // 물가·데크·다리·가장자리 둑길 어디서나 낚시
 const lakeR=a=>4.3*(1+0.06*Math.sin(3*a+1)+0.04*Math.sin(5*a+2.2)+0.025*Math.sin(9*a+0.4));  // 들쭉날쭉한 물가
+DECK.rb=lakeR(DECK.a);
 function lakeShape(k,add){const sh=new THREE.Shape();for(let i=0;i<=96;i++){const a=i/96*Math.PI*2,r=lakeR(a)*k+add;
   const x=Math.cos(a)*r,y=Math.sin(a)*r;i?sh.lineTo(x,y):sh.moveTo(x,y)}return sh}
 function flat(sh,m,y){const g=new THREE.ShapeGeometry(sh,1);g.rotateX(Math.PI/2);const o=new THREE.Mesh(g,m);o.position.y=y;o.receiveShadow=true;scene.add(o);return o}
@@ -895,41 +898,42 @@ function flat(sh,m,y){const g=new THREE.ShapeGeometry(sh,1);g.rotateX(Math.PI/2)
   // 물가 돌(저수지 둑 느낌)
   const sg=new THREE.SphereGeometry(1,9,7); const rnd=mulberry(11);
   const stoneM=[M('#cfc3ab'),M('#bfb29a'),M('#ddd2bd')];
-  for(let i=0;i<64;i++){const a=i/64*Math.PI*2+rnd()*0.05; if([0,Math.PI/2,Math.PI,Math.PI*1.5,Math.PI*2].some(q=>Math.abs(a-q)<0.17))continue;      // 데크·다리 닿는 자리 비움
+  for(let i=0;i<64;i++){const a=i/64*Math.PI*2+rnd()*0.05; {const d=Math.abs(((a-DECK.a)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);if(d<0.2||Math.abs(a-Math.PI/2)<0.12)continue}      // 데크·남쪽 길 닿는 자리 비움
     const r=lakeR(a)+0.18+rnd()*0.12, s=0.13+rnd()*0.13;
     const st=new THREE.Mesh(sg,stoneM[i%3]);st.scale.set(s*1.3,s*0.6,s);st.position.set(Math.cos(a)*r,0.05,Math.sin(a)*r);
     st.rotation.y=rnd()*3;st.castShadow=true;scene.add(st)}
   // 갈대 무더기
   const rg=new THREE.CylinderGeometry(0.018,0.026,1,5), rM=M('#9aa86a'), hM=M('#a7865a');
-  [0.7,1.05,2.2,2.6,3.8,4.25,5.3,5.85].forEach((a,k)=>{const r=lakeR(a)-0.15;const cx=Math.cos(a)*r,cz=Math.sin(a)*r;
+  [0.7,1.05,2.2,2.6,3.25,4.75,5.3,5.85].forEach((a,k)=>{const r=lakeR(a)-0.15;const cx=Math.cos(a)*r,cz=Math.sin(a)*r;
     for(let i=0;i<9;i++){const h=0.45+rnd()*0.35;const g=new THREE.Mesh(rg,rM);g.scale.y=h;
       g.position.set(cx+(rnd()-.5)*0.5,0.07+h/2,cz+(rnd()-.5)*0.5);g.rotation.z=(rnd()-.5)*0.25;g.castShadow=true;scene.add(g);
       if(i%3===0){const t=new THREE.Mesh(rg,hM);t.scale.set(1.8,0.14,1.8);t.position.set(g.position.x,0.07+h,g.position.z);scene.add(t)}}});
-  // 연못을 가로지르는 길: 남북 나무 데크 + 동서 아치 다리, 가운데 정자 쉼터
-  const railM=M('#b8644a'), deckM=M('#a8744c'), deckD=M('#8a5a38');
+  // 12-26 시안 데크: 물가에서 나온 짧은 잔교 + 넓은 네모 판(널빤지 결), 물 쪽 세 면에 낮은 난간, 물속 기둥
+  const railM=M('#c08a62'), deckM=M('#b98559'), deckM2=M('#a87650'), deckD=M('#7e5636');
   const tag=o=>o.traverse(m=>{if(m.isMesh){m.userData.place={kind:'lake'};pickables.push(m)}});
-  const nsLen=lakeR(-Math.PI/2)+lakeR(Math.PI/2)+1.0, nsZ=(lakeR(Math.PI/2)-lakeR(-Math.PI/2))/2;
-  { const g=new THREE.Group();
-    const d=box(0.9,0.1,nsLen,deckM); d.position.y=BOARD_Y-0.05; g.add(d);
-    // 가운데 쉼터 바닥 위에는 난간을 두지 않음(12-23 사용자: 쉼터에 선 캐릭터와 겹침) — 데크 바닥은 그대로
-    const zIn=-PLAT-nsZ, zOut=PLAT-nsZ;
-    for(let z=-nsLen/2+0.25;z<nsLen/2;z+=0.5){if(z>zIn-0.04&&z<zOut+0.04)continue;for(const sx of[-0.47,0.47]){const p=box(0.07,0.34,0.07,railM);p.position.set(sx,BOARD_Y+0.17,z);g.add(p)}
-      const pl=box(0.1,0.45,0.1,deckD);pl.position.set(0.3,-0.12,z);g.add(pl)}
-    for(const sx of[-0.47,0.47])for(const [a,b] of[[-nsLen/2,zIn],[zOut,nsLen/2]]){const r=box(0.06,0.05,b-a,railM);r.position.set(sx,BOARD_Y+0.34,(a+b)/2);g.add(r)}
-    g.position.set(0,0,nsZ); scene.add(g); tag(g); }
-  const ewIn=PLAT, ewW=lakeR(Math.PI)+0.5, ewE=lakeR(0)+0.5;
-  for(const side of[-1,1]){ const L=(side<0?ewW:ewE)-ewIn, N=24;
-    for(let i=0;i<N;i++){const t0=i/N,t1=(i+1)/N,x0=side*(ewIn+t0*L),x1=side*(ewIn+t1*L);
-      const y0=bridgeY(t0),y1=bridgeY(t1),len=Math.hypot(x1-x0,y1-y0);
-      const seg=box(len+0.02,0.1,0.9,deckM);seg.position.set((x0+x1)/2,(y0+y1)/2-0.05,0);seg.rotation.z=Math.atan2(y1-y0,x1-x0);scene.add(seg);tag(seg);
-      for(const sz of[-0.47,0.47]){const r=box(len+0.02,0.05,0.06,railM);r.position.set((x0+x1)/2,(y0+y1)/2+0.34,sz);r.rotation.z=seg.rotation.z;scene.add(r);
-        if(i%2===0){const p=box(0.07,0.34,0.07,railM);p.position.set(x0,y0+0.17,sz);scene.add(p)}}}
-    const mid=side*(ewIn+L/2);for(const sz of[-0.3,0.3]){const pl=box(0.12,0.6,0.12,deckD);pl.position.set(mid,0.1,sz);scene.add(pl)} }
-  { const g=new THREE.Group();                         // 가운데 정자(쉼터)
-    const fl=box(PLAT*2,0.12,PLAT*2,deckM); fl.position.y=BOARD_Y-0.06; g.add(fl);
-    // 지붕은 뺌(12-22 사용자): 정자 위에 서면 사람 머리가 지붕 밖으로 튀어나와 보였음
-    // 지붕을 받치던 네 귀퉁이 기둥도 뺌(12-23 사용자: 캐릭터와 겹침)
-    scene.add(g); tag(g); }
+  { const g=new THREE.Group(), PL=0.19;
+    // 널빤지: 옆 방향(t)으로 길게, s 방향으로 한 장씩(색 두 가지 번갈아)
+    for(let s0=DECK.c0,k=0;s0<DECK.p1-0.05;s0+=PL,k++){const s1=Math.min(s0+PL-0.018,DECK.p1); const w=(s0+s1)/2>DECK.c1?DECK.pw*2:DECK.cw*2;
+      const pk=box(s1-s0,0.06,w,k%2?deckM2:deckM); pk.position.set(-(s0+s1)/2,BOARD_Y-0.03-(s0<0?0.06*(-s0/0.55):0),0); pk.castShadow=false; g.add(pk)}
+    // 판 테두리 보(옆에서 보이는 두께)
+    for(const tt of[-DECK.pw,DECK.pw]){const b=box(DECK.p1-DECK.c1,0.09,0.06,deckD);b.position.set(-(DECK.c1+DECK.p1)/2,BOARD_Y-0.08,tt);g.add(b)}
+    {const b=box(0.06,0.09,DECK.pw*2,deckD);b.position.set(-DECK.p1,BOARD_Y-0.08,0);g.add(b)}
+    // 물속 기둥
+    for(const ss of[DECK.c1+0.05,(DECK.c1+DECK.p1)/2,DECK.p1-0.08])for(const tt of[-DECK.pw+0.08,DECK.pw-0.08]){const pl=box(0.1,0.5,0.1,deckD);pl.position.set(-ss,BOARD_Y-0.32,tt);g.add(pl)}
+    for(const tt of[-DECK.cw+0.06,DECK.cw-0.06]){const pl=box(0.09,0.45,0.09,deckD);pl.position.set(-0.25,BOARD_Y-0.3,tt);g.add(pl)}
+    // 낮은 난간: 바깥쪽 끝 + 양옆, 잔교 쪽 면은 잔교 자리만 비움
+    const H=0.26, post=(ss,tt)=>{const p=box(0.07,H,0.07,railM);p.position.set(-ss,BOARD_Y+H/2,tt);g.add(p)};
+    const rail=(s0,t0,s1,t1)=>{const len=Math.hypot(s1-s0,t1-t0);const r=box(Math.abs(s1-s0)>0.01?len:0.05,0.05,Math.abs(t1-t0)>0.01?len:0.05,railM);r.position.set(-(s0+s1)/2,BOARD_Y+H,(t0+t1)/2);g.add(r)};
+    const sA=DECK.c1+0.04, sB=DECK.p1-0.04, tB=DECK.pw-0.04;
+    for(let i=0;i<=4;i++){const ss=sA+(sB-sA)*i/4;post(ss,-tB);post(ss,tB)}
+    for(let i=1;i<4;i++)post(sB,-tB+2*tB*i/4);
+    for(const tt of[-tB,-DECK.cw-0.05,DECK.cw+0.05,tB])post(sA,tt);
+    rail(sA,-tB,sB,-tB); rail(sA,tB,sB,tB); rail(sB,-tB,sB,tB); rail(sA,-tB,sA,-DECK.cw-0.05); rail(sA,DECK.cw+0.05,sA,tB);
+    // 데크 위 작은 나무 벤치(시안처럼 물 쪽 바라보고)
+    {const bs=box(0.34,0.05,0.9,deckM2);bs.position.set(-(sB-0.32),BOARD_Y+0.2,0);g.add(bs);
+     for(const tt of[-0.36,0.36]){const l=box(0.28,0.2,0.06,deckD);l.position.set(-(sB-0.32),BOARD_Y+0.1,tt);g.add(l)}}
+    // 그룹 축: 로컬 -x = 연못 안쪽(s), 로컬 z = 옆(t)
+    const o=deckXZ(0,0); g.position.set(o.x,0,o.z); g.rotation.y=-DECK.a; scene.add(g); tag(g); }
   // 작은 나룻배
   const boat=new THREE.Group();
   const hull=box(0.5,0.16,1.1,mat.wood); hull.position.y=0.12; boat.add(hull);
@@ -940,7 +944,7 @@ function flat(sh,m,y){const g=new THREE.ShapeGeometry(sh,1);g.rotateX(Math.PI/2)
   [[-2.6,-1.0],[2.1,-2.2],[-1.1,2.1],[2.6,1.2],[1.6,-0.9],[-1.0,-2.8]].forEach(([x,z],i)=>{const l=new THREE.Mesh(lg,mat.leaf);l.position.set(x,0.1,z);scene.add(l);
     if(i%2===0){const f=new THREE.Mesh(fl,pink);f.position.set(x+0.06,0.17,z);scene.add(f)}});
 }
-const FISH={x:0,z:lakeR(Math.PI/2)+0.6};   // '연못'으로 바로 이동할 때 도착 자리(남쪽 데크 입구)
+const FISH=deckXZ(1.45,0);   // '연못'으로 바로 이동할 때 도착 자리(데크 가운데)
 const STOP={x:-0.4,z:15.2};   // 12-26 섬 맨 아래 가운데(고리 길에서 내려온 길 끝)   // 아랫길 오른쪽 끝(버스가 아랫줄 집을 가리지 않게)              // 구름 정류장(손님 도착)
 {
   const g=new THREE.Group();
@@ -1100,11 +1104,11 @@ for(let gz=0;gz<N;gz++)for(let gx=0;gx<N;gx++){
     if(Math.abs(x-h.px)<1.05&&Math.abs(z-h.pz)<1.05)ok=false;
   }
   const lk=Math.hypot(x,z)<lakeR(Math.atan2(z,x))+0.4;
-  if(lk&&!(onNS(x,z)||onEW(x,z)||onPlat(x,z)))ok=false;        // 물 위는 데크·다리·정자만          // 데크만 걸을 수 있음
+  if(lk&&!onDeck(x,z))ok=false;        // 물 위는 데크만          // 데크만 걸을 수 있음
   for(const t of TREES)if(Math.hypot(x-t.x,z-t.z)<t.r)ok=false;
   walk[gz*N+gx]=ok?1:0;
 }
-for(const a of[-1,1])for(const b of[-1,1]){const px=a*(PLAT-0.12),pz=b*(PLAT-0.12);for(let gz=toCell(pz-0.15);gz<=toCell(pz+0.15);gz++)for(let gx=toCell(px-0.15);gx<=toCell(px+0.15);gx++)walk[gz*N+gx]=0}
+
 const free=(gx,gz)=>gx>=0&&gz>=0&&gx<N&&gz<N&&walk[gz*N+gx]===1;
 // 12-26 점검용 ?walk=1: 걸을 수 있는 칸(초록)·막힌 칸(빨강)을 땅 위에 칠해서 보여 줌
 if(/[?&]walk=1/.test(location.search)){const d=new Uint8Array(N*N*4);for(let i=0;i<N*N;i++){const ok=walk[i]===1;d[i*4]=ok?60:230;d[i*4+1]=ok?200:60;d[i*4+2]=ok?90:60;d[i*4+3]=ok?70:130}
@@ -1878,7 +1882,7 @@ const ripples=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.RingGeometry(0.06,
 function ripple(x,z,i){const r=ripples[i||0];r.position.set(x,waterYAt(x,z)+0.012,z);r.userData.t=0;r.visible=true}
 let catchSp=null;
 let fs=null;   // 낚시 중 상태: {phase,t,kind,face,tx,tz,...}
-const inWater=(x,z)=>{const r=Math.hypot(x,z);return (r<lakeR(Math.atan2(z,x))-0.3&&r>PLAT+0.35&&Math.abs(x)>0.62&&Math.abs(z)>0.62)||inRing(x,z)};
+const inWater=(x,z)=>{const r=Math.hypot(x,z);if(r<lakeR(Math.atan2(z,x))-0.3){const {s,t}=deckST(x,z);return !(s>DECK.c0-0.2&&s<DECK.p1+0.35&&Math.abs(t)<DECK.pw+0.35)}return inRing(x,z)};   // 데크 판 위·바로 옆엔 찌 안 떨어지게
 function castTarget(){
   const toC=Math.atan2(-me.z,-me.x);let best=null;
   for(let i=0;i<24;i++){const a=i/24*Math.PI*2;for(const D of[1.7,1.35,2.1,1.1]){const x=me.x+Math.cos(a)*D,z=me.z+Math.sin(a)*D;if(!inWater(x,z))continue;
@@ -2620,7 +2624,7 @@ function pupFound(got){
   gsfx('firstfind');dogCheer('big');if(f.xp)paintLevel();
 }
 const digBtn=$('digBtn');
-const canDig=(x,z)=>{const r=Math.hypot(x,z),L=lakeR(Math.atan2(z,x));return r>L+0.15&&r<L+1.7&&!(Math.abs(x)<0.9&&z>0&&r<L+2.5)};   // 물가 땅(데크·다리·물 위는 안 됨)
+const canDig=(x,z)=>{const r=Math.hypot(x,z),L=lakeR(Math.atan2(z,x));if(!(r>L+0.15&&r<L+1.7))return false;const {s,t}=deckST(x,z);return !(s>-1.2&&Math.abs(t)<0.9)};   // 물가 땅(데크 입구·물 위는 안 됨)
 digBtn.onclick=()=>{
   if(needLogin('땅파기'))return;
   if(work){stopWork('땅파기를 멈췄어요');return}
