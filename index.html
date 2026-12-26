@@ -1064,7 +1064,7 @@ function dogFrame(tex,g,y0,hop){
   dog.scale.set(d[0]*k,d[1]*k*STAND_K,1);
   dog.position.y=y0-DOG_SINK-d[2]*k*STAND_K+(hop||0);
 }
-const dogAct={idleq:[],idleqR:[],snk:[],snkR:[],belly:[],bellyR:[]};   // 신나는 반응 그림(방과 같은 견종 그림)
+const dogAct={idleq:[],idleqR:[],snk:[],snkR:[],belly:[],bellyR:[],greet:[],greetR:[]};   // 신나는 반응 그림(방과 같은 견종 그림)
 const dogSh=new THREE.Mesh(new THREE.CircleGeometry(0.25,20),mat.shadow); dogSh.rotation.x=-Math.PI/2; dogSh.scale.set(1.2,0.7,1); scene.add(dogSh);
 const loader=new THREE.TextureLoader();
 const loadT=u=>new Promise(r=>loader.load(u,t=>{t.colorSpace=THREE.SRGBColorSpace;r(t)},undefined,()=>r(null)));
@@ -1088,10 +1088,57 @@ async function loadDogLook(){
   setTimeout(async()=>{
     const pad=i=>String(i).padStart(2,'0');
     const sets=[['idleq',12,i=>'mot_idleq_s'+pad(i)],['snk',5,i=>'mot_snk'+i],['belly',12,i=>'mot_belly_s'+pad(i)]];
+    if(G.BODIES[body].greet)sets.push(['greet',G.BODIES[body].greet,i=>'mot_greet_s'+pad(i)]);   // 12-26 인사(킁킁) 영상 컷 — 있는 견종만
     for(const [g,n,f] of sets){const ims=await Promise.all(Array.from({length:n},(_,i)=>img(dir+f(i+1)+'.webp'+mv)));
       ims.forEach(im=>{if(im){dogAct[g].push(paint(im,false));dogAct[g+'R'].push(paint(im,true))}})}
     window.__villageDog.act={idleq:dogAct.idleq.length,snk:dogAct.snk.length,belly:dogAct.belly.length};
   },1200);
+}
+/* ---------- 강아지끼리 인사(12-26 사용자: "그냥 붙어있다 오는 느낌" → 인사처럼) ----------
+   걸어와 코끝 거리에서 멈춤 → 둘 다 서서 마주 봄 + 펠트 하트 + 킁킁 소리(짝마다 한 번) → 인사 컷(영상 오면) → 앉아서 꼬리 → 각자 주인한테 걸어감 */
+const GREET={notice:0.9,greet:3.0,sit:2.2};
+const MEET_HEARTS=[]; let meetHeartTx=null;
+function meetHeartTex(){
+  if(meetHeartTx)return meetHeartTx;
+  const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+  const path=new Path2D('M64 112 C 30 86 10 64 12 42 C 14 22 30 12 44 12 C 54 12 60 18 64 26 C 68 18 74 12 84 12 C 98 12 114 22 116 42 C 118 64 98 86 64 112 Z');
+  const gr=g.createRadialGradient(46,38,6,64,62,66);gr.addColorStop(0,'#f8bcc4');gr.addColorStop(1,'#dd7d8e');g.fillStyle=gr;g.fill(path);
+  g.save();g.translate(64,63);g.scale(0.82,0.82);g.translate(-64,-63);g.strokeStyle='rgba(255,243,238,.95)';g.lineWidth=3.6;g.setLineDash([7,6]);g.stroke(path);g.restore();   // 펠트 바느질 선
+  meetHeartTx=new THREE.CanvasTexture(c);meetHeartTx.colorSpace=THREE.SRGBColorSpace;return meetHeartTx;
+}
+function meetHeart(x,y,z){
+  const m=new THREE.Sprite(new THREE.SpriteMaterial({map:meetHeartTex(),transparent:true,depthWrite:false,fog:false}));
+  m.position.set(x,y,z);m.scale.set(0.01,0.01,1);m.renderOrder=6;scene.add(m);MEET_HEARTS.push({m,t:0,y});
+}
+function meetHeartsTick(dt){
+  for(let i=MEET_HEARTS.length-1;i>=0;i--){const h=MEET_HEARTS[i];h.t+=dt;const t=h.t;
+    const sc=0.2*Math.min(1,t/0.22)*(1+0.15*Math.max(0,1-Math.abs(t-0.22)/0.2));
+    h.m.scale.set(sc,sc,1);h.m.position.y=h.y+0.2*Math.min(1,t/1.7);h.m.material.opacity=t<1.4?1:Math.max(0,1-(t-1.4)/0.5);
+    if(t>1.9){scene.remove(h.m);h.m.material.dispose();MEET_HEARTS.splice(i,1)}}
+}
+function meetSound(sh){ if(sh.mine)gsfx('d_sniff'); }   // 짝마다 한 번, 내 아이가 낀 인사만
+/* q = 강아지 상태, d = 만날 자리까지 거리, hasG/hasS = 인사 컷·앉기 컷이 있는지 */
+function meetFlow(q,d,hasG,hasS){
+  const m=q.meet;if(!m)return;
+  const now=performance.now(),sh=m.sh;
+  if(!m.arr&&d<0.12){m.arr=now;sh.n=(sh.n||0)+1;q.react=null}
+  if(!m.arr)return;
+  q.face=m.face;
+  if(!sh.t0&&(sh.n>=2||now-m.arr>2500)){sh.t0=now;m.until=Math.max(m.until,now+(GREET.notice+GREET.greet+GREET.sit)*1000+500);
+    if(!sh.fx){sh.fx=1;meetHeart(sh.x,heightAt(sh.x,sh.z)+FOOT+DOG_H*1.0,sh.z);meetSound(sh)}}
+  if(!sh.t0)return;
+  const t=(now-sh.t0)/1000,t1=GREET.notice,t2=t1+(hasG?GREET.greet:0),t3=t2+GREET.sit;
+  if(t<t1){if(q.react)q.react=null}
+  else if(t<t2){if(!q.react||q.react.g!=='greet')q.react={pick:'once',g:'greet',t:0,dur:GREET.greet}}
+  else if(t<t3){if(hasS&&(!q.react||q.react.g!=='idleq'))q.react={pick:'pp',g:'idleq',t:0,dur:t3-t+0.05}}
+  else{q.react=null;m.until=0}
+}
+/* 반응 컷 번호: once = 길이에 맞춰 한 번, pp = 왕복(끝에서 첫 컷으로 튀지 않게), 그 밖 = 앞으로 반복 */
+function reactIdx(r,n,fps){
+  if(r.pick==='once')return Math.min(n-1,Math.floor(r.t/r.dur*n));
+  const k=Math.floor(r.t*fps);
+  if(r.pick==='pp'){if(n<2)return 0;const m=2*n-2,j=k%m;return j<n?j:m-j}
+  return k%n;
 }
 /* 뭔가 얻었을 때 아이도 같이 신나 하기(12-23 사용자: 낚시 성공·수확·발도장·교환 등). 같은 반응이 연달아 나오지 않게 돌려 쓴다.
    hop: 제자리 콩콩(서기 루프+통통) · wag: 혀 내밀고 좋아하기(간식 조르기 컷) · roll: 배 보이며 뒹굴기(큰 일에만) */
@@ -1981,9 +2028,10 @@ const NET=(()=>{
       const img=u=>new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=u});
       const tex=cv=>{const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t};
       const paint=(im,flip)=>{const src=G.recolorCanvas(im,coat||null,body);if(!flip)return tex(src);const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d');g.translate(c.width,0);g.scale(-1,1);g.drawImage(src,0,0);return tex(c)};
-      const pad=i=>String(i).padStart(2,'0'); const s={walk:[],walkR:[],idle:null,idleR:null,idleq:[],idleqR:[],snk:[],snkR:[],belly:[],bellyR:[]};
+      const pad=i=>String(i).padStart(2,'0'); const s={walk:[],walkR:[],idle:null,idleR:null,idleq:[],idleqR:[],snk:[],snkR:[],belly:[],bellyR:[],greet:[],greetR:[]};
       const ws=G.walkSpec?G.walkSpec(body):null; s.walkV=ws; s.nat=!!G.BODIES[body].natDims; const mv='?v='+(G.BODIES[body].v||'1223k3');
       const lists=[ws?['walk',ws.n,i=>'walkv_f'+i+'.webp?v='+ws.v+'#']:['walk',8,i=>'pome_walk_f'+i+'.webp?v=1223w2#'],['idleq',12,i=>'mot_idleq_s'+pad(i)],['snk',5,i=>'mot_snk'+i],['belly',12,i=>'mot_belly_s'+pad(i)]];
+      if(G.BODIES[body].greet)lists.push(['greet',G.BODIES[body].greet,i=>'mot_greet_s'+pad(i)]);
       for(const [g,n,f] of lists){const ims=await Promise.all(Array.from({length:n},(_,i)=>img(dir+f(i+1)+'.webp'+mv)));ims.forEach(im=>{if(im){s[g].push(paint(im,false));s[g+'R'].push(paint(im,true))}})}
       const idle=await img(dir+'mot_idle_l01.webp'+mv); if(idle){s.idle=paint(idle,false);s.idleR=paint(idle,true)}
       return s;
@@ -1998,6 +2046,7 @@ const NET=(()=>{
     else{q.meet=null;if(omoving&&pt){gx=pt.x;gz=pt.z}else{const c=[[-0.6*oface,0.12],[0.6*oface,0.12],[0,0.55],[0,-0.55]].find(([a,b])=>free(toCell(ox+a),toCell(oz+b)))||[0,0.3];gx=ox+c[0];gz=oz+c[1]}}
     const dx=gx-q.x,dz=gz-q.z,d=Math.hypot(dx,dz),base=(spd||2.2)*0.8;
     let want=d<0.03?0:base*Math.min(1,d/0.35)*(d>0.3?Math.min(1.7,1+(d-0.3)*0.8):1);
+    if(q.meet)want=Math.min(want,base*0.85);                         // 인사하러 갈 땐 달리지 않고 걸어서
     if(q.react&&d<1.6)want=0;
     q.v=(q.v||0)+(want-(q.v||0))*Math.min(1,dt*5);
     const step=Math.min(d,q.v*dt);if(d>1e-4&&step>0){q.x+=dx/d*step;q.z+=dz/d*step}
@@ -2005,7 +2054,7 @@ const NET=(()=>{
     if(Math.abs(dx)>0.18||(q.moving&&Math.abs(dx)>0.04&&Math.abs(dx)>Math.abs(dz)*0.6))q.face=dx>0?1:-1;
     if(q.moving){if(q.walkV){q.ft=(q.ft||0)+dt;while(q.ft>=q.walkV.dt-1e-4){q.ft-=q.walkV.dt;q.frame=(q.frame+1)%q.walkV.n}}
       else{q.dist=(q.dist||0)+step;if(q.dist>0.07){q.dist=0;q.frame=(q.frame+1)%8}}}
-    if(q.meet&&d<0.1&&!q.react){q.face=q.meet.face;q.react={pick:'wag',g:'snk',t:0,dur:2.8,sniff:true}}
+    if(q.meet)meetFlow(q,d,!!q.hasG,!!q.hasS);
   }
   function drawDog(mesh,sh,q,set,dt){
     if(!set||!set.walk.length){mesh.visible=sh.visible=false;return}
@@ -2015,7 +2064,7 @@ const NET=(()=>{
       mesh.scale.set(d[0]*k,d[1]*k*STAND_K,1);mesh.position.y=y0-DOG_SINK-d[2]*k*STAND_K+(hop||0)};
     if(q.react&&!q.moving){const r=q.react;r.t+=dt;const L=set[R?r.g+'R':r.g];
       if(r.t>=r.dur||!L.length)q.react=null;
-      else{const fps=r.pick==='hop'?16:r.pick==='wag'?7:8,n=L.length,i=r.pick==='wag'?Math.floor(r.t*fps)%n:Math.floor(r.t*fps)%n;
+      else{const fps=r.pick==='hop'?16:r.pick==='wag'?7:8,n=L.length,i=reactIdx(r,n,fps);
         put(L[i],r.g,r.pick==='hop'?Math.abs(Math.sin(r.t*Math.PI*2.6))*0.12*Math.max(0,1-r.t/r.dur*0.6):0)}}
     if(!q.react||q.moving){if(q.moving)q.react=null;
       if(q.moving)put((R?set.walkR:set.walk)[q.frame%set.walk.length],'walk');else put((R?set.idleR:set.idle)||set.walk[0],set.idle?'stand':'walk')}
@@ -2064,11 +2113,13 @@ const NET=(()=>{
       const free2=A.tether==='free'&&B.tether==='free';
       if(!(A.idle&&B.idle))continue;
       if(free2?d>2.4:d>1.2)continue;                                    // 아무것도 안 달았으면 자석처럼 2.4m 안에서 달려감, 아니면 가까울 때만
-      const mx=(A.q.x+B.q.x)/2, mz=(A.q.z+B.q.z)/2, ux=(B.q.x-A.q.x)/(d||1), uz=(B.q.z-A.q.z)/(d||1), gap=0.24;
-      if(!free(toCell(mx),toCell(mz)))continue;                         // 만날 자리가 물·건물 위면 안 만남
-      const until=now+6000;
-      if(free2){A.q.meet={x:mx-ux*gap,z:mz-uz*gap,face:ux>=0?1:-1,until};B.q.meet={x:mx+ux*gap,z:mz+uz*gap,face:ux>=0?-1:1,until}}
-      else{A.q.meet={x:A.q.x,z:A.q.z,face:ux>=0?1:-1,until};B.q.meet={x:B.q.x,z:B.q.z,face:ux>=0?-1:1,until}}
+      const mx=(A.q.x+B.q.x)/2, mz=(A.q.z+B.q.z)/2, ux=(B.q.x-A.q.x)/(d||1), gap=DOG_H*0.56;   // 12-26: 몸이 겹치지 않고 코끝만 닿는 거리, 화면 좌우로 마주 봄
+      const aL=A.q.x<=B.q.x;
+      const pa={x:mx+(aL?-gap:gap),z:mz}, pb={x:mx+(aL?gap:-gap),z:mz};
+      if(free2&&!(free(toCell(pa.x),toCell(pa.z))&&free(toCell(pb.x),toCell(pb.z))&&free(toCell(mx),toCell(mz))))continue;   // 만날 자리가 물·건물 위면 안 만남
+      const until=now+11000, sh={x:mx,z:mz,n:0,t0:0,fx:0,mine:A.key===myId||B.key===myId};
+      if(free2){A.q.meet={x:pa.x,z:pa.z,face:aL?1:-1,until,sh};B.q.meet={x:pb.x,z:pb.z,face:aL?-1:1,until,sh}}
+      else{sh.x=(A.q.x+B.q.x)/2;sh.z=(A.q.z+B.q.z)/2;A.q.meet={x:A.q.x,z:A.q.z,face:ux>=0?1:-1,until,sh};B.q.meet={x:B.q.x,z:B.q.z,face:ux>=0?-1:1,until,sh}}
       meetCool.set(k,now+30000);
     }
   }
@@ -2092,7 +2143,7 @@ const NET=(()=>{
           const h=CHARS[p.char].h,im=t.image;p.av.scale.set(im?h*im.width/im.height:h*0.47,h*STAND_K,1)}}
       p.tg.p.set(p.x,ah+FOOT+CHARS[p.char].h*1.18,p.z); p.tg.el.style.visibility=p.seen?'':'hidden';
       if(p.bubbleUntil&&p.bubbleUntil<performance.now()){p.bubbleUntil=0;paintTag(p)}
-      if(p.set){p.pup.walkV=p.set.walkV;stepDog(p.pup,p.x,p.z,moving,p.face,p.trail,dt,p.spd);drawDog(p.dg,p.dgSh,p.pup,p.set,dt)}else{p.dg.visible=p.dgSh.visible=false}
+      if(p.set){p.pup.walkV=p.set.walkV;p.pup.hasG=p.set.greet.length>0;p.pup.hasS=p.set.idleq.length>0;stepDog(p.pup,p.x,p.z,moving,p.face,p.trail,dt,p.spd);drawDog(p.dg,p.dgSh,p.pup,p.set,dt)}else{p.dg.visible=p.dgSh.visible=false}
       p.dtg.p.set(p.pup.x,heightAt(p.pup.x,p.pup.z)+FOOT+DOG_H*1.12,p.pup.z); p.dtg.el.style.visibility=(p.seen&&p.dg.visible&&p.dtg.el.textContent)?'':'hidden';
     });
     dogsMeet();
@@ -2439,6 +2490,7 @@ function tick(now){
   /* 12-23 사용자: 강아지 속도는 사람의 0.8배. 멀어진 만큼만 부드럽게 따라잡고, 다 와 가면 천천히 멈춘다(멈췄다 튀지 않게 속도를 이어서 바꿈) */
   {const dx=gx-pup.x,dz=gz-pup.z,d=Math.hypot(dx,dz), base=myWalk()*0.8;
    let want=d<0.03?0:base*Math.min(1,d/0.35)*(d>0.3?Math.min(1.7,1+(d-0.3)*0.8):1);
+   if(pup.meet)want=Math.min(want,base*0.85);                     // 인사하러 갈 땐 걸어서
    if(pup.react&&d<1.6)want=0;                                       // 신나 하는 중엔 제자리(너무 멀어지면 따라감)
    pup.v=(pup.v||0)+(want-(pup.v||0))*Math.min(1,dt*5);
    const step=Math.min(d,pup.v*dt); if(d>1e-4&&step>0){pup.x+=dx/d*step;pup.z+=dz/d*step}
@@ -2446,13 +2498,13 @@ function tick(now){
    if(Math.abs(dx)>0.18||(pup.moving&&Math.abs(dx)>0.04&&Math.abs(dx)>Math.abs(dz)*0.6))pup.face=dx>0?1:-1;   // 방향이 자잘하게 뒤집히지 않게
    if(pup.moving){if(myWalkV){pup.ft=(pup.ft||0)+dt;while(pup.ft>=myWalkV.dt-1e-4){pup.ft-=myWalkV.dt;pup.frame=(pup.frame+1)%myWalkV.n}}   // 영상 걷기: 영상 속도 그대로(12-24)
      else{pup.dist=(pup.dist||0)+step;if(pup.dist>0.07){pup.dist=0;pup.frame=(pup.frame+1)%8}}}
-   if(pup.meet&&d<0.1&&!pup.react&&dogAct.snk.length){pup.face=pup.meet.face;pup.react={pick:'wag',g:'snk',t:0,dur:2.8,sniff:true};gsfx('d_sniff')}}   // 마주 보고 킁킁
+   if(pup.meet)meetFlow(pup,d,dogAct.greet.length>0,dogAct.idleq.length>0)}   // 12-26 마주 보고 인사
   const dh=heightAt(pup.x,pup.z); dog.position.x=pup.x; dog.position.z=pup.z;
   if(dogTex.length){
     const R=pup.face>0&&dogTexR.length===dogTex.length, W=R?dogTexR:dogTex, y0=dh+FOOT;
     if(pup.react&&!pup.moving){const r=pup.react;r.t+=dt;const L=dogAct[R?r.g+'R':r.g];
       if(r.t>=r.dur||!L.length)pup.react=null;
-      else{const fps=r.pick==='hop'?16:r.pick==='wag'?7:8, n=L.length, i=r.pick==='wag'?Math.min(n-1,Math.floor(r.t*fps)%n):Math.floor(r.t*fps)%n;
+      else{const fps=r.pick==='hop'?16:r.pick==='wag'?7:8, n=L.length, i=reactIdx(r,n,fps);
         const hop=r.pick==='hop'?Math.abs(Math.sin(r.t*Math.PI*2.6))*0.12*Math.max(0,1-r.t/r.dur*0.6):0;
         dogFrame(L[i],r.g,y0,hop)}}
     if(!pup.react||pup.moving){if(pup.moving&&pup.react)pup.react=null;
@@ -2466,6 +2518,7 @@ function tick(now){
   meTag.p.set(me.x,ah+FOOT+CHARS[charKey].h*1.18,me.z);
   dogTag.p.set(pup.x,dh+FOOT+DOG_H*1.12,pup.z); dogTag.el.style.visibility=(dog.visible&&dogTag.el.textContent)?'':'hidden';
   NET.tick(dt);
+  meetHeartsTick(dt);
   fishBtn.classList.toggle('on',FISHING&&!me.path&&!work&&(fs?['bait','cast1','cast2','wait','bite'].includes(fs.phase):nearWater(me.x,me.z)));
   {const dg=FISHING&&!me.path&&!fs&&(work?work.kind==='dig':canDig(me.x,me.z));digBtn.classList.toggle('on',dg);digBtn.classList.toggle('solo',dg&&!fishBtn.classList.contains('on'));
    if(dg)digBtn.textContent=work?'그만 파기':'땅파기'}
