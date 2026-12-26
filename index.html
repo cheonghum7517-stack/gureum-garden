@@ -242,6 +242,10 @@
   #fishList.dex b{display:block;font-size:11.5px}
   #fishList.dex span{display:block;font-size:10.5px;color:var(--ink2)}
   #fishList.dex .no img{filter:brightness(0) opacity(.18)}
+  .findPh{display:flex;align-items:center;justify-content:center;width:38px;height:38px;margin:0 auto;border-radius:50%;background:#efe2c8;color:#8a6a45;font-weight:700;font-size:15px}   /* 12-26 땅속 보물: 그림 나오기 전 자리 */
+  .it .findPh{flex:none;margin:0}
+  #fishList.dex .no .findPh{opacity:.25}
+  #fishList .sec{font-size:12.5px;font-weight:700;color:var(--ink2);margin:10px 2px 2px}
   #cardImg.fishPop{display:block;margin:2px auto 6px;max-width:58%;max-height:110px;object-fit:contain;animation:fflap .35s ease-in-out infinite alternate;transform-origin:50% 60%}
   #cardImg.fishPop.r3{filter:drop-shadow(0 0 10px rgba(140,200,255,.9))}
   #cardImg.fishPop.r2{filter:drop-shadow(0 0 7px rgba(255,214,120,.85))}
@@ -1152,7 +1156,8 @@ const BAG_SNACK={sweetpotato:'고구마 말랭이',jerky:'닭가슴살 육포',c
 const BAG_DECO={bed:'도넛 보울레 침대',rug:'뜨개 러그',ball:'공',bone:'개껌',lamp:'달빛 조명',plant:'화분',standlamp:'스탠드 조명',frame:'벽 액자',cloudcushion:'구름 쿠션',heartcushion:'하트 쿠션',toybasket:'장난감 바구니',starlights:'벽 별 전구',vase:'꽃병'};  // 방(room3d) 가구 id 이름표
 const BAG_MEM={candle:'촛불',flower:'국화꽃다발',snack:'간식',toy:'장난감',gift:'선물상자',letter:'편지봉투',ribbon:'리본'};
 const BAG_TABS=[
-  ['seed','씨앗',b=>CROPS.map(c=>[c.name+' 씨앗',b['seed:'+c.id]|0,'assets/village/crop_'+c.id+'_1.webp']),'씨앗은 텃밭에서 고르면 바로 사서 심어요.'],
+  ['seed','씨앗',b=>CROPS.map(c=>[c.name+' 씨앗',b['seed:'+c.id]|0,'assets/village/crop_'+c.id+'_1.webp']),'씨앗은 텃밭에서 사서 심어요. 연못가 땅을 파다 씨앗 봉투가 나오면 여기 모이고, 텃밭에서 공짜로 심어요.'],
+  ['find','땅속',b=>GAME.DEX_FINDS.filter(id=>id!=='seed').map(id=>[GAME.FIND_BY[id].n,b['find:'+id]|0,null,'팔면 발도장 '+GAME.FIND_BY[id].price]),'연못가 땅을 파면 가끔 지렁이 말고 다른 게 나와요. 낚시 창의 팔기에서 팔 수 있어요.'],
   ['crop','수확물',b=>CROPS.map(c=>[c.name,b['crop:'+c.id]|0,'assets/village/crop_'+c.id+'_3.webp']),'텃밭에서 거두면 여기로 와요. 마을 상점에서 간식으로 바꿀 수 있어요.'],
   ['snack','간식',b=>Object.keys(BAG_SNACK).map(k=>[BAG_SNACK[k],b[k]|0,SNACK_IMG(k)]),'방의 발도장 상점에서 사거나 마을 상점에서 수확물로 바꾼 간식이 여기 모여요.'],
   ['mem','추모함 소품',b=>Object.keys(BAG_MEM).map(k=>[BAG_MEM[k],b['mem:'+k]|0]),'추모함에 놓을 소품이에요.'],
@@ -1343,14 +1348,18 @@ function openSeeds(){
     const n=document.createElement('div');n.className='nm';n.innerHTML='';n.append(c.name);
     const sub=document.createElement('span');sub.className='sub';sub.textContent='발도장 '+c.price+' · '+c.days+'일 · '+c.yield+'개';n.appendChild(sub);
     const b=document.createElement('button');b.className='pri';b.textContent='심기';b.onclick=()=>plant(c.id);
-    it.append(n,b);list.appendChild(it);
+    const free=w.bag['seed:'+c.id]|0;                      // 12-26: 땅파기에서 나온 씨앗 봉투로 공짜 심기
+    if(free){const f=document.createElement('button');f.textContent='봉투로 ('+free+')';f.onclick=()=>plant(c.id,true);it.append(n,f,b)}else it.append(n,b);
+    list.appendChild(it);
   });
   $('seedHelp').textContent='지금 발도장 '+w.kk+'개 · 비쌀수록 오래 자라고 더 좋은 간식이 돼요.';
   ['card','goSheet','bagSheet'].forEach(id=>$(id).classList.remove('on'));$('seedSheet').classList.add('on');
 }
-function plant(id){
+function plant(id,seed){
   const c=CROP_BY[id], w0=loadWallet();
   if(farm){toast('이미 심은 게 있어요');return}
+  if(seed){if(!(w0.bag['seed:'+id]|0)){toast('씨앗 봉투가 없어요');return}
+    $('seedSheet').classList.remove('on');startWork('씨앗 심는 중',10*GAME.workMul(myPts().farm),()=>plantSeedNow(id),'plant');return}
   if(w0.kk<c.price){toast('발도장이 모자라요 · '+c.name+' 씨앗은 '+c.price+'개예요 (방에서 아이를 돌보면 모여요)',3200);return}
   $('seedSheet').classList.remove('on');
   startWork('씨앗 심는 중',10*GAME.workMul(myPts().farm),()=>plantNow(id),'plant');      // 12-23: 기본 10초, 농사 포인트만큼 짧아짐
@@ -1361,7 +1370,13 @@ function plantNow(id){
   w.kk-=c.price; if(!(PW&&PW.mode==='account'))GAME.local(w,'plant'); if(!saveWallet(w)){toast('저장이 안 돼서 심지 못했어요');return}
   if(PW)PW.send('buy_seed',id);
   farm={crop:id,planted:todayKST(),water:[]}; saveFarm(); paintFarm(); paintCoin(); gsfx('plant');
-  $('seedSheet').classList.remove('on'); toast(c.name+' 씨앗을 심었어요 · 발도장 '+c.price+'개'); farmCard(); dogCheer('plant');
+  $('seedSheet').classList.remove('on'); toast(c.name+' 씨앗을 심었어요 · 발도장 '+c.price+'개'); farmCard(); dogCheer('plant'); paintLevel();
+}
+async function plantSeedNow(id){                       // 씨앗 봉투로 심기: 발도장 없이, 가방 seed:<작물> 하나
+  const c=CROP_BY[id]; if(farm)return;
+  const r=await fishAct('plant_seed',id); if(!r.ok){toast(fishWhy(r.why),2800);return}
+  farm={crop:id,planted:todayKST(),water:[]}; saveFarm(); paintFarm(); gsfx('plant');
+  toast(c.name+' 씨앗 봉투를 심었어요 · 발도장은 그대로예요',2600); farmCard(); dogCheer('plant');
 }
 function water(){
   const f=farmState(); if(f.st!=='growing'||f.wateredToday)return;
@@ -1369,7 +1384,7 @@ function water(){
 }
 function waterNow(){
   const f=farmState(); if(f.st!=='growing'||f.wateredToday)return;
-  if(PW&&PW.mode==='account')PW.send('water');else{const w=loadWallet();GAME.local(w,'water');saveWallet(w)}
+  if(PW&&PW.mode==='account')PW.send('water');else{const w=loadWallet();GAME.local(w,'water');saveWallet(w);paintLevel()}
   farm.water=(farm.water||[]).concat(todayKST()); saveFarm(); paintFarm();
   toast('물을 줬어요 · 물 준 날 '+farm.water.length+'/'+f.c.days+'일'); farmCard(); gsfx('coin',0.7);
 }
@@ -1380,12 +1395,12 @@ function harvest(){
 function harvestNow(){
   const f=farmState(); if(f.st!=='ready')return;
   const w=loadWallet(), key='crop:'+f.c.id; w.bag[key]=(w.bag[key]|0)+f.c.yield;
-  if(!(PW&&PW.mode==='account'))GAME.local(w,'harvest');
+  if(!(PW&&PW.mode==='account'))GAME.local(w,'harvest',f.c.id);         // 12-26: 수확 경험치 = 기른 날 × 10
   if(!saveWallet(w)){toast('저장이 안 돼서 거두지 못했어요');return}
   if(PW)PW.send('give',key,f.c.yield);
   gsfx('harvest');
   farm=null; saveFarm(); paintFarm();
-  toast(f.c.name+' '+f.c.yield+'개를 거뒀어요 · 상점에서 간식으로 바꿀 수 있어요',3200); farmCard(); dogCheer('harvest');
+  toast(f.c.name+' '+f.c.yield+'개를 거뒀어요 · 경험치 +'+GAME.HARVEST_XP_DAY*f.c.days+' · 상점에서 간식으로 바꿀 수 있어요',3200); farmCard(); dogCheer('harvest'); paintLevel();
 }
 $('seedX').onclick=closeSheets;
 /* ---------- 10-2. 낚시 (12-22·23 사용자 확정) ----------
@@ -1426,7 +1441,8 @@ function loadFishTex(){
 /* 지갑(게스트는 이 기기, 계정은 서버가 정함) */
 function fishView(w){w=w||loadWallet();const o=w.once||{},p=w.prof||{},t=todayKST();
   const v={kk:w.kk,bait:{},crop:{},sold:p.sold_day===t?(p.sold||{}):{},
-    fish:FISH_LIST.map(f=>[f,w.bag['fish:'+f.id]|0]).filter(x=>x[1]>0),dex:FISH_LIST.filter(f=>o['fish:'+f.id])};
+    fish:FISH_LIST.map(f=>[f,w.bag['fish:'+f.id]|0]).filter(x=>x[1]>0),dex:FISH_LIST.filter(f=>o['fish:'+f.id]),
+    finds:GAME.FINDS.filter(f=>f.price).map(f=>[f,w.bag['find:'+f.id]|0]).filter(x=>x[1]>0),fdex:GAME.DEX_FINDS.filter(id=>o['find:'+id])};
   BAIT_IDS.forEach(k=>v.bait[k]=w.bag['bait:'+k]|0); CROPS.forEach(c=>v.crop[c.id]=w.bag['crop:'+c.id]|0); return v}
 function fishLocal(act,arg,n){
   const w=loadWallet(), r=GAME.local(w,act,arg,n,todayKST());
@@ -1451,9 +1467,10 @@ function fishWhy(why){return({'not enough':'발도장이 모자라요 · 방에�
 /* 낚시 창 */
 function openFish(mode){
   const v=fishView(), list=$('fishList'); list.innerHTML='';
-  $('fishT').textContent=mode==='sell'?'잡은 물고기 팔기':mode==='dex'?'물고기 도감 '+v.dex.length+'/'+FISH_LIST.length:'연못 낚시';
+  $('fishT').textContent=mode==='sell'?'잡은 것 팔기':mode==='dex'?'물고기 도감 '+v.dex.length+'/'+FISH_LIST.length:mode==='ddex'?'땅속 도감 '+v.fdex.length+'/'+GAME.DEX_FINDS.length:'연못 낚시';
+  const ph=nm=>{const e=document.createElement('div');e.className='findPh';e.textContent=nm[0];return e};   // 땅속 보물 그림 자리(그림은 아직)
   const row=(img,name,sub,btns)=>{const it=document.createElement('div');it.className='it';
-    if(img){const i=document.createElement('img');i.src=img;i.alt='';i.className='ic';it.appendChild(i)}
+    if(img&&img.nodeType)it.appendChild(img);else if(img){const i=document.createElement('img');i.src=img;i.alt='';i.className='ic';it.appendChild(i)}
     const nm=document.createElement('div');nm.className='nm';nm.append(name);const s=document.createElement('span');s.className='sub';s.textContent=sub;nm.appendChild(s);it.appendChild(nm);
     btns.forEach(([l,fn,pri,off])=>{const b=document.createElement('button');b.textContent=l;if(pri)b.className='pri';b.disabled=!!off;b.onclick=fn;it.appendChild(b)});list.appendChild(it)};
   if(mode==='dex'){
@@ -1463,13 +1480,23 @@ function openFish(mode){
       const s=document.createElement('span');s.textContent=FISH_RANK[f.r];c.append(i,b,s);list.appendChild(c)});
     $('fishHelp').textContent='처음 잡은 물고기가 여기 남아요. 전설의 구름 물고기는 아주 드물게 나와요.';
     $('fishB').innerHTML='';const back=document.createElement('button');back.textContent='낚시로 돌아가기';back.onclick=()=>openFish();$('fishB').appendChild(back);
+  }else if(mode==='ddex'){                                          // 12-26 땅속 도감: 땅파기에서 처음 찾은 것(지렁이 빼고 6종)
+    list.className='dex';
+    GAME.DEX_FINDS.forEach(id=>{const f=GAME.FIND_BY[id],have=v.fdex.includes(id),c=document.createElement('div');c.className='cell'+(have?'':' no');
+      const b=document.createElement('b');b.textContent=have?f.n:'???';const s=document.createElement('span');s.textContent=(f.p*100>=1?Math.round(f.p*100):f.p*100)+'%';
+      c.append(ph(have?f.n:'?'),b,s);list.appendChild(c)});
+    $('fishHelp').textContent='연못가 땅을 파다 처음 찾은 것이 여기 남아요. 구름 조각은 천 번에 한 번쯤 나와요.';
+    $('fishB').innerHTML='';const back=document.createElement('button');back.textContent='낚시로 돌아가기';back.onclick=()=>openFish();$('fishB').appendChild(back);
   }else if(mode==='sell'){
     list.className='';
     v.fish.forEach(([f,n])=>{const left=Math.max(0,GAME.SELL_MAX-(v.sold[f.id]|0)),m=Math.min(n,left);
       row(fishImg(f.id),f.n,FISH_RANK[f.r]+' · '+n+'마리 · 한 마리 '+FISH_PRICE[f.r]+' · 오늘 '+left+'마리 더',[['1마리 팔기',()=>sellFish(f.id,1),true,left<1],[m>1?m+'마리 팔기':'',()=>sellFish(f.id,m),false,m<2]])});
-    if(!v.fish.length){const e=document.createElement('div');e.className='empty';e.textContent='팔 물고기가 없어요.';list.appendChild(e)}
+    if(!v.fish.length&&!v.finds.length){const e=document.createElement('div');e.className='empty';e.textContent='팔 물고기가 없어요.';list.appendChild(e)}
+    if(v.finds.length){const h=document.createElement('div');h.className='sec';h.textContent='땅속에서 찾은 것';list.appendChild(h)}
+    v.finds.forEach(([f,n])=>{const left=Math.max(0,GAME.SELL_MAX-(v.sold['find:'+f.id]|0)),m=Math.min(n,left);
+      row(ph(f.n),f.n,n+'개 · 하나 '+f.price+' · 오늘 '+left+'개 더',[['1개 팔기',()=>sellFind(f.id,1),true,left<1],[m>1?m+'개 팔기':'',()=>sellFind(f.id,m),false,m<2]])});
     list.querySelectorAll('button').forEach(b=>{if(!b.textContent)b.style.visibility='hidden'});
-    $('fishHelp').textContent='발도장 '+v.kk+'개 · 흔함 2 · 귀함 6 · 희귀 15 · 전설 40 · 종류마다 하루 '+GAME.SELL_MAX+'마리';
+    $('fishHelp').textContent='발도장 '+v.kk+'개 · 흔함 2 · 귀함 6 · 희귀 15 · 전설 40 · 종류마다 하루 '+GAME.SELL_MAX+'개';
     $('fishB').innerHTML='';const back=document.createElement('button');back.textContent='낚시로 돌아가기';back.onclick=()=>openFish();$('fishB').appendChild(back);
   }else{
     list.className='';
@@ -1478,9 +1505,11 @@ function openFish(mode){
       row(BAIT[k].img,B.n,'가진 것 '+have+'개 · '+B.fx+' · '+B.how,[act,['던지기',()=>startCast(k),true,!have]])});
     $('fishHelp').textContent='발도장 '+v.kk+'개 · 하루 제한 없이 던질 수 있어요 · 연못가 땅을 파면 지렁이가 나와요';
     $('fishB').innerHTML='';
-    const s=document.createElement('button');s.textContent='물고기 팔기'+(v.fish.length?' ('+v.fish.reduce((a,x)=>a+x[1],0)+')':'');s.onclick=()=>openFish('sell');
+    const nSell=v.fish.reduce((a,x)=>a+x[1],0)+v.finds.reduce((a,x)=>a+x[1],0);
+    const s=document.createElement('button');s.textContent='팔기'+(nSell?' ('+nSell+')':'');s.onclick=()=>openFish('sell');
     const d=document.createElement('button');d.textContent='도감 '+v.dex.length+'/'+FISH_LIST.length;d.onclick=()=>openFish('dex');
-    $('fishB').append(s,d);
+    const dd=document.createElement('button');dd.textContent='땅속 '+v.fdex.length+'/'+GAME.DEX_FINDS.length;dd.onclick=()=>openFish('ddex');
+    $('fishB').append(s,d,dd);
   }
   ['card','goSheet','seedSheet','bagSheet','loginSheet'].forEach(id=>$(id).classList.remove('on'));$('fishSheet').classList.add('on');
 }
@@ -1496,6 +1525,11 @@ async function sellFish(id,n,stay){if(fishBusy)return;fishBusy=true;const r=awai
   const [e,m]=String(r.got||'').split(':').map(Number), earned=e||FISH_PRICE[FISH_BY[id].r]*n;
   toast(FISH_BY[id].n+' '+n+'마리를 팔았어요 · 발도장 +'+earned+(m===2?' · 사업가 대박! 2배로 팔렸어요':m===1?' · 사업가 덕분에 비싸게 팔렸어요':''),m?3400:2400);
   if(!stay)openFish('sell');dogCheer(m===2?'big':'coin')}
+async function sellFind(id,n){if(fishBusy)return;fishBusy=true;const r=await fishAct('sell_find',id,n);fishBusy=false;
+  if(!r.ok){toast(fishWhy(r.why),3000);return}paintCoin();const f=GAME.FIND_BY[id];
+  const [e,m]=String(r.got||'').split(':').map(Number), earned=e||f.price*n;
+  toast(f.n+' '+n+'개를 팔았어요 · 발도장 +'+earned+(m===2?' · 사업가 대박! 2배로 팔렸어요':m===1?' · 사업가 덕분에 비싸게 팔렸어요':''),m?3400:2400);
+  openFish('sell');dogCheer(m===2?'big':'coin')}
 $('fishX').onclick=closeSheets;
 /* 우리 아이 데려오기(12-24) — 방(room3d) 처음 화면과 같은 규칙: 사진 가운데 색을 그 견종 털색 칸에 맞추고, 사진을 누르면 그 자리 색으로.
    저장: 방과 같은 gureum_room3d_dog_v1 에 견종·털색·이름·사진(추모함과는 따로, 12-24 사용자) */
@@ -1568,7 +1602,13 @@ function openTrade(){
     const sub=document.createElement('span');sub.className='sub';sub.textContent=c.name+' '+n+'개로 하나 · 가진 '+c.name+' '+have+'개 · 가방에 '+own+'개';nm.appendChild(sub);it.appendChild(nm);
     const b=document.createElement('button');b.className='pri';b.textContent='바꾸기';b.disabled=have<n;b.onclick=()=>tradeSnack(sid);it.appendChild(b);
     list.appendChild(it)});
-  $('fishHelp').textContent='밭 한 번 거두면 간식 하나쯤 돼요 · 바꾼 간식은 방에서 아이에게 줘요';
+  {const [sid,n]=GAME.ACORN_TRADE,have=w.bag['find:acorn']|0,own=w.bag[sid]|0;             // 12-26: 땅에서 나온 도토리 5개 → 치즈볼
+    const it=document.createElement('div');it.className='it';
+    const i=document.createElement('img');i.src=SNACK_IMG(sid);i.alt='';i.className='ic';it.appendChild(i);
+    const nm=document.createElement('div');nm.className='nm';nm.append(BAG_SNACK[sid]);
+    const sub=document.createElement('span');sub.className='sub';sub.textContent='도토리 '+n+'개로 하나 · 가진 도토리 '+have+'개 · 가방에 '+own+'개';nm.appendChild(sub);it.appendChild(nm);
+    const b=document.createElement('button');b.className='pri';b.textContent='바꾸기';b.disabled=have<n;b.onclick=tradeAcorn;it.appendChild(b);list.appendChild(it)}
+  $('fishHelp').textContent='밭 한 번 거두면 간식 하나쯤 돼요 · 도토리는 연못가 땅을 파면 가끔 나와요 · 바꾼 간식은 방에서 아이에게 줘요';
   $('fishB').innerHTML='';const bag=document.createElement('button');bag.textContent='가방 보기';bag.onclick=()=>openBag('snack');$('fishB').appendChild(bag);
   ['card','goSheet','seedSheet','bagSheet','loginSheet'].forEach(id=>$(id).classList.remove('on'));$('fishSheet').classList.add('on');
 }
@@ -1578,6 +1618,11 @@ async function tradeSnack(sid){if(fishBusy)return;const t=GAME.SNACK_TRADES.find
   if(!r.ok){toast(fishWhy(r.why),3000);return}
   const nm=BAG_SNACK[sid],z=nm.charCodeAt(nm.length-1)-0xAC00,ro=(z<0||z%28===0||z%28===8)?'로':'으로';
   toast(c.name+' '+t[2]+'개를 '+nm+ro+' 바꿨어요 · 가방에 담았어요',2600);openTrade();dogCheer('buy')}
+async function tradeAcorn(){if(fishBusy)return;const [sid,n]=GAME.ACORN_TRADE;
+  if((loadWallet().bag['find:acorn']|0)<n){toast('도토리가 '+n+'개 있어야 해요 · 연못가 땅을 파면 가끔 나와요',3000);return}
+  fishBusy=true;const r=await fishAct('trade_acorn');fishBusy=false;
+  if(!r.ok){toast(fishWhy(r.why),3000);return}
+  toast('도토리 '+n+'개를 '+BAG_SNACK[sid]+'로 바꿨어요 · 가방에 담았어요',2600);openTrade();dogCheer('buy')}
 /* 던지기 */
 const fishLine=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(13*3),3));
   const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xfaf6ec,transparent:true,opacity:0.95}));l.visible=false;l.frustumCulled=false;l.renderOrder=3;scene.add(l);return l})();
@@ -2269,6 +2314,19 @@ function digFrame(plane,char,t,face,x,z,ah,ending){       // 파는 중엔 1→2
   if(plane.material.map!==tex){plane.material.map=tex;plane.material.needsUpdate=true}
   plane.scale.set(W,H*STAND_K,1); plane.position.x=x+(0.5-M[0])*W*s; return true;
 }
+/* 12-26 땅파기 보물: got = worm | <id> | seed:<작물>, 처음 찾은 것이면 뒤에 ':new'(서버 SQL 실행 전 계정은 got 없음 → 지렁이) */
+function digFound(got){
+  const [id,a]=got.split(':'), isNew=/:new$/.test(got), f=GAME.FIND_BY[id];
+  if(!f||id==='worm'){gsfx('worm');toast('지렁이 1마리를 찾았어요 · 가진 지렁이 '+(loadWallet().bag['bait:basic']|0)+'마리',2600);dogCheer('plant');return}
+  const jong=s=>{const z=s.charCodeAt(s.length-1)-0xAC00;return z>=0&&z<11172&&z%28>0};
+  const nm=id==='seed'&&CROP_BY[a]?CROP_BY[a].name+' 씨앗 봉투':f.n, eul=nm+(jong(nm)?'을':'를'), dex=isNew?' · 땅속 도감에 남았어요':'';
+  gsfx(isNew||f.xp?'firstfind':'worm');
+  if(f.xp){                                                          // 조개·편지·구름: 드문 것은 카드로
+    card(eul+' 찾았어요!','팔면 발도장 '+f.price+' · 경험치 +'+f.xp+(id==='cloud'?' · 칭호 "'+GAME.ONCE.cloud+'"를 얻었어요':'')+dex,[['가방 보기',()=>openBag('find')],['계속 파기',closeSheets,true]]);
+    dogCheer('big');paintLevel();return}
+  toast(eul+' 찾았어요'+(id==='seed'?' · 텃밭에서 공짜로 심어요':id==='acorn'?' · 5개면 상점에서 치즈볼':' · 팔면 발도장 '+f.price)+dex,3000);
+  dogCheer(isNew?'big':'plant');
+}
 const digBtn=$('digBtn');
 const canDig=(x,z)=>{const r=Math.hypot(x,z),L=lakeR(Math.atan2(z,x));return r>L+0.15&&r<L+1.7&&!(Math.abs(x)<0.9&&z>0&&r<L+2.5)};   // 물가 땅(데크·다리·물 위는 안 됨)
 digBtn.onclick=()=>{
@@ -2276,7 +2334,7 @@ digBtn.onclick=()=>{
   startWork('땅 파는 중',10*GAME.workMul(myPts().dig),async()=>{
     const r=await fishAct('dig');
     if(!r.ok){toast(fishWhy(r.why),2800);return}
-    gsfx('worm');toast('지렁이 1마리를 찾았어요 · 가진 지렁이 '+(loadWallet().bag['bait:basic']|0)+'마리',2600); dogCheer('plant');
+    digFound(String(r.got||'worm'));
   },'dig');
 };
 

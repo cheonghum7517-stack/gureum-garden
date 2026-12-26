@@ -5,7 +5,26 @@
 (function(){
   const FISH={songsari:0,pirami:0,beodeulchi:0,bungeo:0,ingeo:0,mikkuraji:0,megi:0,gajae:0,ureongi:0,daseulgi:0,
     ssogari:1,baemjangeo:1,mujigaesongeo:1,euneo:1,geobugi:1,gaeguri:1,geumbungeo:2,bidaningeo:2,cheolgapsangeo:2,gureum:3};
-  const PRICE=[2,6,15,40], FXP=[2,5,10,30], SELL_MAX=20, BAIT_COST=1;
+  const PRICE=[2,6,15,40], SELL_MAX=20, BAIT_COST=1;
+  /* 경험치(12-26 사용자: "오래걸리고 어렵거나 확률이 낮은걸 성공했을땐 경험치를 더 줘야 해")
+     잡기 흔함 3·귀함 10·희귀 40·전설 200, 새 종류 처음 +10 · 팔기 = 한 개 값의 절반 올림 · 수확 = 기른 날 × 10 · 심기 2·물 2 · 던지기 1·땅파기 2·간식 교환 1 */
+  const FXP=[3,10,40,200], FIRST_XP=10, PLANT_XP=2, WATER_XP=2, DIG_XP=2, HARVEST_XP_DAY=10;
+  const CROP_DAYS={carrot:1,sweetpotato:2,pumpkin:3,blueberry:4};       // index.html CROPS 와 같게
+  const sellXp=e=>Math.ceil(e/2);
+  /* 땅파기 보물(12-26 사용자: "땅팔때 지렁이말고 다른것도 나오게"). 한 번 파면 하나. p = 나올 확률(합 1)
+     worm = 지렁이(미끼 bait:basic) · seed = 씨앗 봉투(작물 하나 골라 seed:<작물>, 텃밭에 공짜로 심기)
+     나머지는 가방 find:<id>, 팔면 price(종류마다 하루 SELL_MAX개) · xp = 찾았을 때 더 주는 경험치 · 도감은 once 의 find:<id> */
+  const FINDS=[
+    {id:'worm',  n:'지렁이',        p:0.68},
+    {id:'button',n:'펠트 단추',     p:0.15,  price:3},
+    {id:'acorn', n:'도토리',        p:0.10,  price:1},
+    {id:'seed',  n:'씨앗 봉투',     p:0.05},
+    {id:'shell', n:'반짝 조개껍질', p:0.015, price:15, xp:15},
+    {id:'letter',n:'유리병 편지',   p:0.004, price:40, xp:40},
+    {id:'cloud', n:'구름 조각',     p:0.001, price:100,xp:150}];
+  const FIND_BY={}; FINDS.forEach(f=>FIND_BY[f.id]=f);
+  const DEX_FINDS=FINDS.filter(f=>f.id!=='worm').map(f=>f.id);         // 땅속 도감 6종
+  const ACORN_TRADE=['cheese',5];                                      // 도토리 5개 → 치즈볼 1개
   const BAITS={
     basic:      {n:'지렁이',      esc:0.30,unc:1,rare:1,how:'발도장 1개 · 연못가 땅파기로 공짜', fx:'효과 없음'},
     carrot:     {n:'당근 미끼',   esc:0.15,unc:1,rare:1,how:'당근 1개 → 2개',   fx:'놓칠 확률 15%'},
@@ -41,8 +60,8 @@
     harvest:{n:'수확',u:'번',names:[[100,'손에 흙만 묻힌 사람'],[300,'흙냄새'],[500,'당근자판기'],[1000,'고구마스터'],[3000,'갓생갓농'],[5000,'농협'],[10000,'농협본점']]},
     sell:   {n:'장사',u:'마리',names:[[100,'티끌부자'],[300,'돈냄새'],[500,'돈나무'],[1000,'돈귀신'],[3000,'사장님'],[5000,'회장님'],[10000,'워렌버핏']]},
     like:   {n:'꼬순내',u:'개',names:[[100,'꼬수운사람'],[300,'인플루엔자'],[500,'난리자베스'],[1000,'꼬순내 그자체'],[3000,'"강아지"'],[5000,'"개"'],[10000,'"강형웁"']]}};
-  const ONCE={legend:'구름을 낚은 사람',dex:'연못 박사',jackpot:'대박 손님',reunion:'다시 만난 날',warm:'따뜻한 이웃',neighbor:'새내기 이웃',lv10:'열 걸음',lv50:'쉰 걸음',lv101:'구름 꼭대기'};
-  const ONCE_HOW={legend:'전설 구름 물고기 낚기',dex:'물고기 도감 20종',jackpot:'사업가 2배 처음',reunion:'추모함 완성',warm:'다른 집 10곳 추모',neighbor:'집 분양받기',lv10:'10레벨',lv50:'50레벨',lv101:'101레벨'};
+  const ONCE={legend:'구름을 낚은 사람',cloud:'구름 캔 사람',dex:'연못 박사',jackpot:'대박 손님',reunion:'다시 만난 날',warm:'따뜻한 이웃',neighbor:'새내기 이웃',lv10:'열 걸음',lv50:'쉰 걸음',lv101:'구름 꼭대기'};
+  const ONCE_HOW={legend:'전설 구름 물고기 낚기',cloud:'땅속에서 구름 조각 찾기',dex:'물고기 도감 20종',jackpot:'사업가 2배 처음',reunion:'추모함 완성',warm:'다른 집 10곳 추모',neighbor:'집 분양받기',lv10:'10레벨',lv50:'50레벨',lv101:'101레벨'};
   const tierOf=n=>n<100?0:n<=1000?Math.floor(n/100):Math.min(19,10+Math.floor((n-1000)/1000));
   function titleText(id,n){
     if(!id)return'';
@@ -67,8 +86,14 @@
     const now=Date.now()/1000, xp=a=>{p.xp+=a}, cnt=(k,a)=>{p.cnt[k]=(p.cnt[k]|0)+(a||1)};
     let ok=true,why='',got=null;
     if(act==='buy_bait'){if(w.kk<BAIT_COST){ok=false;why='not enough'}else{w.kk-=BAIT_COST;bagAdd(w,'bait:basic',1)}}
-    else if(act==='dig'){if(now-(p.dig_at||0)<10*workMul(p.pts.dig)-0.6){ok=false;why='too fast'}else{p.dig_at=now;xp(2);cnt('dig');bagAdd(w,'bait:basic',1)}}
-    else if(act==='water'){if(now-(p.water_at||0)<8){ok=false;why='too fast'}else{p.water_at=now;xp(1)}}
+    else if(act==='dig'){if(now-(p.dig_at||0)<10*workMul(p.pts.dig)-0.6){ok=false;why='too fast'}else{p.dig_at=now;xp(DIG_XP);cnt('dig');
+      let x=Math.random(),f=FINDS[0];for(const it of FINDS){if(x<it.p){f=it;break}x-=it.p}
+      if(f.id==='worm'){bagAdd(w,'bait:basic',1);got='worm'}
+      else{const first=!w.once['find:'+f.id];w.once['find:'+f.id]=1;
+        if(f.id==='seed'){const cs=Object.keys(CROP_DAYS),c=cs[Math.floor(Math.random()*cs.length)];bagAdd(w,'seed:'+c,1);got='seed:'+c}
+        else{bagAdd(w,'find:'+f.id,1);got=f.id}
+        xp(f.xp||0);if(f.id==='cloud')p.ttl.cloud=1;if(first)got+=':new'}}}
+    else if(act==='water'){if(now-(p.water_at||0)<8){ok=false;why='too fast'}else{p.water_at=now;xp(WATER_XP)}}
     else if(act==='trade_bait'){const t=TRADES[arg];if(!t)return{ok:false,why:'bad key',w};if((w.bag['crop:'+arg]|0)<1){ok=false;why='empty'}else{bagAdd(w,'crop:'+arg,-1);bagAdd(w,'bait:'+t[0],t[1])}}
     else if(act==='fish'){
       const kind=String(arg).split(':')[0],b=BAITS[kind],k='bait:'+kind;if(!b)return{ok:false,why:'bad key',w};
@@ -79,27 +104,29 @@
         else if(Math.random()<b.esc)why='escaped';
         else{const x=Math.random(),r=x<0.001*b.rare?3:x<0.011*b.rare?2:x<0.011*b.rare+0.12*b.unc?1:0;
           const pool=Object.keys(FISH).filter(id=>FISH[id]===r);got=pool[Math.floor(Math.random()*pool.length)];
-          bagAdd(w,'fish:'+got,1);w.once['fish:'+got]=1;xp(FXP[r]);cnt('fish');
+          bagAdd(w,'fish:'+got,1);if(!w.once['fish:'+got])xp(FIRST_XP);w.once['fish:'+got]=1;xp(FXP[r]);cnt('fish');
           if(r===3)p.ttl.legend=1;if(Object.keys(w.once).filter(o=>o.startsWith('fish:')).length>=20)p.ttl.dex=1}}}
-    else if(act==='sell_fish'){
-      const r=FISH[arg],c=w.bag['fish:'+arg]|0;n=n||1;
-      if(r==null)return{ok:false,why:'no such item',w};
-      if(p.sold_day!==today){p.sold_day=today;p.sold={}}p.sold=p.sold||{};const s=p.sold[arg]|0;
+    else if(act==='sell_fish'||act==='sell_find'){                    // 물고기 팔기 · 땅속에서 찾은 것 팔기(같은 규칙)
+      const isF=act==='sell_fish',pr=isF?PRICE[FISH[arg]]:(FIND_BY[arg]||{}).price,bk=(isF?'fish:':'find:')+arg,sk=isF?arg:'find:'+arg,c=w.bag[bk]|0;n=n||1;
+      if(pr==null)return{ok:false,why:'no such item',w};
+      if(p.sold_day!==today){p.sold_day=today;p.sold={}}p.sold=p.sold||{};const s=p.sold[sk]|0;
       if(n<1||n>c){ok=false;why='empty'}else if(s+n>SELL_MAX){ok=false;why='sell max'}
-      else{const bz=p.pts.biz|0,pr=PRICE[r];let e=0,m=0;
-        for(let i=0;i<n;i++){const q=Math.random();if(q<0.0025*bz){e+=pr*2;m=2}else if(q<0.0125*bz){e+=Math.ceil(pr*1.5);if(m<1)m=1}else e+=pr}
-        bagAdd(w,'fish:'+arg,-n);w.kk+=e;p.sold[arg]=s+n;xp(e);cnt('sell',n);if(m===2)p.ttl.jackpot=1;got=e+':'+m}}
+      else{const bz=p.pts.biz|0;let e=0,m=0,gx=0;
+        for(let i=0;i<n;i++){const q=Math.random();let v=pr;if(q<0.0025*bz){v=pr*2;m=2}else if(q<0.0125*bz){v=Math.ceil(pr*1.5);if(m<1)m=1}e+=v;gx+=sellXp(v)}
+        bagAdd(w,bk,-n);w.kk+=e;p.sold[sk]=s+n;xp(gx);cnt('sell',n);if(m===2)p.ttl.jackpot=1;got=e+':'+m}}
     else if(act==='skill'){
       if(!SKILLS.some(s=>s.id===arg))return{ok:false,why:'bad key',w};
       const lv=levelOf(p.xp),sp=Object.values(p.pts).reduce((a,b)=>a+(b|0),0);
       if(sp>=lv-1){ok=false;why='no points'}else if((p.pts[arg]|0)>=SKILL_MAX){ok=false;why='skill max'}else p.pts[arg]=(p.pts[arg]|0)+1}
     else if(act==='title'){const own=titlesOwned(p);if(!arg)p.title='';else if(own.includes(arg))p.title=arg;else{ok=false;why='no title'}}
-    else if(act==='plant'){xp(1)}
-    else if(act==='harvest'){xp(3);cnt('harvest')}
+    else if(act==='plant'){xp(PLANT_XP)}
+    else if(act==='plant_seed'){if(!CROP_DAYS[arg])return{ok:false,why:'bad key',w};if((w.bag['seed:'+arg]|0)<1){ok=false;why='empty'}else{bagAdd(w,'seed:'+arg,-1);xp(PLANT_XP)}}
+    else if(act==='harvest'){xp(HARVEST_XP_DAY*(CROP_DAYS[arg]||1));cnt('harvest')}
+    else if(act==='trade_acorn'){if((w.bag['find:acorn']|0)<ACORN_TRADE[1]){ok=false;why='empty'}else{bagAdd(w,'find:acorn',-ACORN_TRADE[1]);bagAdd(w,ACORN_TRADE[0],1);xp(1)}}
     else if(act==='trade_snack'){const t=SNACK_TRADES.find(x=>x[0]===arg);if(!t)return{ok:false,why:'bad key',w};if((w.bag['crop:'+t[1]]|0)<t[2]){ok=false;why='empty'}else{bagAdd(w,'crop:'+t[1],-t[2]);bagAdd(w,t[0],1);xp(1)}}
     else return{ok:false,why:'bad act',w};
     return{ok,why,got,w};
   }
-  window.GureumGame={FISH,PRICE,FXP,SELL_MAX,BAIT_COST,BAITS,TRADES,SNACK_TRADES,MAX_LV,need,levelOf,xpAt,SKILLS,SKILL_MAX,walkSpeed,workMul,
+  window.GureumGame={FISH,PRICE,FXP,FIRST_XP,PLANT_XP,WATER_XP,DIG_XP,HARVEST_XP_DAY,CROP_DAYS,sellXp,FINDS,FIND_BY,DEX_FINDS,ACORN_TRADE,SELL_MAX,BAIT_COST,BAITS,TRADES,SNACK_TRADES,MAX_LV,need,levelOf,xpAt,SKILLS,SKILL_MAX,walkSpeed,workMul,
     LADDER,ONCE,ONCE_HOW,tierOf,titleText,titlesOwned,nickWhy,local};
 })();
