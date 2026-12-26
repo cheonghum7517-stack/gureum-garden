@@ -731,6 +731,7 @@ function skyTick(dt,n){
   if(SKY.bg){const u=SKY.bg.uniforms;u.uN.value=n;u.uT.value=t;u.uRes.value.set(innerWidth,innerHeight);u.uCam.value.set(camTarget.x,camTarget.z)}
   SKY.waterMats.forEach(m=>{m.uniforms.uT.value=t;m.uniforms.uN.value=n});
   if(SKY.fallMat){SKY.fallMat.uniforms.uT.value=t;SKY.fallMat.uniforms.uN.value=n}
+  if(SKY.cloudMat){SKY.cloudMat.color.setRGB(1-0.5*n,1-0.47*n,1-0.36*n);SKY.cloudMat.emissiveIntensity=0.18*(1-n)}   // 12-26 솜구름 받침도 밤엔 어둡게
 }
 
 /* ---------- 5. 집·텃밭 ---------- */
