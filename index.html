@@ -71,6 +71,12 @@
     border-radius:12px;padding:6px 10px;font-size:12px;font-weight:700;pointer-events:none}
   body.guest #guestBar{display:block}
   body.night #guestBar{background:rgba(70,84,128,.95);border-color:#8fa4d8}
+  #dupBar{display:flex;align-items:center;gap:8px;margin:6px auto 0;max-width:360px;background:#fff1d6;border:1px solid var(--accent);
+    border-radius:12px;padding:6px 8px 6px 12px;font-size:12px;font-weight:700;pointer-events:auto}
+  #dupBar[hidden]{display:none}
+  #dupBar span{flex:1;text-align:left}
+  #dupBar button{flex:none;min-height:32px;padding:4px 10px;font-size:12px}
+  body.night #dupBar{background:rgba(70,84,128,.95);border-color:#8fa4d8}
 
   /* 집 번호·이름표 */
   #tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
@@ -291,6 +297,7 @@
   <div class="chips"><span class="chip" id="cDate">날짜</span><span class="chip" id="cCoin">발도장 0</span><button class="chip" id="cChar">여자</button><button class="chip" id="cBag">가방</button></div>
   <button id="cPup" type="button">우리 아이 데려오기</button>
   <div id="guestBar"></div>
+  <div id="dupBar" hidden><span>다른 기기에서 마을에 들어와서 여기선 잠시 빠졌어요</span><button id="dupBack" type="button">여기서 다시 하기</button></div>
 </div>
 
 <div id="toast"></div>
@@ -1279,6 +1286,7 @@ async function authUser(){const c=await authClient();if(!c)return null;try{const
 const TAKEN=new Set(); let houseTable=null;                           // houseTable: true 표 있음 / false 없음 / null 모름
 async function loadTaken(){
   try{const r=await fetch(AUTH_URL+'/rest/v1/village_houses?select=house_no',{headers:{apikey:AUTH_ANON}});
+    const sd=Date.parse(r.headers.get('date')||'');if(sd)window.__srvSkew=sd-Date.now();   // 같은 계정 접속 순서를 기기 시계가 아니라 서버 시각으로
     if(!r.ok){houseTable=false;return}
     const rows=await r.json();TAKEN.clear();rows.forEach(x=>TAKEN.add(+x.house_no));houseTable=true;
   }catch(e){houseTable=false}
@@ -1369,6 +1377,9 @@ async function pressLogin(provider){
 }
 $('loginKakao').onclick=()=>pressLogin('kakao'); $('loginGoogle').onclick=()=>pressLogin('google'); $('loginX').onclick=closeSheets;
 addEventListener('pageshow',()=>loginBusy(null));                     // 로그인 화면에서 뒤로 돌아오면 버튼 되돌림
+async function acctTag(id){                                           // 계정 id를 그대로 보내지 않고 짧은 해시로
+  try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('gureum:'+id));
+    return Array.from(new Uint8Array(b)).slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'u'+String(id).slice(0,12)}}
 async function authBoot(){                                            // 로그인하고 돌아왔으면 분양받으려던 집을 이어서
   await loadTaken();
   let pend=0;try{pend=parseInt(sessionStorage.getItem(ADOPT_KEY)||'0',10)}catch(e){}
@@ -1384,6 +1395,7 @@ async function authBoot(){                                            // 로그�
     return}
   const u=await authUser();
   if(PW)PW.boot(u?auth.client:null);                                   // 로그인했으면 발도장도 계정 지갑으로
+  if(u)acctTag(u.id).then(a=>NET.setAcct(a));                          // 마을 접속을 계정 하나로 묶음
   if(u&&houseTable){                                                   // 서버 기록이 이 기기 기록보다 우선
     const mine=await myServerHouse(auth.client,u);
     if(mine&&mine!==MY_HOUSE&&!/[?&]me=/.test(location.search))return keepHouse(mine,mine+'호가 우리 집이에요');
@@ -2017,13 +2029,18 @@ const NET=(()=>{
   let ch=null, live=false, retry=null, hideT=null, moveT=0;
   const myTether='free';
   const NET_STATUS=[]; let lastMeta='', metaT=null;            // 나중에 목줄('leash')·유모차('stroller')
-  const meta=()=>{const L=window.__villageDog||{};return{id:myId,char:charKey,house:owner&&!TEMP_HOUSE?MY_HOUSE:0,visit:guest?visitNo:0,
+  /* 12-26 사용자: "같은 계정이면 어느 기기로 접속하던 하나만 뜨게". 로그인한 사람은 계정 표시(acct = 계정 id를 줄인 해시)와
+     접속 시각(t)을 같이 보낸다. 같은 acct가 둘 이상이면 가장 늦게 들어온 하나만 보이고, 밀려난 기기는 마을 연결을 놓고
+     '여기서 다시 하기'를 띄운다. 게스트(acct 없음)는 예전처럼 탭마다 한 명 */
+  let acct='', joinT=0, kicked=false; const muted=new Set();       // muted: 같은 계정의 옛 접속(움직임·행동을 안 받음)
+  const meta=()=>{const L=window.__villageDog||{};return{id:myId,acct,t:joinT,char:charKey,house:owner&&!TEMP_HOUSE?MY_HOUSE:0,visit:guest?visitNo:0,
     dog:(dog.visible&&L.breed)?{b:L.breed,c:L.coat||null,n:myDogName()}:null,tether:myTether,nm:myNameplate().slice(0,40)}};
   const send=(event,payload)=>{if(live&&ch)ch.send({type:'broadcast',event,payload:Object.assign({id:myId},payload)}).catch(()=>{})};
   const mvPayload=()=>{const t=me.path&&me.path.length?me.path[me.path.length-1]:null;return{x:+me.x.toFixed(2),z:+me.z.toFixed(2),tx:t?+t.x.toFixed(2):null,tz:t?+t.z.toFixed(2):null,s:+myWalk().toFixed(2)}};
   function fishState(){return fs?{a:'state',fish:{ph:fs.phase,k:fs.kind,face:fs.face,tx:+fs.tx.toFixed(2),tz:+fs.tz.toFixed(2),got:fs.got||null}}:null}
   async function start(){
-    if(ch)return;
+    if(ch||kicked)return;
+    joinT=Date.now()+(window.__srvSkew||0);                           // 기기 시계 차이는 서버 시각으로 맞춤(loadTaken에서 잼)
     const c=await authClient(); if(!c){scheduleRetry();return}
     try{
       ch=c.channel('village-main',{config:{broadcast:{self:false},presence:{key:myId}}});
@@ -2047,11 +2064,23 @@ const NET=(()=>{
     if(document.hidden){clearTimeout(hideT);hideT=setTimeout(()=>goSolo(),30000)}      // 30초 넘게 안 보면 연결을 놓아 줌(자리 아끼기)
     else{clearTimeout(hideT);if(!ch)start()}
   });
+  const newer=(a,b)=>(a.t|0)!==(b.t|0)?(a.t|0)>(b.t|0):String(a.id)>String(b.id);   // 같은 계정끼리 누가 더 늦게 들어왔나
   function syncPresence(){
-    const st=ch?ch.presenceState():{}; const ids=new Set();
-    for(const k in st){if(k===myId)continue;const m=(st[k]&&st[k][0])||{};ids.add(k);let p=peers.get(k);if(!p)p=addPeer(k,m);else applyMeta(p,m)}
+    const st=ch?ch.presenceState():{}; const ids=new Set(), top={};
+    for(const k in st){const m=(st[k]&&st[k][0])||{};if(!m.acct)continue;m.id=k;if(!top[m.acct]||newer(m,top[m.acct]))top[m.acct]=m}
+    if(acct&&top[acct]&&top[acct].id!==myId&&newer(top[acct],{id:myId,t:joinT}))return kickedOut();
+    muted.clear();
+    for(const k in st){if(k===myId)continue;const m=(st[k]&&st[k][0])||{};
+      if(m.acct&&(m.acct===acct||top[m.acct].id!==k)){muted.add(k);continue}   // 내 다른 기기·같은 계정의 옛 접속은 안 그림
+      ids.add(k);let p=peers.get(k);if(!p)p=addPeer(k,m);else applyMeta(p,m)}
     peers.forEach((p,k)=>{if(!ids.has(k))removePeer(k)}); paintCount();
   }
+  function kickedOut(){                                               // 같은 계정이 다른 기기에서 더 늦게 들어옴 → 여기는 빠짐
+    kicked=true; clearTimeout(retry); retry=null; goSolo(); $('dupBar').hidden=false;
+  }
+  $('dupBack').onclick=()=>{$('dupBar').hidden=true;kicked=false;start()};   // 다시 들어오면 이 기기가 가장 늦은 접속이 됨
+  window.__net=()=>({live,acct,t:joinT,kicked,peers:[...peers.keys()],muted:[...muted],st:NET_STATUS.slice(-4)});   // 점검용(읽기만)
+  function setAcct(a){if(!a||a===acct)return;acct=a;if(live&&ch){lastMeta=JSON.stringify(meta());ch.track(meta()).catch(()=>{})}}
   /* --- 다른 사람 --- */
   function addPeer(id,m){
     const av=standCard(0.012); scene.add(av);
@@ -2076,6 +2105,7 @@ const NET=(()=>{
     p.tg.el.remove();const i=TAGS.indexOf(p.tg);if(i>=0)TAGS.splice(i,1);
     p.dtg.el.remove();const j=TAGS.indexOf(p.dtg);if(j>=0)TAGS.splice(j,1);peers.delete(id);paintCount()}
   function onMv(m){
+    if(muted.has(m.id)||kicked)return;
     let p=peers.get(m.id); if(!p)p=addPeer(m.id,{});
     if(!p.seen||Math.hypot(p.x-m.x,p.z-m.z)>1.6){p.x=m.x;p.z=m.z;p.pup.x=m.x-0.5;p.pup.z=m.z+0.1;p.pup.v=0;if(p.pup.meet&&p.pup.meet.sh)p.pup.meet.sh.cancel=1;p.pup.meet=null;p.trail.length=0}   // 순간이동이면 강아지도 같이(물 건너 달려가지 않게)
     p.seen=true; p.spd=Math.min(3.2,Math.max(1.5,+m.s||2.2));
@@ -2083,6 +2113,7 @@ const NET=(()=>{
     if(p.path&&p.fish)p.fish=null;
   }
   function onAct(m){
+    if(muted.has(m.id)||kicked)return;
     let p=peers.get(m.id); if(!p)return;
     const a=m.a, now=performance.now();
     if(a==='cast'){loadFishTex();avLoadFish(p.char);p.fish={ph:'bait',t:0,k:m.k,face:m.face,tx:m.tx,tz:m.tz,got:null};p.path=null}
@@ -2224,7 +2255,7 @@ const NET=(()=>{
     });
     dogsMeet();
   }
-  return{start,tick,mv:()=>{moveT=0;send('mv',mvPayload())},act:o=>send('act',o),meta:()=>{if(!(live&&ch))return;const m=meta(),k=JSON.stringify(m);if(k===lastMeta)return;lastMeta=k;clearTimeout(metaT);metaT=setTimeout(()=>{if(live&&ch)ch.track(m).catch(()=>{})},800)},   // 바뀔 때만(접속 정보는 30초에 5번까지)
+  return{start,setAcct,tick,mv:()=>{moveT=0;send('mv',mvPayload())},act:o=>send('act',o),meta:()=>{if(!(live&&ch))return;const m=meta(),k=JSON.stringify(m);if(k===lastMeta)return;lastMeta=k;clearTimeout(metaT);metaT=setTimeout(()=>{if(live&&ch)ch.track(m).catch(()=>{})},800)},   // 바뀔 때만(접속 정보는 30초에 5번까지)
     get count(){return peers.size},get live(){return live},peers,status:NET_STATUS};
 })();
 
