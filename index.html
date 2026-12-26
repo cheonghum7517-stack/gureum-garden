@@ -438,8 +438,15 @@ import * as THREE from './assets/room3d/three.module.js';
    ===================================================================== */
 /* 배치(12-21 확정): 집 16채 모두 정면(문이 화면 아래쪽), 집마다 앞에 가로 길, 밭은 집 오른쪽 옆.
    세로줄에서 밭이 앞집 지붕에 가려지지 않게 세로로 쌓지 않고 집마다 골목을 냄 */
-const HALF=14.2;                     // 섬 반폭
-const HALF_N=HALF+2.6;               // 윗변만 2.6m 넓힘(12-23 사용자: 윗줄 집 뒤 밭 자리, 그대로 두기로). 더 늘리지 않음 — 밭은 나중에 논밭 맵으로
+/* 12-26 맵 개편(사용자: "구름마을인데 구름이 없음, 배치도 딱딱, 그림톤 별로" → 시안 OK "저렇게 똑같이 갈 수 있으면"):
+   네모 섬 → 솜구름이 받치는 둥근 섬, 바둑판 → 굽은 고리 길 따라 2~3채씩, 파스텔 지붕, 아래는 뮤즈가 그린 한 바퀴 풍경 띠.
+   섬 크기는 예전보다 1.2배쯤(반지름 18.5m 안팎). 집 번호 1~16·집마다 오른쪽 텃밭 1칸은 그대로 */
+const ISL_R0=18.5;                                   // 섬 반지름 기준(들쭉날쭉 ±10%)
+const islandR=a=>ISL_R0*(1+0.045*Math.sin(3*a+0.4)+0.03*Math.sin(5*a+1.3)+0.015*Math.sin(8*a+2.1));
+const ROAD_R=11.0;                                   // 고리 길 반지름
+const HALF=ISL_R0;                     // (옛 이름 유지) 섬 반폭 대략값
+const HALF_N=HALF;   // (옛 이름 유지) 12-26 둥근 섬은 위아래가 같음
+const _OLD_HALF_N=HALF+2.6;               // 윗변만 2.6m 넓힘(12-23 사용자: 윗줄 집 뒤 밭 자리, 그대로 두기로). 더 늘리지 않음 — 밭은 나중에 논밭 맵으로
 /* 내 집(12-21): 처음 온 사람은 게스트라 집이 없음(0). 빈 집 '분양받기' → 로그인 → 그 집이 내 집.
    지금은 미리보기라 분양 기록을 이 기기에만 둠(서버 저장은 다음 단계). 점검용: ?me=1 이면 1호를 내 집으로 */
 const MY_HOUSE_KEY='gureum_village_myhouse';
@@ -467,7 +474,7 @@ const hemi=new THREE.HemisphereLight('#ffeed7','#b3906a',1.1); scene.add(hemi);
 const amb=new THREE.AmbientLight('#ffeed6',0.42); scene.add(amb);
 const sun=new THREE.DirectionalLight('#ffe9bb',2.6);
 sun.position.set(-9,16,6); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
-Object.assign(sun.shadow.camera,{left:-17.5,right:17.5,top:17.5,bottom:-17.5,near:1,far:55});   // 윗변 넓힌 섬까지
+Object.assign(sun.shadow.camera,{left:-23,right:23,top:23,bottom:-23,near:1,far:60});   // 12-26 둥근 섬 전체   // 윗변 넓힌 섬까지
 sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.03;
 scene.add(sun,sun.target);
 const moon=new THREE.DirectionalLight('#b9cdec',0); moon.position.set(-8,14,4); scene.add(moon);
@@ -476,6 +483,8 @@ const NIGHT={sky:'#1d2546',hS:'#5a6fa6',hG:'#2a2233',hI:0.75,sun:0,moon:1.3,amb:
 let night=0, nightGoal=0;
 const glowMats=[];                   // 밤에 켜지는 창문·가로등
 const artMats=[];                    // 그림(스프라이트)으로 붙인 집·버스 — 빛을 안 받으니 밤에 직접 어둡게
+const FADERS=[];                     // 12-26 사람·강아지가 뒤로 지나가면 흐려지는 앞 물체(집·상점 그림·나무) {sp|grp,x,z,w,h}
+const STANDERS=[];                   // 사람·강아지 세운 판(흐리게 판정용)
 
 /* ---------- 3. 재료 ---------- */
 const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.9,metalness:0,...o});
@@ -494,53 +503,40 @@ const box=(w,h,d,m)=>{const g=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);g.c
 const pickables=[];                  // 레이캐스트로 고를 수 있는 것(장소 정보 userData.place)
 const OBST=[];                       // 길찾기에서 피할 기둥·나무 {x,z,r}
 const ground=new THREE.Group(); scene.add(ground);
+function blobShape(e,n=160){const s=new THREE.Shape();for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,r=islandR(a)+e;const x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y)}return s}
+function blobPath(e,n=160){const p=new THREE.Path();p.curves=blobShape(e,n).curves;return p}
 {
-  const shape=new THREE.Shape(); const r=1.6, h=HALF, n=HALF_N;   // 모양의 -y가 화면 윗변(z=-HALF_N)
-  shape.moveTo(-h+r,-n); shape.lineTo(h-r,-n); shape.quadraticCurveTo(h,-n,h,-n+r);
-  shape.lineTo(h,h-r); shape.quadraticCurveTo(h,h,h-r,h); shape.lineTo(-h+r,h);
-  shape.quadraticCurveTo(-h,h,-h,h-r); shape.lineTo(-h,-n+r); shape.quadraticCurveTo(-h,-n,-h+r,-n);
-  const g=new THREE.ExtrudeGeometry(shape,{depth:0.7,bevelEnabled:true,bevelSize:.25,bevelThickness:.15,bevelSegments:2});
+  const g=new THREE.ExtrudeGeometry(blobShape(0),{depth:0.7,bevelEnabled:true,bevelSize:.25,bevelThickness:.15,bevelSegments:2,curveSegments:4});
   g.rotateX(Math.PI/2);              // 윗면 y=0, 아래로 두께
-  // 잔디: 펠트 잔디 그림(12-22, Gemini 한 장에서 이음매 없게 자른 한 칸, 원래 잔디색에 맞추고 풀잎 무늬는 조금 흐리게)을 2.2m마다 반복. 윗면 uv가 곧 모양 좌표(m)
+  // 잔디: 펠트 잔디 그림(12-22)을 2.2m마다 반복. 12-26 파스텔 톤으로 조금 밝고 따뜻하게
   const gt=new THREE.TextureLoader().load('assets/village/grass_felt.webp'); gt.colorSpace=THREE.SRGBColorSpace;
   gt.wrapS=gt.wrapT=THREE.RepeatWrapping; gt.repeat.set(1/2.2,1/2.2); gt.anisotropy=renderer.capabilities.getMaxAnisotropy();
-  mat.grass=M('#e2e7cd',{map:gt,roughness:1});   // 그림이 빛을 받아 원래 잔디보다 밝게 떠서 살짝 눌러 줌
+  mat.grass=M('#eef0d2',{map:gt,roughness:1});
   const isl=new THREE.Mesh(g,[mat.grass,mat.grassSide]); isl.receiveShadow=true; ground.add(isl);
-  isl.position.y=-0.15;              // 모서리 둥글림(bevel) 두께만큼 내려 윗면을 y=0에 맞춤
+  isl.position.y=-0.15;
   isl.userData.ground=true; pickables.push(isl);
 }
-function strip(x1,z1,x2,z2,w){       // 흙길
+function strip(x1,z1,x2,z2,w){       // 곧은 흙길 조각(샛길)
   const len=Math.hypot(x2-x1,z2-z1);
   const m=new THREE.Mesh(new THREE.BoxGeometry(len+w,0.04,w),mat.road);
   m.position.set((x1+x2)/2,0.02,(z1+z2)/2); m.rotation.y=-Math.atan2(z2-z1,x2-x1);
   m.receiveShadow=true; ground.add(m); m.userData.ground=true; pickables.push(m);
 }
-// 길: 윗줄 앞 가로길·아랫줄 앞 가로길·양옆 세로길, 옆줄 집마다 앞 가로 골목, 아랫줄 가운데 샛길
-const ROAD_TOP=-10.8, ROAD_BOT=12.4, ROAD_SIDE=13.0, COL_Z=[-7,-2,3,8];   // COL_Z: 옆줄 집 4채의 z
-strip(-ROAD_SIDE,ROAD_TOP,ROAD_SIDE,ROAD_TOP,1.15); strip(-ROAD_SIDE,ROAD_BOT,ROAD_SIDE,ROAD_BOT,1.15);
-strip(-ROAD_SIDE,ROAD_TOP,-ROAD_SIDE,ROAD_BOT,1.15); strip(ROAD_SIDE,ROAD_TOP,ROAD_SIDE,ROAD_BOT,1.15);
-COL_Z.forEach(z=>{strip(-ROAD_SIDE,z+1.4,-8.6,z+1.4,0.75); strip(8.6,z+1.4,ROAD_SIDE,z+1.4,0.75)});
-strip(-0.05,9.0,-0.05,ROAD_BOT,0.7);
-// 구름(섬 아래·가장자리)
-const clouds=new THREE.Group(); scene.add(clouds);
-{
-  const sg=new THREE.SphereGeometry(1,14,10);
-  const rnd=mulberry(7);
-  for(let i=0;i<70;i++){
-    const side=i%4, t=(rnd()*2-1)*HALF, tz=-HALF_N+rnd()*(HALF+HALF_N);
-    const x=side===0?t:side===1?t:side===2?-HALF-0.3:HALF+0.3;
-    const z=side===0?-HALF_N-0.3:side===1?HALF+0.3:tz;
-    const s=0.7+rnd()*1.3;
-    const m=new THREE.Mesh(sg,mat.cloud); m.scale.set(s*1.4,s*0.6,s*1.2);
-    m.position.set(x,-1.25-rnd()*0.8,z); clouds.add(m);
-  }
-  for(let i=0;i<9;i++){             // 멀리 떠 있는 구름
-    const g=new THREE.Group(); const s=0.8+rnd()*0.8;
-    for(let k=0;k<4;k++){const m=new THREE.Mesh(sg,mat.cloud);m.scale.set(s*(1-k*.15),s*.6,s*.8);m.position.set(k*s*.9-s*1.3,(k%2)*s*.2,0);g.add(m)}
-    const a=rnd()*Math.PI*2, d=HALF+5+rnd()*5;
-    g.position.set(Math.cos(a)*d,-2.5+rnd()*2,Math.sin(a)*d); clouds.add(g);
-  }
+function ribbon(pts,w,closed){       // 굽은 길: 점들을 따라 납작한 띠
+  const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],0,p[1])),closed,'centripetal');
+  const n=closed?240:60, P=c.getSpacedPoints(n), pos=[], idx=[];
+  for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let tx=b.x-a.x,tz=b.z-a.z;const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
+    pos.push(P[i].x-tz*w/2,0,P[i].z+tx*w/2, P[i].x+tz*w/2,0,P[i].z-tx*w/2);
+    if(i<P.length-1)idx.push(i*2,i*2+1,i*2+2, i*2+1,i*2+3,i*2+2)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  const m=new THREE.Mesh(g,Object.assign(mat.road.clone(),{side:THREE.DoubleSide}));m.position.y=0.022;m.receiveShadow=true;ground.add(m);m.userData.ground=true;pickables.push(m);
 }
+const roadR=a=>ROAD_R*(1+0.035*Math.sin(2*a+0.7)+0.025*Math.sin(4*a+2.0));
+// 고리 길 한 바퀴 + 연못 데크·다리로 들어가는 샛길 넷 + 아래 정류장으로 내려가는 길
+ribbon(Array.from({length:24},(_,i)=>{const a=i/24*Math.PI*2;return[Math.cos(a)*roadR(a),Math.sin(a)*roadR(a)]}),1.15,true);
+const ROAD_TOP=-11, ROAD_BOT=11, ROAD_SIDE=11, COL_Z=[];   // (옛 이름 유지, 쓰지 않음)
+// 구름(옛 둥근 구름은 안 씀)
+const clouds=new THREE.Group(); scene.add(clouds);
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* ---------- 4-1. 하늘에 뜬 우리 마을(12-25 사용자: "맵 테두리에 물 둘러주고 맵 밖 배경 보면서 멍때리면서 낚시", "우리 마을이 하늘섬이라는 느낌",
    "밤에는 야경", "보면 편안해지는 풍경", "마을 테두리는 약간 강둑느낌으로 넓지않게 해서 낚시 가능하게", "우리 물은 펠트 질감 안나도 될듯")
@@ -555,24 +551,15 @@ const RING_OUT=RING_IN+RING, EDGE=RING_OUT+LIP;    // 물길 바깥선 · 돌둑
 const RING_Y=-0.1;                                 // 물 높이(잔디보다 조금 낮게 = 둑이 살짝 보임)
 const BANK=0.62;                                   // 섬 가장자리 안쪽 둑길 폭
 const SKY={time:0,bg:null,waterMats:[],fallMat:null};
-function rrect(e,r){                                // 섬 모양을 e만큼 넓힌 둥근 사각형(모양 y = 세상 z)
-  const s=new THREE.Shape(), x0=-HALF-e, x1=HALF+e, z0=-HALF_N-e, z1=HALF+e; r+=e;
-  s.moveTo(x0+r,z0); s.lineTo(x1-r,z0); s.quadraticCurveTo(x1,z0,x1,z0+r); s.lineTo(x1,z1-r); s.quadraticCurveTo(x1,z1,x1-r,z1);
-  s.lineTo(x0+r,z1); s.quadraticCurveTo(x0,z1,x0,z1-r); s.lineTo(x0,z0+r); s.quadraticCurveTo(x0,z0,x0+r,z0); return s;
-}
-function rrectPath(e,r){const p=new THREE.Path();p.curves=rrect(e,r).curves;return p}
-// 섬 가장자리까지 거리(안쪽 +), 바깥쪽 방향 — 둑길·물길 낚시 판정용
-function edgeInfo(x,z){                            // 섬(둥근 사각형) 가장자리까지 거리 d(안쪽 +)와 바깥쪽 방향(nx,nz)
-  const cz=-(HALF_N-HALF)/2, hz=(HALF+HALF_N)/2, R=1.6, px=x, pz=z-cz;
-  const qx=Math.abs(px)-(HALF-R), qz=Math.abs(pz)-(hz-R);
-  const ox=Math.max(qx,0), oz=Math.max(qz,0), out=Math.hypot(ox,oz);
-  const sd=out+Math.min(Math.max(qx,qz),0)-R;
-  let nx,nz; if(out>0){nx=Math.sign(px)*ox/out;nz=Math.sign(pz)*oz/out}else if(qx>qz){nx=Math.sign(px)||1;nz=0}else{nx=0;nz=Math.sign(pz)||1}
-  return{d:-sd,nx,nz}}
+function rrect(e,r){return blobShape(e)}        // (옛 이름) 섬 모양을 e만큼 넓힌 둥근 섬
+function rrectPath(e,r){return blobPath(e)}
+// 섬 가장자리까지 거리(안쪽 +), 바깥쪽 방향 — 둑길·물길 낚시 판정용(둥근 섬이라 반지름 방향)
+function edgeInfo(x,z){const r=Math.hypot(x,z)||1e-6,a=Math.atan2(z,x);return{d:islandR(a)-r,nx:x/r,nz:z/r}}
 const waterYAt=(x,z)=>edgeInfo(x,z).d<-0.2?RING_Y:0.07;                                  // 찌가 뜨는 물 높이(둘레 물길 / 연못)
 const inRing=(x,z)=>{const d=edgeInfo(x,z).d;return d<-0.6&&d>-(RING+0.25-0.3)};       // 둘레 물 위(찌 떨어질 자리)
 const nearRing=(x,z)=>edgeInfo(x,z).d<BANK+0.45;                                         // 둑길 = 바깥 물가
-const FALL_X=[-8.6,5.2];                            // 남쪽 돌둑 폭포 자리(x)
+const FALL_A=[Math.PI/2+0.62,Math.PI/2-0.5];        // 12-26 남쪽 폭포 두 줄 자리(각도)
+const FALL_X=FALL_A.map(a=>Math.cos(a)*islandR(a));
 clouds.visible=false;                              // 예전 둥근 구름은 셰이더 구름바다로 바꿈
 const NOISE_GLSL=`float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -610,20 +597,31 @@ function waterMat(){
   lg.rotateX(Math.PI/2);
   const lip=new THREE.Mesh(lg,[mat.grass,M('#a8865f',{roughness:1})]); lip.position.y=-0.1; lip.receiveShadow=true; ground.add(lip);
   const rnd=mulberry(41), sg=new THREE.SphereGeometry(1,9,7);
-  const ptsO=rrect(RING_OUT-HALF+0.1,1.6).getSpacedPoints(380).filter(p=>!(p.y>HALF+1&&FALL_X.some(fx=>Math.abs(p.x-fx)<0.7)));
+  const nearFall=p=>FALL_A.some(fa=>Math.abs(Math.atan2(p.y,p.x)-fa)<0.045);
+  const ptsO=rrect(RING_OUT-HALF+0.1,1.6).getSpacedPoints(380).filter(p=>!nearFall(p));
   const ptsI=rrect(0.16,1.6).getSpacedPoints(300);                                 // 둑 아래 물가 돌(섬 쪽)
   const all=[...ptsO.map(p=>[p,-0.03]),...ptsI.map(p=>[p,-0.07])];
   const stones=new THREE.InstancedMesh(sg,M('#ffffff'),all.length); const o=new THREE.Object3D(); const sc=[new THREE.Color('#cfc3ab'),new THREE.Color('#bfb29a'),new THREE.Color('#ddd2bd')];
   all.forEach(([p,y],i)=>{const s=0.1+rnd()*0.11;o.position.set(p.x+(rnd()-.5)*0.08,y,p.y+(rnd()-.5)*0.08);o.scale.set(s*1.3,s*0.6,s);o.rotation.y=rnd()*3;o.updateMatrix();
     stones.setMatrixAt(i,o.matrix);stones.setColorAt(i,sc[i%3])});
   scene.add(stones);
-  // 섬 밑 흙바위: 정투영(44°)에선 1m 내려가면 화면에서 1m쯤 아래로 보여서, 1m에 0.4m씩만 안으로 들여야 둑 아래로 층이 보임
-  const cz=-(HALF_N-HALF)/2, ex=EDGE, ez=EDGE+(HALF_N-HALF)/2;
-  [[0.05,-0.62,'#a07e59'],[0.45,-1.6,'#937252'],[0.85,-2.58,'#84654a'],[1.25,-3.56,'#755a42'],[1.65,-4.54,'#674f3b']].forEach(([ins,y,c],i)=>{
-    const hx=ex-ins,hz=ez-ins,r=2.2+i*0.6,sh=new THREE.Shape();
-    sh.moveTo(-hx+r,-hz);sh.lineTo(hx-r,-hz);sh.quadraticCurveTo(hx,-hz,hx,-hz+r);sh.lineTo(hx,hz-r);sh.quadraticCurveTo(hx,hz,hx-r,hz);sh.lineTo(-hx+r,hz);sh.quadraticCurveTo(-hx,hz,-hx,hz-r);sh.lineTo(-hx,-hz+r);sh.quadraticCurveTo(-hx,-hz,-hx+r,-hz);
-    const g=new THREE.ExtrudeGeometry(sh,{depth:0.7,bevelEnabled:true,bevelSize:.3,bevelThickness:.14,bevelSegments:3,curveSegments:10}); g.rotateX(Math.PI/2);
-    const m=new THREE.Mesh(g,M(c,{roughness:1})); m.position.set(0,y,cz); scene.add(m)});
+  // 12-26 섬 밑은 흙바위 대신 솜구름 받침: 둑 바깥을 몽실한 솜구름이 감싸고, 아래로 갈수록 작아지며 늘어진 구름 덩어리
+  {
+    const cg=new THREE.SphereGeometry(1,16,12), rc=mulberry(77);
+    const cloudM=M('#fff8f4',{roughness:1}); cloudM.emissive=new THREE.Color('#fff0ea'); cloudM.emissiveIntensity=0.18; SKY.cloudMat=cloudM;
+    const puffs=[];
+    // 테두리 솜구름(돌둑 바깥에 바짝, 폭포 자리는 비움)
+    for(let i=0;i<150;i++){const a=i/150*Math.PI*2+rc()*0.02; if(FALL_A.some(fa=>Math.abs(a-fa)<0.06))continue;
+      const r=islandR(a)+EDGE-HALF+0.35+rc()*0.35, s=0.55+rc()*0.55;
+      puffs.push([Math.cos(a)*r,-0.25-rc()*0.25,Math.sin(a)*r,s*1.25,s*0.75,s*1.1])}
+    // 받침: 층마다 안으로 들이며 아래로(정투영 44°라 1m 내려갈 때 0.4m씩만 들여야 아래층이 보임)
+    [[0.2,-1.0,1.15,120],[0.6,-1.9,1.25,100],[1.2,-2.8,1.3,84],[2.0,-3.7,1.3,66],[3.0,-4.6,1.2,50],[4.4,-5.4,1.1,34],[6.2,-6.0,1.0,20]].forEach(([ins,y,sz,n])=>{
+      for(let i=0;i<n;i++){const a=i/n*Math.PI*2+rc()*0.08, r=islandR(a)+EDGE-HALF-ins+(rc()-.5)*0.5, s=sz*(0.75+rc()*0.6);
+        puffs.push([Math.cos(a)*r,y+(rc()-.5)*0.4,Math.sin(a)*r,s*1.3,s*0.85,s*1.2])}});
+    const im=new THREE.InstancedMesh(cg,cloudM,puffs.length), o=new THREE.Object3D(), tint=[new THREE.Color('#ffffff'),new THREE.Color('#fff3ef'),new THREE.Color('#fbf0f6'),new THREE.Color('#fff7ea')];
+    puffs.forEach(([x,y,z,sx,sy,sz],i)=>{o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.y=rc()*3;o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,tint[i%4])});
+    im.receiveShadow=true; scene.add(im);
+  }
   // 폭포: 돌둑을 넘는 물 + 아래로 떨어지는 물줄기(흐르는 결, 끝은 흐려져 구름 속으로)
   const fallM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uT:{value:0},uN:{value:0}},
     vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -634,9 +632,10 @@ function waterMat(){
         gl_FragColor=vec4(mix(day,nit,uN),edge*fade*.92);}`});
   SKY.fallMat=fallM;
   const spillM=waterMat();
-  FALL_X.forEach(x=>{
-    const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.95,LIP+0.3),spillM); sp.rotation.x=-Math.PI/2; sp.position.set(x,0.03,RING_OUT+LIP/2+0.04); scene.add(sp);
-    const H=6.2, f=new THREE.Mesh(new THREE.PlaneGeometry(1.0,H),fallM); f.position.set(x,0.03-H/2,EDGE+0.14); f.renderOrder=1; scene.add(f);
+  FALL_A.forEach(a=>{
+    const ca=Math.cos(a), sa=Math.sin(a), rl=islandR(a)+RING_OUT-HALF+LIP/2+0.04, re=islandR(a)+EDGE-HALF+0.14;
+    const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.95,LIP+0.3),spillM); sp.rotation.order='YXZ'; sp.rotation.y=-(a-Math.PI/2); sp.rotation.x=-Math.PI/2; sp.position.set(ca*rl,0.03,sa*rl); scene.add(sp);
+    const H=6.2, f=new THREE.Mesh(new THREE.PlaneGeometry(1.0,H),fallM); f.rotation.y=-(a-Math.PI/2); f.position.set(ca*re,0.03-H/2,sa*re); f.renderOrder=1; scene.add(f);
   });
 }
 // 바깥 풍경 한 장: 섬이 그려지지 않은 화소에만(깊이 1.0) 그림
@@ -645,9 +644,9 @@ function waterMat(){
 //  → 밤엔 같은 땅이 어두워지고 마을·도시 불빛이 모여 반짝임. 지평선 위 하늘엔 낮 햇살, 밤 별·달
 {
   const m=new THREE.ShaderMaterial({depthWrite:false,
-    uniforms:{uN:{value:0},uT:{value:0},uRes:{value:new THREE.Vector2(1,1)},uCam:{value:new THREE.Vector2()}},
+    uniforms:{uN:{value:0},uT:{value:0},uRes:{value:new THREE.Vector2(1,1)},uCam:{value:new THREE.Vector2()},uStrip:{value:null},uHas:{value:0}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}',
-    fragmentShader:`varying vec2 vUv;uniform float uN,uT;uniform vec2 uRes,uCam;${NOISE_GLSL}
+    fragmentShader:`varying vec2 vUv;uniform float uN,uT,uHas;uniform vec2 uRes,uCam;uniform sampler2D uStrip;${NOISE_GLSL}
       float fb3(vec2 p){float v=0.,a=.5;mat2 r=mat2(.8,.6,-.6,.8);for(int i=0;i<3;i++){v+=a*vn(p);p=r*p*2.03+11.7;a*=.5;}return v/.875;}
       // 땅 색: e = 높이. 바다 → 해변 → 들판(조각보) → 숲 → 산 → 눈
       vec3 land(vec2 p,float far,float nt,out float isLand,out float town){
@@ -685,18 +684,21 @@ function waterMat(){
         // 땅: 구름보다 훨씬 아래라 천천히, 더 넓게
         float lI,tw; vec2 lp=base*6.5+dir*uT*.03;                          // 아주 높이 떠 있어서 땅 무늬는 잘게
         vec3 gD=land(lp,far,uN,lI,tw);
+        if(uHas>.5){                                                        // 12-26 뮤즈가 그린 한 바퀴 풍경 띠(실사·파스텔): 1시간에 한 바퀴, 모두 같은 자리
+          vec2 su=vec2(base.x*.05+uT/3600., base.y*.13+.2);
+          vec3 sc=texture2D(uStrip,su).rgb; gD=mix(sc,gD,far*.55); lI=1.;}
         // 구름: 땅보다 가까워 더 빨리 흐름(떠가는 느낌)
         vec2 q=base*.62+dir*uT*.018;
         float f=fbm(q), fl=fbm(q+vec2(-.05,.06));
         float cl=.03*(1.-far); float d=smoothstep(.54+cl,.74+cl,f), lit=clamp(.55+(f-fl)*7.,0.,1.);
         float thin=smoothstep(.44+cl,.54+cl,f)*(1.-d);                             // 구름 가장자리 엷은 안개
         // 낮
-        vec3 haze=vec3(.80,.87,.92);
+        vec3 haze=mix(vec3(.80,.87,.92),vec3(.97,.88,.86),uHas);           // 12-26 노을빛 공기
         vec3 groundD=mix(gD,haze,.26+far*.56);                               // 저 아래라 푸르스름한 공기
-        vec3 cD=mix(vec3(.82,.82,.90),vec3(1.,.975,.94),lit);
+        vec3 cD=mix(mix(vec3(.82,.82,.90),vec3(.94,.84,.90),uHas),mix(vec3(1.,.975,.94),vec3(1.,.95,.93),uHas),lit);
         vec3 seaD=mix(groundD,vec3(.95,.95,.96),thin*.6); seaD=mix(seaD,cD,d);
-        seaD=mix(seaD,vec3(.97,.94,.90),far*far*.7);
-        vec3 skyD=mix(vec3(.98,.93,.86),vec3(.66,.82,.93),smoothstep(HZ,1.,y));
+        seaD=mix(seaD,mix(vec3(.97,.94,.90),vec3(.99,.88,.86),uHas),far*far*.7);
+        vec3 skyD=mix(vec3(.98,.93,.86),vec3(.66,.82,.93),smoothstep(HZ,1.,y)); skyD=mix(skyD,mix(vec3(1.,.84,.78),vec3(.86,.80,.95),smoothstep(HZ,1.,y)),uHas);   // 12-26 분홍·복숭아 노을
         float sd=length((vUv-vec2(.2,.92))*vec2(asp,1.)); skyD+=vec3(.12,.09,.04)*exp(-sd*sd*9.);
         // 밤: 땅은 아주 어둡게, 도시·바닷가 마을엔 불빛이 빽빽이, 들판엔 띄엄띄엄, 바다엔 배 불빛 몇 개. 불빛은 밝은 점 + 은은한 번짐
         vec3 gN=mix(vec3(.025,.04,.09),vec3(.045,.055,.09),lI);
@@ -720,6 +722,8 @@ function waterMat(){
         gl_FragColor=vec4(mix(mix(seaD,skyD,hz),mix(seaN,skyN,hz),uN),1.);
       }`});
   const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),m); q.frustumCulled=false; q.renderOrder=999; scene.add(q); SKY.bg=m;
+  new THREE.TextureLoader().load('assets/village/scenery_strip_1.webp',t=>{t.colorSpace=THREE.NoColorSpace;   /* 셰이더가 색을 그대로 내보내서 원본 값 그대로 */t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.MirroredRepeatWrapping;
+    t.anisotropy=renderer.capabilities.getMaxAnisotropy();m.uniforms.uStrip.value=t;m.uniforms.uHas.value=1});
 }
 const SKY_OFF=(()=>{const m=/[?&]skyoff=(\d+)/.exec(location.search);return m?+m[1]:0})();   // 점검용: 풍경을 N초 뒤로 넘겨 보기
 function skyTick(dt,n){
@@ -733,10 +737,9 @@ function skyTick(dt,n){
 // 집 16채: 집 자리(x,z), 문은 모두 아래(face 's'), 텃밭은 집 오른쪽 옆(px,pz)
 const HOUSES=[];
 const addH=(no,x,z)=>HOUSES.push({no,x,z,face:'s',px:x+2.1,pz:z});
-[-7,-2.6,2.6,7].forEach((c,k)=>addH(1+k,c-1.05,-12.6));          // 윗줄 1~4(왼→오), c = 집+밭 한 쌍의 가운데
-COL_Z.forEach((z,k)=>addH(5+k,9.25,z));                          // 오른쪽줄 5~8(위→아래)
-[7,2.6,-2.6,-7].forEach((c,k)=>addH(9+k,c-1.05,10.6));           // 아랫줄 9~12(오→왼)
-[...COL_Z].reverse().forEach((z,k)=>addH(13+k,-11.35,z));        // 왼쪽줄 13~16(아래→위)
+// 12-26: 고리 길 바깥 12채(왼쪽 위부터 시계 방향 1~12) + 안쪽 4채(13~16), 2~3채씩 모여 있게. [각도°, 반지름] = 집+밭 한 쌍의 가운데
+[[-150,14.6],[-120,14.4],[-98,14.8],[-76,14.4],[-42,13.6],[-17,14.0],[12,14.2],[36,14.0],[63,14.0],[117,14.2],[144,14.4],[167,14.6],
+ [-128,7.8],[-52,7.6],[14,8.0],[162,7.6]].forEach(([d,r],k)=>{const a=d*Math.PI/180;addH(1+k,+(Math.cos(a)*r-1.05).toFixed(2),+(Math.sin(a)*r).toFixed(2))});
 const FACE={s:0,e:Math.PI/2,n:Math.PI,w:-Math.PI/2};      // 로컬 +z(앞)를 돌리는 각
 const FACEV={s:[0,1],e:[1,0],n:[0,-1],w:[-1,0]};
 
@@ -789,13 +792,14 @@ HOUSES.forEach(h=>{makeHouse(h);makePlot(h)});
 /* 집 그림(12-21 톤 확정): 펠트 오두막 정면 그림 한 장(Gemini)을 16채에 씀.
    클릭·그림자는 원래 집 모형으로 받고, 모형은 보이지 않게 둔다. */
 {
-  new THREE.TextureLoader().load('assets/village/house_felt.webp',t=>{
-    t.colorSpace=THREE.SRGBColorSpace;
-    HOUSES.forEach(h=>{
+  // 12-26 파스텔 지붕: 같은 오두막 그림의 지붕만 6가지 색으로(복숭아·라벤더·민트·하늘·장미·크림)
+  const ROOFS=['peach','lavender','mint','sky','rose','cream'], ldr=new THREE.TextureLoader(), roofTex={};
+  Promise.all(ROOFS.map(k=>new Promise(res=>ldr.load('assets/village/house_felt_'+k+'.webp',t=>{t.colorSpace=THREE.SRGBColorSpace;roofTex[k]=t;res()},undefined,()=>res())))).then(()=>{
+    HOUSES.forEach(h=>{const t=roofTex[ROOFS[(h.no*5)%6]]||roofTex.peach; if(!t)return;
       h.obj.traverse(o=>{if(o.isMesh)o.material=Object.assign(o.material.clone(),{colorWrite:false,depthWrite:false})});   // 모형은 숨기되 그림자·클릭은 유지
       const sm=new THREE.SpriteMaterial({map:t,transparent:true}); artMats.push(sm); const sp=new THREE.Sprite(sm);
       const W=2.15; sp.scale.set(W,W*t.image.height/t.image.width,1); sp.center.set(0.5,0.03);
-      sp.position.set(h.x,0,h.z+0.78); scene.add(sp);
+      sp.position.set(h.x,0,h.z+0.78); scene.add(sp); FADERS.push({sp,x:h.x,z:h.z+0.78,w:W*0.46,h:2.5});
     });
   });
 }
@@ -875,7 +879,7 @@ function flat(sh,m,y){const g=new THREE.ShapeGeometry(sh,1);g.rotateX(Math.PI/2)
     if(i%2===0){const f=new THREE.Mesh(fl,pink);f.position.set(x+0.06,0.17,z);scene.add(f)}});
 }
 const FISH={x:0,z:lakeR(Math.PI/2)+0.6};   // '연못'으로 바로 이동할 때 도착 자리(남쪽 데크 입구)
-const STOP={x:8.9,z:ROAD_BOT};   // 아랫길 오른쪽 끝(버스가 아랫줄 집을 가리지 않게)              // 구름 정류장(손님 도착)
+const STOP={x:-0.4,z:15.2};   // 12-26 섬 맨 아래 가운데(고리 길에서 내려온 길 끝)   // 아랫길 오른쪽 끝(버스가 아랫줄 집을 가리지 않게)              // 구름 정류장(손님 도착)
 {
   const g=new THREE.Group();
   const sg=new THREE.SphereGeometry(1,14,10);
@@ -886,7 +890,7 @@ const STOP={x:8.9,z:ROAD_BOT};   // 아랫길 오른쪽 끝(버스가 아랫줄 
   g.traverse(o=>{if(o.isMesh){o.userData.place={kind:'stop'};pickables.push(o)}});
 }
 // 마을 상점: 구름 정류장 옆 잔디(손님이 내리자마자 보이는 자리), 문은 아랫길 쪽
-const SHOP={x:-2.9,z:6.05,w:1.9,d:1.35};
+const SHOP={x:-3.6,z:7.6,w:1.9,d:1.35};   // 12-26 연못 아래 왼쪽, 고리 길 안
 SHOP.door={x:SHOP.x,z:SHOP.z+SHOP.d/2+0.55};
 {
   const g=new THREE.Group();
@@ -907,11 +911,11 @@ SHOP.door={x:SHOP.x,z:SHOP.z+SHOP.d/2+0.55};
     g.traverse(o=>{if(o.isMesh)o.material=Object.assign(o.material.clone(),{colorWrite:false,depthWrite:false})});
     const sm=new THREE.SpriteMaterial({map:t,transparent:true}); artMats.push(sm); const sp=new THREE.Sprite(sm);
     const W=2.1; sp.scale.set(W,W*t.image.height/t.image.width,1); sp.center.set(0.5,0.03);
-    sp.position.set(SHOP.x,0,SHOP.z+SHOP.d/2); scene.add(sp);
+    sp.position.set(SHOP.x,0,SHOP.z+SHOP.d/2); scene.add(sp); FADERS.push({sp,x:SHOP.x,z:SHOP.z+SHOP.d/2,w:W*0.46,h:2.4});
   });
 }
 // 건의함·꼬순내 게시판(12-23): 연못 아래 오른쪽 빈 잔디(상점 맞은편). 펠트 그림이 오기 전까지 마을 소품처럼 만든 모형
-const SUG={x:2.05,z:5.75}, BOARD={x:3.75,z:5.95};
+const SUG={x:2.2,z:7.4}, BOARD={x:3.9,z:7.6};   // 12-26 연못 아래 오른쪽
 {
   const g=new THREE.Group(), red=M('#d9786b'), redD=M('#b85f55'), cream=M('#fbf1dd');
   const foot=box(0.42,0.08,0.36,mat.woodD); foot.position.y=0.04; g.add(foot);
@@ -940,7 +944,7 @@ const SUG={x:2.05,z:5.75}, BOARD={x:3.75,z:5.95};
   OBST.push({x:BOARD.x-0.5,z:BOARD.z,r:0.28},{x:BOARD.x,z:BOARD.z,r:0.28},{x:BOARD.x+0.5,z:BOARD.z,r:0.28});
 }
 // 구름 버스(12-21, 장식): 정류장 오른쪽에 서 있는 펠트 구름 버스 그림 한 장(Gemini). 누르는 기능은 아직 없음
-const BUS={x:10.95,z:ROAD_BOT+1.05}, BUS_W=2.2;
+const BUS={x:2.3,z:15.9}, BUS_W=2.2;   // 12-26 정류장 오른쪽
 new THREE.TextureLoader().load('assets/village/bus_cloud.webp',t=>{
   t.colorSpace=THREE.SRGBColorSpace;
   const sm=new THREE.SpriteMaterial({map:t,transparent:true}); artMats.push(sm); const sp=new THREE.Sprite(sm);
@@ -953,7 +957,7 @@ const GLOW_TEX=(()=>{const c=document.createElement('canvas');c.width=c.height=6
   const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(0.35,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');
   g.fillStyle=r;g.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const LAMP_GLOW=[];
-[[-12.2,-10.0],[12.2,-10.0],[-12.2,11.6],[12.2,11.6],[-12.2,0.9],[12.2,0.9],[0,-10.0]].forEach(([x,z])=>{
+[22,67,112,158,-158,-112,-67,-22].map(d=>{const a=d*Math.PI/180,r=roadR(a)+0.95;return[+(Math.cos(a)*r).toFixed(2),+(Math.sin(a)*r).toFixed(2)]}).forEach(([x,z])=>{   // 12-26 고리 길 가에 여덟 개
   const p=box(0.08,1.2,0.08,mat.woodD); p.position.set(x,0.6,z); scene.add(p);
   const lm=new THREE.MeshStandardMaterial({color:'#fff1cf',emissive:'#ffc874',emissiveIntensity:0.15});
   glowMats.push(lm);
@@ -971,10 +975,42 @@ const TREES=OBST;
 {
   const tg=new THREE.SphereGeometry(1,12,9), trg=new THREE.CylinderGeometry(0.09,0.12,0.6,8);
   const put=(x,z,s=1)=>{const g=new THREE.Group();const t=new THREE.Mesh(trg,mat.trunk);t.position.y=0.3;t.castShadow=true;g.add(t);
-    const a=new THREE.Mesh(tg,mat.leaf);a.scale.setScalar(0.55*s);a.position.y=0.85*s+0.1;a.castShadow=true;g.add(a);
-    const b=new THREE.Mesh(tg,mat.leaf2);b.scale.setScalar(0.38*s);b.position.set(0.25*s,1.15*s+0.1,0.1);b.castShadow=true;g.add(b);
-    g.position.set(x,0,z);scene.add(g);TREES.push({x,z,r:0.45*s})};
-  for(const a of[-1,1]){put(a*10.9,-12.5,1.15);put(a*11.9,-12.0,0.8);put(a*10.6,10.6,1.0)}
+    const a=new THREE.Mesh(tg,mat.leaf.clone());a.scale.setScalar(0.55*s);a.position.y=0.85*s+0.1;a.castShadow=true;g.add(a);   // 나무마다 재질 따로(뒤로 지나가면 이 나무만 흐리게)
+    const b=new THREE.Mesh(tg,mat.leaf2.clone());b.scale.setScalar(0.38*s);b.position.set(0.25*s,1.15*s+0.1,0.1);b.castShadow=true;g.add(b);
+    g.position.set(x,0,z);scene.add(g);TREES.push({x,z,r:0.24*s})};   // 12-26 줄기 밑동만 막음(잎 뒤로는 걸어갈 수 있음)
+  // 12-26 나무: 집·밭·길·연못을 피해 빈 잔디에 동글동글(정해진 자리라 모두 같은 마을)
+  const okSpot=(x,z,pad)=>{if(edgeInfo(x,z).d<1.3+pad)return false; if(Math.hypot(x,z)<lakeR(Math.atan2(z,x))+1.6+pad)return false;
+    const a=Math.atan2(z,x); if(Math.abs(Math.hypot(x,z)-roadR(a))<0.95+pad)return false;
+    for(const h of HOUSES){if(x>h.x-1.4-pad&&x<h.px+1.3+pad&&z>h.z-1.6-pad&&z<h.z+1.7+pad)return false}
+    for(const o of [SHOP,SUG,BOARD,STOP,BUS])if(Math.hypot(x-o.x,z-o.z)<1.8+pad)return false;
+    if(Math.abs(x)<0.9&&z>0&&z<STOP.z)return false;                                        // 정류장 가는 길
+    for(const t of TREES)if(Math.hypot(x-t.x,z-t.z)<t.r+0.7+pad)return false; return true};
+  {const rt=mulberry(19);let n=0,g=0;while(n<22&&g++<3000){const a=rt()*Math.PI*2,r=4+rt()*15;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(!okSpot(x,z,0.25))continue;
+    const sz=0.75+rt()*0.45;put(x,z,sz);const T=TREES[TREES.length-1];FADERS.push({grp:scene.children[scene.children.length-1],x,z,w:0.55*sz,h:1.4*sz});n++}}
+  window.__okSpot=okSpot;
+  // 연못 데크·다리 끝에서 고리 길까지 샛길 넷 + 고리 길에서 정류장까지
+  {const nE=lakeR(0)+0.5, nW=lakeR(Math.PI)+0.5, nN=lakeR(-Math.PI/2)+0.5, nS=lakeR(Math.PI/2)+0.5;
+   strip(nE,0,roadR(0),0,0.8); strip(-nW,0,-roadR(Math.PI),0,0.8); strip(0,-nN,0,-roadR(-Math.PI/2),0.8); strip(0,nS,0,roadR(Math.PI/2),0.8);
+   strip(0,roadR(Math.PI/2),STOP.x,STOP.z,0.9)}
+  // 꽃밭: 집 앞 양옆·길가에 작은 꽃 무더기(파스텔). 몽실 솜구름 덤불: 섬 가장자리 잔디
+  {const fg=new THREE.SphereGeometry(0.075,6,5), rf=mulberry(29), fcols=['#f6b8c8','#fff0b8','#cdb8ee','#f8c7a4','#ffffff','#b8e0d0'].map(c=>M(c));
+   const lg=new THREE.SphereGeometry(0.1,6,5), leafM=M('#9fbf7a');
+   const bed=(cx,cz,n)=>{for(let i=0;i<n;i++){const a=rf()*6.28,r=Math.sqrt(rf())*0.42;const x=cx+Math.cos(a)*r*1.3,z=cz+Math.sin(a)*r*0.8;
+     const l=new THREE.Mesh(lg,leafM);l.scale.set(1,0.5,1);l.position.set(x,0.04,z);scene.add(l);
+     const f=new THREE.Mesh(fg,fcols[(i+Math.floor(cx*7))%fcols.length]);f.position.set(x+0.03,0.11,z);scene.add(f)}};
+   HOUSES.forEach(h=>{bed(h.x-0.85,h.z+1.25,7)});                                          // 집 문 옆
+   let n=0,g=0;while(n<26&&g++<2500){const a=rf()*6.28,r=5+rf()*13;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(!okSpot(x,z,0))continue;bed(x,z,9);n++}
+   const cg=new THREE.SphereGeometry(1,12,9), cm=SKY.cloudMat||M('#fff8f4',{roughness:1});
+   n=0;g=0;while(n<20&&g++<2500){const a=rf()*6.28;const d=1.1+rf()*1.0, r=islandR(a)-d;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(!okSpot(x,z,-1.3+0.1))continue;
+     if(FALL_A.some(fa=>Math.abs(a-fa)<0.12))continue; const grp=new THREE.Group();
+     for(let k=0;k<3;k++){const m=new THREE.Mesh(cg,cm);const s=0.28+rf()*0.18;m.scale.set(s*1.2,s*0.8,s);m.position.set((k-1)*0.32,s*0.55,(rf()-.5)*0.2);m.castShadow=true;grp.add(m)}
+     grp.position.set(x,0,z);scene.add(grp);TREES.push({x,z,r:0.38});n++}}
+  // 마을 위로 천천히 지나가는 작은 솜구름(그림자 없이, 반투명)
+  {const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
+   [[70,80,46],[120,62,58],[180,82,44],[150,88,40],[95,92,36]].forEach(([x,y,r])=>{const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.7,'rgba(255,250,248,.9)');gr.addColorStop(1,'rgba(255,245,245,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()});
+   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace; const rc=mulberry(5);
+   SKY.drift=[];for(let i=0;i<5;i++){const m=new THREE.SpriteMaterial({map:t,transparent:true,opacity:0.78,depthWrite:false});artMats.push(m);const sp=new THREE.Sprite(m);
+     const w=4+rc()*3;sp.scale.set(w,w/2,1);sp.renderOrder=50;scene.add(sp);SKY.drift.push({sp,ph:rc(),z:-16+i*8+rc()*3,y:5.2+rc()*1.5,sp2:0.6+rc()*0.5})}}
   const fg=new THREE.SphereGeometry(0.07,6,5);
   const fc=['#f2b8c6','#fff3c4','#c9b6e8','#f7c59f'].map(c=>M(c));
   const rnd=mulberry(3);
@@ -984,7 +1020,7 @@ const TREES=OBST;
 }
 
 /* ---------- 7. 걸을 수 있는 칸(길찾기) ---------- */
-const GH=HALF_N;                                   // 길찾기 칸: 넓힌 윗변까지 덮는 정사각
+const GH=ISL_R0*1.08+0.6;                         // 길찾기 칸: 12-26 둥근 섬 전체를 덮는 정사각
 const RES=0.2, N=Math.ceil(GH*2/RES);
 const walk=new Uint8Array(N*N);
 const toCell=v=>Math.min(N-1,Math.max(0,Math.floor((v+GH)/RES)));
@@ -1021,7 +1057,7 @@ function findPath(fx,fz,tx,tz){
   const hf=i=>{const dx=Math.abs(i%N-e[0]),dz=Math.abs((i/N|0)-e[1]);return Math.max(dx,dz)+0.414*Math.min(dx,dz)};
   const f=new Float32Array(N*N).fill(Infinity); f[si]=hf(si);
   let guard=0;
-  while(open.length&&guard++<40000){
+  while(open.length&&guard++<90000){
     let bi=0;for(let k=1;k<open.length;k++)if(f[open[k]]<f[open[bi]])bi=k;
     const cur=open[bi];open[bi]=open[open.length-1];open.pop();
     if(cur===ei)break; if(closed[cur])continue; closed[cur]=1;
@@ -1054,7 +1090,7 @@ const avTex={f:{side:[],right:[],front:[],back:[]},m:{side:[],right:[],front:[],
 // 상점 같은 건물에 바짝 서면 건물 안으로 파고들어 다리만 보였음(12-21 점검). 세로 판은 화면에서 cos(PITCH)만큼 납작해 보여서 그만큼 키움.
 const STAND_K=1/Math.cos(PITCH);
 function standCard(footY){const g=new THREE.PlaneGeometry(1,1);g.translate(0,0.5-footY,0);
-  const m=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false});artMats.push(m);return new THREE.Mesh(g,m)}   // artMats: 밤에 집처럼 같이 어두워짐
+  const m=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false});artMats.push(m);const me=new THREE.Mesh(g,m);STANDERS.push(me);return me}   // artMats: 밤에 집처럼 같이 어두워짐
 const avatar=standCard(0.012); scene.add(avatar);
 const avatarB=standCard(0.012); avatarB.visible=false; avatarB.renderOrder=-1; scene.add(avatarB);   // 낚시 컷이 바뀔 때 앞 컷을 잠깐 겹쳐 흐리게 넘김
 const avSh=new THREE.Mesh(new THREE.CircleGeometry(0.26,20),mat.shadow); avSh.rotation.x=-Math.PI/2; avSh.scale.set(1.2,0.7,1); scene.add(avSh);
@@ -2478,8 +2514,9 @@ function computeView(){
   const w=innerWidth,h=innerHeight,asp=w/h;
   const topPad=guest?120:100, botPad=114;
   // 섬 네 귀퉁이를 화면 세로·가로로 투영한 크기(정투영)
-  const halfW=EDGE-0.2;                              // 12-25: 둘레 물길까지 보이게
-  const vertHalf=((HALF+HALF_N)/2+(EDGE-HALF))*Math.sin(PITCH)+1.6*Math.cos(PITCH)*0.5+0.6;
+  const RMAX=ISL_R0*1.075+(EDGE-HALF);             // 12-26 둥근 섬 + 둘레 물길·솜구름까지
+  const halfW=RMAX-0.2;
+  const vertHalf=RMAX*Math.sin(PITCH)+1.6*Math.cos(PITCH)*0.5+0.6;
   const usable=(h-topPad-botPad)/h;
   let hh=Math.max(vertHalf/usable, halfW/asp*1.03);
   const shiftPx=(topPad-botPad)/2;                    // 가운데 띠로 내리기
@@ -2496,7 +2533,7 @@ function resizeCam(){
 function camGoalNow(){
   if(viewMode==='all'){ // 화면 띠 가운데에 섬이 오도록 화면상 위쪽으로 밀기 = 카메라 세로축(up) 방향
     const up=new THREE.Vector3(0,Math.cos(PITCH),-Math.sin(PITCH));
-    camGoal.set(0,0,-(HALF_N-HALF)/2).addScaledVector(up,fitAll.shift||0);   // 넓힌 섬의 가운데
+    camGoal.set(0,0,0).addScaledVector(up,fitAll.shift||0);   // 12-26 둥근 섬 가운데
   }else camGoal.set(me.x,0.4,me.z);
 }
 function snapCam(){camGoalNow();camTarget.copy(camGoal);halfH=halfHGoal;resizeCam();placeCam()}
@@ -2594,6 +2631,15 @@ function tick(now){
   placeCam();
   // 떠 있는 구름 천천히
   clouds.rotation.y+=dt*0.004;
+  // 12-26 작은 솜구름이 마을 위로 천천히(실제 시간 기준이라 모두 같은 자리)
+  if(SKY.drift){const tt=Date.now()/1000;SKY.drift.forEach(d=>{const span=52,x=((tt*d.sp2*0.35+d.ph*span)%span)-span/2;d.sp.position.set(x,d.y,d.z)})}
+  // 12-26 사람·강아지가 집·상점·나무 뒤로 지나가면 그 물체를 흐리게(보이는 것만 바뀜, 막힘·길찾기는 그대로)
+  {const feet=[];for(const st of STANDERS)if(st.parent&&st.visible)feet.push(st.position);
+   for(const f of FADERS){let hid=false;for(const p of feet){const dz=f.z-p.z;if(dz>0.05&&dz<f.h&&Math.abs(p.x-f.x)<f.w+0.25){hid=true;break}}
+     const goal=hid?0.42:1; f.op=(f.op===undefined?1:f.op)+(goal-(f.op===undefined?1:f.op))*Math.min(1,dt*8);
+     const op=f.op>0.985?1:f.op;
+     if(f.sp){const m=f.sp.material;if(m.opacity!==op){m.opacity=op;m.depthWrite=op===1;m.needsUpdate=true}}
+     else if(f.grp){f.grp.traverse(o=>{if(o.isMesh&&o.material.opacity!==op){o.material.transparent=op<1;o.material.opacity=op;o.material.depthWrite=op===1;o.material.needsUpdate=true}})}}}
   skyTick(dt,n);
   renderer.render(scene,cam);
   // 이름표
