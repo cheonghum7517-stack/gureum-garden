@@ -6081,7 +6081,9 @@ const MOTS={
   bang:{names:MOT_STRIP('bang',37,'trk'),fps:12,trick:true}    // 영상이 처음 자세로 안 돌아오는 몸은 끝 3장 = 서기 이어 주기
 };
 /* 견종마다 영상 컷 수는 같게 뽑는다(손 37·하이파이브 30·돌아 32·빵 37). 영상이 들어온 몸만 여기에 넣는다 */
-const TRICK_BODIES={paw:['pome','corgi','maltese','bichon'],high5:['pome','corgi','maltese','bichon'],spin:['bichon'],bang:['pome','corgi','maltese','bichon']};
+const TRICK_ALL=['pome','corgi','maltese','bichon','poodle','jindo','chihuahua','shihtzu','yorkie','golden','beagle','mix','pug'];
+const TRICK_NO_YORKIE=TRICK_ALL.filter(b=>b!=='yorkie');   // 요크셔 하이파이브(손가락으로 찌름)·빵(누운 몸이 화면 밖으로)은 다시 받는 중
+const TRICK_BODIES={paw:TRICK_ALL,high5:TRICK_NO_YORKIE,bang:TRICK_NO_YORKIE,spin:['bichon','jindo','golden','mix']};   // 돌아: 나머지 9견종은 반 바퀴만 돌아서 다시 받는 중
 function trickHas(g,b){ const m=MOTS[g]; return !m||!m.trick||(TRICK_BODIES[g]||[]).includes(b||dogBody); }
 function isTrickName(n){ const g=String(n).split('_s')[0]; return !!(MOTS[g]&&MOTS[g].trick); }
 /* 모션별 체구 보정 배율 (2026-12-17 사용자 제보 — 모션마다 강아지 크기가 달라짐)
@@ -6165,7 +6167,9 @@ function setDogPose(g,n){
   if(!dogMesh.geometry.userData||dogMesh.geometry.userData.gkey!==gk){
     const w=dims[0]*k, h=dims[1]*k, gnd=(dims[2]||0)*k;
     const geo=new THREE.PlaneGeometry(w,h);
-    geo.translate((MOT_OFFX[g]||0)*w, h/2-gnd, 0);   // 몸통 가로 중심 + 발바닥 = y0
+    // 재롱 컷은 누운 몸이 넘치면 양옆을 같게 넓혀 뽑는다 → 가로 보정은 늘리기 전 폭(504) 기준이라야 몸 자리가 그대로
+    const ow=(grp&&grp.trick)?MOT_TABLE.trk[0]*k:w;
+    geo.translate((MOT_OFFX[g]||0)*ow, h/2-gnd, 0);   // 몸통 가로 중심 + 발바닥 = y0
     geo.userData.gkey=gk;
     if(dogMesh.geometry) dogMesh.geometry.dispose();
     dogMesh.geometry=geo;

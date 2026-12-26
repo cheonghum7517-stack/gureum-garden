@@ -1,6 +1,6 @@
 """재롱 영상 끝 컷 → 서기 첫 컷(mot_idle_l01) 사이 이어 주기 컷(12-26). 영상 끝 자세가 서기 컷과 달라 돌아갈 때 '툭' 바뀌는 걸 막는다.
 서기 컷을 재롱 캔버스 좌표로 옮긴 뒤, 양방향 광류(DIS)로 한 장씩 밀어 맞춘다(앞쪽은 끝 컷, 뒤쪽은 서기 컷 — 섞지 않음 → 유령 없음). 손(알파 254)은 뺀다.
-사용: python3 -I trick_tween_end.py <몸 폴더> <그룹> <마지막 번호> <장수> <재롱 W> <H> <offx> <ms> <서기 W> <H> <서기 ms>"""
+사용: python3 -I trick_tween_end.py <몸 폴더> <그룹> <마지막 번호> <장수> <재롱 W> <H> <offx> <ms> <서기 W> <H> <서기 ms> [넓히기 전 재롱 W]"""
 import sys,os,numpy as np,cv2
 from PIL import Image
 d,g,last,n=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4])
@@ -8,7 +8,8 @@ TW,TH,offx,ms,SW,SH,sms=int(sys.argv[5]),int(sys.argv[6]),float(sys.argv[7]),flo
 A=np.asarray(Image.open(f'{d}/mot_{g}_s{last:02d}.webp').convert('RGBA')).astype(np.float32)/255
 A[...,3]=np.where(np.abs(A[...,3]-254/255)<1e-3,0,A[...,3])
 B0=np.asarray(Image.open(f'{d}/mot_idle_l01.webp').convert('RGBA')).astype(np.float32)/255
-k=sms/ms; tx=(-SW/2*sms)/ms+TW/2-offx*TW; ty=(TH-1)-(SH-1)*k
+W0=int(sys.argv[12]) if len(sys.argv)>12 else TW   # 양옆을 넓혀 뽑은 캔버스: 가로 보정은 넓히기 전 폭 기준
+k=sms/ms; tx=(-SW/2*sms)/ms+TW/2-offx*W0; ty=(TH-1)-(SH-1)*k
 M=np.float32([[k,0,tx],[0,k,ty]])
 pm=lambda p: np.concatenate([p[...,:3]*p[...,3:4],p[...,3:4]],2)
 B=cv2.warpAffine(pm(B0),M,(TW,TH),flags=cv2.INTER_CUBIC,borderValue=0)
