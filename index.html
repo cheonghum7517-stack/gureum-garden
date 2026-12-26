@@ -1112,7 +1112,7 @@ function meetHeart(x,y,z){
 }
 function meetHeartsTick(dt){
   for(let i=MEET_HEARTS.length-1;i>=0;i--){const h=MEET_HEARTS[i];h.t+=dt;const t=h.t;
-    const sc=0.2*Math.min(1,t/0.22)*(1+0.15*Math.max(0,1-Math.abs(t-0.22)/0.2));
+    const sc=0.26*Math.min(1,t/0.22)*(1+0.15*Math.max(0,1-Math.abs(t-0.22)/0.2));
     h.m.scale.set(sc,sc,1);h.m.position.y=h.y+0.2*Math.min(1,t/1.7);h.m.material.opacity=t<1.4?1:Math.max(0,1-(t-1.4)/0.5);
     if(t>1.9){scene.remove(h.m);h.m.material.dispose();MEET_HEARTS.splice(i,1)}}
 }
