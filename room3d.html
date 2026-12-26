@@ -7285,7 +7285,7 @@ function eatNow(kind){
   // 그릇에 머리 박고 먹기(키 0·1) → 마지막에 고개 들고 입맛 다시기(키 2). 예전엔 1초마다 고개를 들었다 숙였다 했다
   // 12-25: 서 있다가 첫 컷(고개 박은 컷)으로 툭 떨어지던 것 → 고개 든 컷(키 2)에서 숙이며 들어간다
   startDogAct(g,{list:[2,0],hold:true,dur:0.95,fps:3.8,onEnd:()=>{
-    startDogAct(g,{list:[0,1],dur:1.7,fps:2.8,onEnd:()=>{ startDogAct(g,{list:[2],dur:0.8,onEnd:up}); }}); }});
+    startDogAct(g,{list:[0,1],dur:1.7,fps:2.8,quiet:true,onEnd:()=>{ startDogAct(g,{list:[2],dur:0.8,onEnd:up}); }}); }});
 }
 
 /* ---------- 11-6. 공 던지기 · 물어오기 ---------- */
@@ -7370,7 +7370,7 @@ function ballUV(k){ const B=BODIES[dogBody]&&BODIES[dogBody].ballUV; const kk=(k
 function backToFirst(g,cb){
   const m=MOTS[g], n=(dog.poseG===g)?dog.poseN:0;
   if(!m||!m.keys||n<=0){ cb(); return; }
-  startDogAct(g,{list:[0],hold:true,noDex:true,dur:(n+0.6)/(m.fps*(m.sub||1)),onEnd:cb});
+  startDogAct(g,{list:[0],hold:true,noDex:true,quiet:true,dur:(n+0.6)/(m.fps*(m.sub||1)),onEnd:cb});
 }
 function setFace(f){
   if(dog.face!==f){ dog.face=f; dogPivot.scale.x=(f==='right')?-1:1; }
