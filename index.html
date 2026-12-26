@@ -2197,7 +2197,8 @@ function paintLevel(){
   const used=Object.values(p.pts||{}).reduce((a,b)=>a+(b|0),0), free=lv-1-used;
   el.textContent='Lv.'+lv+(free>0?' · +'+free:'');
   meTag.el.textContent=myNameplate();
-  if(paintLevel.lv&&lv>paintLevel.lv){toast('레벨이 올랐어요! Lv.'+lv+' · 스킬포인트 1개가 생겼어요',3200);gsfx('levelup');dogCheer('big')}
+  // 12-26 점검: 팔기·땅파기는 이 함수 바로 뒤에 자기 알림을 띄워 레벨업 알림이 곧바로 덮였다 → 그 알림 다음 차례에 띄운다
+  if(paintLevel.lv&&lv>paintLevel.lv)setTimeout(()=>{toast('레벨이 올랐어요! Lv.'+lv+' · 스킬포인트 1개가 생겼어요',3200);gsfx('levelup');dogCheer('big')},0);
   paintLevel.lv=lv;
   if($('statSheet').classList.contains('on'))openStats();
   if(typeof NET!=='undefined')NET.meta();
