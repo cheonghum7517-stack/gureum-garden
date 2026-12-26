@@ -1039,6 +1039,11 @@ for(let gz=0;gz<N;gz++)for(let gx=0;gx<N;gx++){
 }
 for(const a of[-1,1])for(const b of[-1,1]){const px=a*(PLAT-0.12),pz=b*(PLAT-0.12);for(let gz=toCell(pz-0.15);gz<=toCell(pz+0.15);gz++)for(let gx=toCell(px-0.15);gx<=toCell(px+0.15);gx++)walk[gz*N+gx]=0}
 const free=(gx,gz)=>gx>=0&&gz>=0&&gx<N&&gz<N&&walk[gz*N+gx]===1;
+// 12-26 점검용 ?walk=1: 걸을 수 있는 칸(초록)·막힌 칸(빨강)을 땅 위에 칠해서 보여 줌
+if(/[?&]walk=1/.test(location.search)){const d=new Uint8Array(N*N*4);for(let i=0;i<N*N;i++){const ok=walk[i]===1;d[i*4]=ok?60:230;d[i*4+1]=ok?200:60;d[i*4+2]=ok?90:60;d[i*4+3]=ok?70:130}
+  const t=new THREE.DataTexture(d,N,N);t.needsUpdate=true;t.magFilter=THREE.NearestFilter;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(GH*2,GH*2),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));
+  m.rotation.x=-Math.PI/2;m.scale.y=-1;m.position.y=0.3;m.renderOrder=40;scene.add(m)}
 function nearestFree(x,z){
   let gx=toCell(x), gz=toCell(z); if(free(gx,gz))return[gx,gz];
   for(let r=1;r<20;r++)for(let a=-r;a<=r;a++)for(const[dx,dz]of[[a,-r],[a,r],[-r,a],[r,a]])if(free(gx+dx,gz+dz))return[gx+dx,gz+dz];
@@ -2676,6 +2681,12 @@ function tick(now){
   paintLevel(); setTimeout(paintHouseNames,2500);                    // 레벨 칩·내 이름표, 집 위 별명(10-5)                                  // 함께 있는 마을(10-3) — 화면이 뜬 뒤에 붙음
   requestAnimationFrame(t=>{last=t;tick(t)});
 })();
+window.__walkTest=()=>{const out=[],T=[];HOUSES.forEach(h=>{T.push(['문'+h.no,h.door]);T.push(['밭'+h.no,h.plotFront])});
+  T.push(['연못',FISH],['상점',SHOP.door],['정류장',STOP],['건의함',{x:SUG.x,z:SUG.z+0.7}],['게시판',{x:BOARD.x,z:BOARD.z+0.7}]);
+  for(let i=0;i<24;i++){const a=i/24*Math.PI*2,r=islandR(a)-0.35;T.push(['둑'+i,{x:Math.cos(a)*r,z:Math.sin(a)*r}])}
+  for(const [n,p] of T){const f=nearestFree(p.x,p.z);const far=f?Math.hypot(cellC(f[0])-p.x,cellC(f[1])-p.z):99;const path=findPath(STOP.x,STOP.z,p.x,p.z);
+    if(!path||far>0.45)out.push(n+(path?'':' 길없음')+(far>0.45?' 칸멀다'+far.toFixed(2):''))}
+  return{tested:T.length,bad:out}};
 window.__village={HOUSES,me,pup,findPath,walkTo,goPlace,cam,NET,BOARD_UI,get work(){return work},get fs(){return fs},get view(){return viewMode}};
 GureumSound.mount({bgmButton:'bgmBtn',sfxButton:'sfxBtn',bgm:'/assets/village/bgm.mp3?v=20261225a',sfx:'/assets/shared/sfx.mp3?v=20261225b',sheets:'.sheet'});
 </script>
