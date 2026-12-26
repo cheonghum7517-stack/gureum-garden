@@ -2687,7 +2687,7 @@ function tick(now){
   paintLevel(); setTimeout(paintHouseNames,2500);                    // 레벨 칩·내 이름표, 집 위 별명(10-5)                                  // 함께 있는 마을(10-3) — 화면이 뜬 뒤에 붙음
   requestAnimationFrame(t=>{last=t;tick(t)});
 })();
-if(/[?&]qa=1/.test(location.search))window.__scene=scene;
+if(/[?&]qa=1/.test(location.search)){window.__scene=scene;window.__renderer=renderer}
 window.__walkTest=()=>{const out=[],T=[];HOUSES.forEach(h=>{T.push(['문'+h.no,h.door]);T.push(['밭'+h.no,h.plotFront])});
   T.push(['연못',FISH],['상점',SHOP.door],['정류장',STOP],['건의함',{x:SUG.x,z:SUG.z+0.7}],['게시판',{x:BOARD.x,z:BOARD.z+0.7}]);
   for(let i=0;i<24;i++){const a=i/24*Math.PI*2,r=islandR(a)-0.35;T.push(['둑'+i,{x:Math.cos(a)*r,z:Math.sin(a)*r}])}
