@@ -459,7 +459,9 @@ const HALF_N=HALF+2.6;               // 윗변만 2.6m 넓힘(12-23 사용자: �
 /* 내 집(12-21): 처음 온 사람은 게스트라 집이 없음(0). 빈 집 '분양받기' → 로그인 → 그 집이 내 집.
    지금은 미리보기라 분양 기록을 이 기기에만 둠(서버 저장은 다음 단계). 점검용: ?me=1 이면 1호를 내 집으로 */
 const MY_HOUSE_KEY='gureum_village_myhouse';
+/* 12-26 사용자 "게스트는 그냥 마을 구경만 하게 해": 로그인 전엔 집이 없다(이 기기에 집 번호가 남아 있어도). 출시 전 데이터는 지우고 시작하므로 옮기는 길은 안 둠 */
 const MY_HOUSE=(()=>{const q=/[?&]me=(\d+)/.exec(location.search);if(q)return Math.max(0,Math.min(16,+q[1]));
+  if(!hasLoginToken())return 0;
   try{const n=parseInt(localStorage.getItem(MY_HOUSE_KEY)||'0',10);return n>=1&&n<=16?n:0}catch(e){return 0}})();
 
 /* ---------- 1. 렌더러·카메라 ---------- */
@@ -1206,17 +1208,14 @@ const visitNo=Math.max(0,Math.min(16,parseInt(params.get('visit')||'0',10)||0));
 const guest=visitNo>0&&visitNo!==MY_HOUSE;   // 12-24: 내 집 번호로 놀러 온 주소(?visit=내 집)는 손님이 아니라 집주인으로
 if(visitNo>0&&!guest) try{history.replaceState(null,'',location.pathname)}catch(e){}
 const owner=!guest&&MY_HOUSE>0;            // 내 집이 있는 사람(분양받음). 손님도 새로 온 사람도 아니면
-/* 12-26 점검: 로그인 전에도 집을 먼저 받는다 = '임시 집'. 이 기기에만 기록하고 서버 자리(village_houses)는 잡지 않는다.
-   그래서 다른 사람 화면엔 빈 집 그대로고, 로그인하면 authBoot가 그 집을 계정으로 올린다(그사이 주인이 생겼으면 다른 빈 집으로).
-   로그인 세션이 없는데 집이 있으면 전부 임시 집 */
+/* 로그인 세션이 이 기기에 있나(Supabase 토큰) */
 function hasLoginToken(){try{return Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k))}catch(e){return false}}
-const TEMP_HOUSE=owner&&!hasLoginToken()&&!/[?&]me=/.test(location.search);
 function pupRegistered(){try{return !!localStorage.getItem(window.GureumDog.DOG_KEY)}catch(e){return false}}
 /* 12-20·12-24 사용자: 처음 온 사람은 게스트로 마을에서 보호자 혼자 시작 → '우리 아이 데려오기'로 아이 등록 → 그다음 빈 집 분양 */
 if(!(MY_HOUSE>0)&&!pupRegistered()){dog.visible=false;dogSh.visible=false;document.body.classList.add('nopup')}
 HOUSES.forEach(h=>{
   const mine=owner&&h.no===MY_HOUSE, host=guest&&h.no===visitNo;
-  h.tag=tag(mine?(TEMP_HOUSE?'우리 집 · 임시':'우리 집'):host?'놀러 온 '+h.no+'호':h.no+'호',h.x,2.2,h.z,(mine||host)?'mine':'small');
+  h.tag=tag(mine?'우리 집':host?'놀러 온 '+h.no+'호':h.no+'호',h.x,2.2,h.z,(mine||host)?'mine':'small');
 });
 tag('연못',0,2.35,0,'place');
 tag('구름 정류장',BUS.x,1.95,BUS.z,'place');            // 버스 위(정류장 자리에 서면 이름표가 사람 머리를 덮어서 옮김, 12-21 점검)
@@ -1347,12 +1346,23 @@ const ADOPT_REWARD=40;
 async function startAdopt(no){
   closeSheets();
   if(owner){toast('이미 '+MY_HOUSE+'호가 우리 집이에요 · 집은 한 사람에 한 채예요',3200);return}   // 한 사람 한 집(서버 쪽 막기는 다음 단계)
+  if(!hasLoginToken())return openLogin(no);                          // 게스트: 로그인 → 아이 데려오기 → 분양 순서
   if(!pupRegistered()){openPup(()=>startAdopt(no));toast('집을 받기 전에 우리 아이부터 데려와요',2800);return}   // 12-24: 아이 등록이 먼저
-  if(!hasLoginToken())return adopt(no);                              // 12-26: 로그인 전이면 임시 집으로 바로(로그인 벽 없앰)
   if(await authUser())return adopt(no);
-  adopt(no);                                                          // 세션이 끝났으면 임시 집으로
+  openLogin(no);                                                      // 12-26: 게스트는 구경만 — 분양은 로그인하고
 }
 /* 로그인 창: no가 있으면 로그인하고 그 집 분양(이미 계정에 집이 있으면 그 집으로 돌아감), 없으면 지금 임시 집을 계정에 저장 */
+/* 12-26 사용자 "게스트는 그냥 마을 구경만 하게 해": 로그인 전엔 걷기·구경만. 아이 데려오기·분양·낚시·땅파기·텃밭·상점·칭호·스킬은
+   누르면 로그인 창. 이미 임시 집을 받은 기기는 지우지 않고, 로그인하면 그 집·발도장이 계정으로 간다(authBoot) */
+function needLogin(what){
+  if(hasLoginToken())return false;
+  closeSheets();
+  try{sessionStorage.removeItem(ADOPT_KEY)}catch(e){}
+  $('loginT').textContent='로그인하고 같이 해요';
+  const z=what.charCodeAt(what.length-1)-0xAC00, eun=(z>=0&&z<11172&&z%28)?'은':'는';
+  $('loginD').textContent=what+eun+' 로그인하면 할 수 있어요. 로그인 전에는 마을을 걸으며 구경만 할 수 있어요.';
+  $('loginSheet').classList.add('on'); loginOpenAt=performance.now(); return true;
+}
 function openLogin(no){
   closeSheets();
   try{no?sessionStorage.setItem(ADOPT_KEY,String(no)):sessionStorage.removeItem(ADOPT_KEY)}catch(e){}
@@ -1394,12 +1404,6 @@ async function authBoot(){                                            // 로그�
   const hasSession=Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k));
   if(!pend&&!hasSession&&!/[?&]code=/.test(location.search)){        // 로그인한 적 없으면 SDK도 안 불러옴(발도장은 이 기기 지갑)
     if(PW)PW.boot(null);
-    if(TEMP_HOUSE&&houseTable&&TAKEN.has(MY_HOUSE)){                   // 임시 집에 그사이 진짜 주인이 생김 → 다른 빈 집으로(방·텃밭·발도장은 이 기기 것 그대로)
-      const old=MY_HOUSE;
-      if(pickHouse(old+'호에 새 이웃이 왔어요','그사이 다른 분이 '+old+'호를 분양받았어요. 내 아이 방과 텃밭, 발도장은 그대로니까 새로 살 집만 골라 주세요.',
-        n=>keepHouse(n,n+'호로 옮겼어요 · 방과 발도장은 그대로예요 · 로그인하면 집이 계정에 저장돼요')))return;
-      toast('빈 집이 다 찼어요 · 지금 집은 이 기기에서만 보여요',5000);
-    }
     return}
   const u=await authUser();
   if(PW)PW.boot(u?auth.client:null);                                   // 로그인했으면 발도장도 계정 지갑으로
@@ -1417,6 +1421,8 @@ async function authBoot(){                                            // 로그�
   }
   if(u&&pend>=1&&pend<=16){
     if(owner){try{sessionStorage.removeItem(ADOPT_KEY)}catch(e){}toast('이미 '+MY_HOUSE+'호가 우리 집이에요 · 집은 한 사람에 한 채예요',3600);return}
+    if(!pupRegistered()){try{sessionStorage.removeItem(ADOPT_KEY)}catch(e){}   // 로그인하고 돌아왔는데 아이가 아직 없으면 데려오기부터
+      openPup(()=>startAdopt(pend));toast('로그인했어요 · 집을 받기 전에 우리 아이부터 데려와요',3200);return}
     adopt(pend);
   }
 }
@@ -1472,6 +1478,7 @@ function paintFarm(){
   }
 }
 function farmCard(){
+  if(needLogin('텃밭 가꾸기'))return;
   const f=farmState();
   if(f.st==='empty')return card('내 텃밭','비어 있어요. 씨앗을 골라 심으면 하루에 한 번 물을 줄 수 있어요.',[['씨앗 심기',openSeeds,true],['닫기',closeSheets]]);
   if(f.st==='ready')return card('내 텃밭 · '+f.c.name,f.c.name+'이(가) 다 자랐어요! 거두면 '+f.c.yield+'개가 가방에 들어가요.',[['수확하기',harvest,true],['닫기',closeSheets]]);
@@ -1609,6 +1616,7 @@ function fishWhy(why){return({'not enough':'발도장이 모자라요 · 방에�
   'no bait':'미끼가 없어요','net':'연결이 잠깐 끊겼어요 · 다시 해 주세요','pending':'잠깐만요, 지갑을 불러오는 중이에요','bad act':'이건 계정에 아직 열리지 않았어요 · 곧 열려요','bad key':'이건 계정에 아직 열리지 않았어요 · 곧 열려요','save':'저장이 안 돼요'})[why]||'지금은 할 수 없어요'}
 /* 낚시 창 */
 function openFish(mode){
+  if(needLogin('낚시'))return;
   const v=fishView(), list=$('fishList'); list.innerHTML='';
   $('fishT').textContent=mode==='sell'?'잡은 것 팔기':mode==='dex'?'물고기 도감 '+v.dex.length+'/'+FISH_LIST.length:mode==='ddex'?'땅속 도감 '+v.fdex.length+'/'+GAME.DEX_FINDS.length:'연못 낚시';
   const ph=nm=>{const e=document.createElement('div');e.className='findPh';e.textContent=nm[0];return e};   // 땅속 보물 그림 자리(그림은 아직)
@@ -1705,7 +1713,7 @@ function pupPhotoCanvas(im){const cv=$('pupPhoto'),S=cv.width,g=cv.getContext('2
   const med=v=>{v.sort((x,y)=>x-y);return v[v.length>>1]};return[med(R),med(Gc),med(B)]}
 function pupShrink(im){const S=320,ar=im.width/im.height;let dw=S,dh=S;if(ar>1)dh=Math.round(S/ar);else dw=Math.round(S*ar);
   const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.fillStyle='#f6ecd8';g.fillRect(0,0,S,S);g.drawImage(im,(S-dw)/2,(S-dh)/2,dw,dh);return c.toDataURL('image/jpeg',0.82)}
-$('cPup').onclick=()=>openPup();$('pupX').onclick=closeSheets;$('pupPick').onclick=()=>$('pupFile').click();
+$('cPup').onclick=()=>{if(needLogin('우리 아이 데려오기'))return;openPup()};$('pupX').onclick=closeSheets;$('pupPick').onclick=()=>$('pupFile').click();
 $('pupNoPhoto').onclick=()=>{PUP.nophoto=true;$('pupSheet').classList.add('nophoto');$('pupTip').textContent='견종과 털색을 고르면 인형이 바로 바뀌어요';pupStep(2);pupBreeds();pupSetCoat(null,null)};
 $('pupBack').onclick=()=>{pupStep(1)};
 $('pupFile').onchange=()=>{const f=$('pupFile').files&&$('pupFile').files[0];$('pupFile').value='';if(!f)return;
@@ -1736,6 +1744,7 @@ $('pupGo').onclick=async()=>{
 /* 마을 상점: 수확물 → 간식(12-24). 바꾸는 표는 game-rules.js SNACK_TRADES(서버 paw_wallet trade_snack 과 같게). 창은 낚시 창 틀을 같이 쓴다 */
 const SNACK_IMG=k=>'assets/village/snack_'+k+'.webp';
 function openTrade(){
+  if(needLogin('상점 교환'))return;
   const w=loadWallet(), list=$('fishList'); list.className=''; list.innerHTML='';
   $('fishT').textContent='수확물로 간식 바꾸기';
   GAME.SNACK_TRADES.forEach(([sid,cid,n])=>{const c=CROP_BY[cid],have=w.bag['crop:'+cid]|0,own=w.bag[sid]|0;
@@ -1798,7 +1807,7 @@ async function startCast(kind){
 }
 function stopFishing(msg){if(!fs)return;fs=null;NET.act({a:'end'});avatar.material.opacity=1;avatar.rotation.z=0;avatarB.visible=false;bobber.visible=false;fishLine.visible=false;if(catchSp)catchSp.visible=false;fishBtn.textContent='낚시하기';fishBtn.classList.remove('bite');if(msg)toast(msg)}
 fishBtn.onclick=()=>{
-  if(!fs){openFish();return}
+  if(!fs){if(needLogin('낚시'))return;openFish();return}
   if(fs.phase==='bite'){fs.hooked=true;return}
   if(['bait','cast1','cast2','wait'].includes(fs.phase))stopFishing('낚싯대를 거뒀어요 · 미끼는 그대로예요');
 };
@@ -1963,9 +1972,6 @@ function placeInfo(p){
   if(p.kind==='board')return{at:{x:BOARD.x,z:BOARD.z+0.65},show:()=>BOARD_UI.openBoard()};
   if(p.kind==='house'){
     const h=houseOf(p.no);
-    if(owner&&p.no===MY_HOUSE&&TEMP_HOUSE)return{at:h.door,show:()=>card('우리 집 ('+MY_HOUSE+'호 · 임시)','내 아이 방으로 들어가요. 지금은 이 기기에만 있는 임시 집이라 다른 사람에겐 빈 집으로 보여요. 로그인하면 계정에 저장돼서 놀러 오기 링크도 생기고 다른 기기에서도 이어져요.',[
-      ['방에 들어가기',()=>{location.href='room3d'},true],
-      ['로그인하고 저장하기',()=>openLogin(0)]])};
     if(owner&&p.no===MY_HOUSE)return{at:h.door,show:()=>card('우리 집 ('+MY_HOUSE+'호)','내 아이 방으로 들어가요. 링크를 보내면 다른 사람이 놀러 올 수 있어요.',[
       ['방에 들어가기',()=>{location.href='room3d'},true],
       ['놀러 오기 링크',()=>{const u=shareLink(MY_HOUSE);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('링크를 복사했어요'),()=>toast(u,4000))}]])};
@@ -1977,8 +1983,8 @@ function placeInfo(p){
       ['방 구경하기',()=>{location.href='room3d?visit='+h.no},true],['닫기',closeSheets]])};
     /* 12-24: 손님(?visit=N)으로 들어와 집이 없을 때도 여기로(전엔 '이미 0호가 우리 집이에요'가 뜨고 로그인할 길이 없었음).
        이미 집이 있는 계정은 로그인하면 서버 기록대로 그 집으로 돌아간다(authBoot → keepHouse). */
-    if(!owner&&!hasLoginToken())return{at:h.door,show:()=>card(h.no+'호 · 빈 집','아직 아무도 살지 않는 집이에요. 들어가면 내 아이 방과 옆 텃밭이 생겨요. 로그인 전에는 이 기기에만 있는 임시 집이고, 로그인하면 계정으로 옮겨져요. 이미 계정에 집이 있으면 로그인을 눌러요.',[
-      ['이 집에 들어가기',()=>startAdopt(h.no),true],['로그인',()=>openLogin(h.no)]])};
+    if(!owner&&!hasLoginToken())return{at:h.door,show:()=>card(h.no+'호 · 빈 집','아직 아무도 살지 않는 집이에요. 로그인하고 우리 아이를 데려오면 이 집을 분양받을 수 있어요. 이미 계정에 집이 있으면 그 집으로 돌아가요.',[
+      ['로그인하고 분양받기',()=>openLogin(h.no),true],['닫기',closeSheets]])};
     if(!owner)return{at:h.door,show:()=>card(h.no+'호 · 빈 집','아직 아무도 살지 않는 집이에요. 분양받으면 내 아이 방과 옆 텃밭이 생겨요.',[['분양받기',()=>startAdopt(h.no),true],['닫기',closeSheets]])};
     return{at:h.door,show:()=>card(h.no+'호 · 빈 집','이미 '+MY_HOUSE+'호가 우리 집이에요. 집은 한 사람에 한 채만 분양받을 수 있어요.',[['우리 집으로',()=>{closeSheets();goPlace({kind:'house',no:MY_HOUSE},false)},true],['닫기',closeSheets]])};
   }
@@ -2047,7 +2053,7 @@ const NET=(()=>{
      접속 시각(t)을 같이 보낸다. 같은 acct가 둘 이상이면 가장 늦게 들어온 하나만 보이고, 밀려난 기기는 마을 연결을 놓고
      '여기서 다시 하기'를 띄운다. 게스트(acct 없음)는 예전처럼 탭마다 한 명 */
   let acct='', joinT=0, kicked=false; const muted=new Set();       // muted: 같은 계정의 옛 접속(움직임·행동을 안 받음)
-  const meta=()=>{const L=window.__villageDog||{};return{id:myId,acct,t:joinT,char:charKey,house:owner&&!TEMP_HOUSE?MY_HOUSE:0,visit:guest?visitNo:0,
+  const meta=()=>{const L=window.__villageDog||{};return{id:myId,acct,t:joinT,char:charKey,house:owner?MY_HOUSE:0,visit:guest?visitNo:0,
     dog:(dog.visible&&L.breed)?{b:L.breed,c:L.coat||null,n:myDogName()}:null,tether:myTether,nm:myNameplate().slice(0,40)}};
   const send=(event,payload)=>{if(live&&ch)ch.send({type:'broadcast',event,payload:Object.assign({id:myId},payload)}).catch(()=>{})};
   const mvPayload=()=>{const t=me.path&&me.path.length?me.path[me.path.length-1]:null;return{x:+me.x.toFixed(2),z:+me.z.toFixed(2),tx:t?+t.x.toFixed(2):null,tz:t?+t.z.toFixed(2):null,s:+myWalk().toFixed(2)}};
@@ -2398,7 +2404,7 @@ const BOARD_UI=(()=>{
 function myProf(){return loadWallet().prof||{}}
 function myPts(){return myProf().pts||{}}
 function myWalk(){return GAME.walkSpeed(myPts().walk)}
-function myNameplate(){const p=myProf(),nm=(PW&&PW.mode==='account'&&p.nick)?p.nick:(owner&&!TEMP_HOUSE?MY_HOUSE+'호':'손님');
+function myNameplate(){const p=myProf(),nm=(PW&&PW.mode==='account'&&p.nick)?p.nick:(owner?MY_HOUSE+'호':'손님');
   const tt=GAME.titleText(p.title,(p.cnt||{})[p.title]|0);return tt?tt+' · '+nm:nm}
 const meTag=tag('',0,0,0,'me');
 /* 12-24 사용자: 강아지 이름도 사람처럼 머리 위에. 이름 = 방에서 정한 우리 아이 이름(gureum_room3d_shelf_v1 첫 칸). 없으면 안 띄움 */
@@ -2435,6 +2441,7 @@ function paintLevel(){
 }
 async function statAct(act,arg){const r=await fishAct(act,arg);if(!r.ok){toast(fishWhy(r.why),2800);return false}paintLevel();return true}
 function openStats(){
+  if(needLogin('레벨·칭호·스킬'))return;
   const p=myProf(),lv=GAME.levelOf(p.xp|0),xp=p.xp|0,a=GAME.xpAt(lv),b=lv<GAME.MAX_LV?GAME.xpAt(lv+1):a,pts=p.pts||{};
   const used=Object.values(pts).reduce((s,v)=>s+(v|0),0),free=lv-1-used, acct=PW&&PW.mode==='account';
   $('statLv').textContent='Lv.'+lv+(lv>=GAME.MAX_LV?' (끝)':'');
@@ -2525,6 +2532,7 @@ function pupFound(got){
 const digBtn=$('digBtn');
 const canDig=(x,z)=>{const r=Math.hypot(x,z),L=lakeR(Math.atan2(z,x));return r>L+0.15&&r<L+1.7&&!(Math.abs(x)<0.9&&z>0&&r<L+2.5)};   // 물가 땅(데크·다리·물 위는 안 됨)
 digBtn.onclick=()=>{
+  if(needLogin('땅파기'))return;
   if(work){stopWork('땅파기를 멈췄어요');return}
   startWork('땅 파는 중',10*GAME.workMul(myPts().dig),async()=>{
     const r=await fishAct('dig');
@@ -2714,7 +2722,7 @@ function tick(now){
     setTimeout(()=>walkTo(h.door.x,h.door.z,placeInfo({kind:'house',no:visitNo}).show),1200);
   }else{
     const msg=(()=>{try{const m=sessionStorage.getItem('gureum_village_msg');sessionStorage.removeItem('gureum_village_msg');return m}catch(e){return null}})();
-    setTimeout(()=>toast(msg||(owner?'집이나 연못을 누르면 그 앞까지 걸어가요':pupRegistered()?'구름마을에 왔어요 · 빈 집을 눌러 우리 아이와 살 집을 분양받아요':'구름마을에 왔어요 · 먼저 우리 아이를 데려와요'),3400),600);
+    setTimeout(()=>toast(msg||(owner?'집이나 연못을 누르면 그 앞까지 걸어가요':!hasLoginToken()?'구름마을에 왔어요 · 둘러보다가 로그인하면 우리 아이와 같이 살 수 있어요':pupRegistered()?'구름마을에 왔어요 · 빈 집을 눌러 우리 아이와 살 집을 분양받아요':'구름마을에 왔어요 · 먼저 우리 아이를 데려와요'),3400),600);
   }
   authBoot();
   if(params.get('avdbg')==='1')window.__avdbg={me,placeAt,walkTo,setChar:k=>{setChar(k);avEnsureChar(k)},   // 12-26 사람 영상 모션 확인용(주소에 ?avdbg=1일 때만)
