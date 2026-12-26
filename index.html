@@ -511,7 +511,7 @@ function blobPath(e,n=160){const p=new THREE.Path();p.curves=blobShape(e,n).curv
   const g=new THREE.ExtrudeGeometry(blobShape(0),{depth:0.7,bevelEnabled:true,bevelSize:.25,bevelThickness:.15,bevelSegments:2,curveSegments:4});
   g.rotateX(Math.PI/2);              // 윗면 y=0, 아래로 두께
   // 잔디: 펠트 잔디 그림(12-22)을 2.2m마다 반복. 12-26 파스텔 톤으로 조금 밝고 따뜻하게
-  const gt=new THREE.TextureLoader().load('assets/village/grass_felt_pastel.webp');   // 12-26 더 푸르고 연한 파스텔 잔디 gt.colorSpace=THREE.SRGBColorSpace;
+  const gt=new THREE.TextureLoader().load('assets/village/grass_felt_pastel.webp'); gt.colorSpace=THREE.SRGBColorSpace;   // 12-26 더 푸르고 연한 파스텔 잔디
   gt.wrapS=gt.wrapT=THREE.RepeatWrapping; gt.repeat.set(1/2.2,1/2.2); gt.anisotropy=renderer.capabilities.getMaxAnisotropy();
   mat.grass=M('#ffffff',{map:gt,roughness:1});
   const isl=new THREE.Mesh(g,[mat.grass,mat.grassSide]); isl.receiveShadow=true; ground.add(isl);
