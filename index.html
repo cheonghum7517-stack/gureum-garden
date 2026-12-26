@@ -698,13 +698,14 @@ function waterMat(){
         float asp=uRes.x/uRes.y, y=vUv.y, HZ=.84;                          // 지평선(화면 높이 90%)
         float t=max(HZ-y,0.)+.03; float z=.5/t+1.4;                         // 화면 아래일수록 가까움(원근). 아주 높이 떠 있어 바로 아래도 멀게
         vec2 base=vec2((vUv.x-.5)*asp*z*.9, z) + uCam*vec2(.03,-.025);
+        const float DRIFT=2.;                                              // 떠가는 속도(땅·구름 함께). 12-26 사용자 "좀 느린거 같기도" → 1에서 2로
         vec2 dir=normalize(vec2(.35,1.));
         float far=smoothstep(2.5,14.,z);
         // 땅: 구름보다 훨씬 아래라 천천히, 더 넓게
-        float lI,tw; vec2 lp=base*6.5+dir*uT*.03;                          // 아주 높이 떠 있어서 땅 무늬는 잘게
+        float lI,tw; vec2 lp=base*6.5+dir*uT*.03*DRIFT;                          // 아주 높이 떠 있어서 땅 무늬는 잘게
         vec3 gD=land(lp,far,uN,lI,tw);
         // 구름: 땅보다 가까워 더 빨리 흐름(떠가는 느낌)
-        vec2 q=base*.62+dir*uT*.018;
+        vec2 q=base*.62+dir*uT*.018*DRIFT;
         float f=fbm(q), fl=fbm(q+vec2(-.05,.06));
         float cl=.03*(1.-far); float d=smoothstep(.54+cl,.74+cl,f), lit=clamp(.55+(f-fl)*7.,0.,1.);
         float thin=smoothstep(.44+cl,.54+cl,f)*(1.-d);                             // 구름 가장자리 엷은 안개
