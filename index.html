@@ -2643,7 +2643,7 @@ function tick(now){
   // 떠 있는 구름 천천히
   clouds.rotation.y+=dt*0.004;
   // 12-26 작은 솜구름이 마을 위로 천천히(실제 시간 기준이라 모두 같은 자리)
-  if(SKY.drift){const tt=Date.now()/1000;SKY.drift.forEach(d=>{const span=52,x=((tt*d.sp2*0.35+d.ph*span)%span)-span/2;d.sp.position.set(x,d.y,d.z)})}
+  if(SKY.drift){const tt=Date.now()/1000;SKY.drift.forEach(d=>{const span=52,x=((tt*d.sp2*0.35+d.ph*span)%span)-span/2;d.sp.position.set(x,d.y,d.z);const to=viewMode==='all'?0.78:0;d.sp.material.opacity+=(to-d.sp.material.opacity)*0.06;d.sp.visible=d.sp.material.opacity>0.01})}   // 12-26 가까이 볼 땐 하늘 구름이 땅 위 얼룩처럼 보여서 숨김
   // 12-26 사람·강아지가 집·상점·나무 뒤로 지나가면 그 물체를 흐리게(보이는 것만 바뀜, 막힘·길찾기는 그대로)
   {const feet=[];for(const st of STANDERS)if(st.parent&&st.visible)feet.push(st.position);
    for(const f of FADERS){let hid=false;for(const p of feet){const dz=f.z-p.z;if(dz>0.05&&dz<f.h&&Math.abs(p.x-f.x)<f.w+0.25){hid=true;break}}
