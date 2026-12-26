@@ -797,14 +797,16 @@ HOUSES.forEach(h=>{makeHouse(h);makePlot(h)});
 /* 집 그림(12-21 톤 확정): 펠트 오두막 정면 그림 한 장(Gemini)을 16채에 씀.
    클릭·그림자는 원래 집 모형으로 받고, 모형은 보이지 않게 둔다. */
 {
-  // 12-26 파스텔 지붕: 같은 오두막 그림의 지붕만 6가지 색으로(복숭아·라벤더·민트·하늘·장미·크림)
-  const ROOFS=['peach','lavender','mint','sky','rose','cream'], ldr=new THREE.TextureLoader(), roofTex={};
-  Promise.all(ROOFS.map(k=>new Promise(res=>ldr.load('assets/village/house_felt_'+k+'.webp',t=>{t.colorSpace=THREE.SRGBColorSpace;roofTex[k]=t;res()},undefined,()=>res())))).then(()=>{
-    HOUSES.forEach(h=>{const t=roofTex[ROOFS[(h.no*5)%6]]||roofTex.peach; if(!t)return;
+  // 12-26 파스텔 지붕 6색 × 집 모양 5가지(오두막·둥근 탑·2층·넓은 집·세모 지붕). 모양 4가지는 같은 펠트 톤으로 새로 그림(챗지피티)
+  const ROOFS=['peach','lavender','mint','sky','rose','cream'];
+  const KINDS=[{f:'house_felt_',W:2.15},{f:'house_tower_',W:1.76},{f:'house_twostory_',W:1.9},{f:'house_bungalow_',W:2.3},{f:'house_aframe_',W:2.15}];
+  const ldr=new THREE.TextureLoader();
+  HOUSES.forEach(h=>{const K=KINDS[(h.no*3)%5], file='assets/village/'+K.f+ROOFS[(h.no*5)%6]+'.webp';
+    ldr.load(file,t=>{t.colorSpace=THREE.SRGBColorSpace;
       h.obj.traverse(o=>{if(o.isMesh)o.material=Object.assign(o.material.clone(),{colorWrite:false,depthWrite:false})});   // 모형은 숨기되 그림자·클릭은 유지
       const sm=new THREE.SpriteMaterial({map:t,transparent:true}); artMats.push(sm); const sp=new THREE.Sprite(sm);
-      const W=2.15; sp.scale.set(W,W*t.image.height/t.image.width,1); sp.center.set(0.5,0.03);
-      sp.position.set(h.x,0,h.z+0.78); scene.add(sp); FADERS.push({sp,x:h.x,z:h.z+0.78,w:W*0.46,h:2.5});
+      const W=K.W, Hh=W*t.image.height/t.image.width; sp.scale.set(W,Hh,1); sp.center.set(0.5,0.03);
+      sp.position.set(h.x,0,h.z+0.78); scene.add(sp); FADERS.push({sp,x:h.x,z:h.z+0.78,w:W*0.46,h:Math.max(2.2,Hh*0.95)});
     });
   });
 }
