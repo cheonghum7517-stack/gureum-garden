@@ -282,6 +282,7 @@
 <script src="/assets/shared/game-rules.js?v=20261226b"></script>
 <script src="/assets/shared/paw-wallet.js?v=20261226a"></script>
 <script src="/assets/shared/dog-look.js?v=20261225s"></script>
+<script src="/assets/shared/room-sync.js?v=20261226a"></script>
 <script src="/assets/shared/sound.js?v=20261225b"></script>
 </head>
 <body>
@@ -1234,8 +1235,15 @@ function card(title,desc,buttons){
   buttons.forEach(([label,fn,pri])=>{const e=document.createElement('button');e.textContent=label;if(pri)e.className='pri';e.onclick=fn;b.appendChild(e)});
   $('card').classList.add('on');
 }
+/* 12-26: 마을에서 바꾼 아이·캐릭터도 계정에(로그인했고 이 기기가 계정과 맞춰진 뒤에만 — 맞추기 전엔 표시만 해 두고 로그인 때 묻는다) */
+let roomPushT=0;
+function villageRoomChanged(){
+  if(!window.RoomSync)return; RoomSync.markDirty();
+  clearTimeout(roomPushT); roomPushT=setTimeout(async()=>{const u=auth.user;if(!u||!auth.client||RoomSync.meta().uid!==u.id)return;
+    try{const r=await RoomSync.push(auth.client,u.id);if(r&&r.tooBig)toast('사진이 커서 계정에는 못 올렸어요 · 이 기기엔 저장됐어요',3200)}catch(e){console.warn('[마을] 계정 저장 실패',e&&e.message||e)}},1500);
+}
 const setChar=k=>{charKey=k;$('cChar').textContent='캐릭터: '+CHARS[k].name;try{localStorage.setItem('gureum_village_char',k)}catch(e){}};
-setChar(charKey); $('cChar').onclick=()=>{setChar(charKey==='f'?'m':'f');toast(CHARS[charKey].name+' 캐릭터로 바꿨어요');NET.meta()};
+setChar(charKey); $('cChar').onclick=()=>{setChar(charKey==='f'?'m':'f');toast(CHARS[charKey].name+' 캐릭터로 바꿨어요');NET.meta();villageRoomChanged()};
 /* 가방(12-21 시안): 방(room3d)과 같은 지갑의 bag을 칸별로 보여 줌. 키 규칙 — 간식: 간식 id, 추모함 소품: 'mem:'+id,
    수확물: 'crop:'+작물 id, 씨앗: 'seed:'+작물 id(지금은 텃밭에서 사자마자 심어서 비어 있음), 방 장식: 'deco:'+id(방에서 산 가구, 가방에 있으면 1·방에 놓으면 0).
    간식·소품 이름은 room3d.html의 SNACKS·ITEMS와 같게 맞춤(그쪽 이름이 바뀌면 여기도) */
@@ -1396,6 +1404,12 @@ async function authBoot(){                                            // 로그�
   const u=await authUser();
   if(PW)PW.boot(u?auth.client:null);                                   // 로그인했으면 발도장도 계정 지갑으로
   if(u)acctTag(u.id).then(a=>NET.setAcct(a));                          // 마을 접속을 계정 하나로 묶음
+  if(u&&window.RoomSync){                                              // 12-26: 아이·캐릭터도 계정 것으로(다르면 한 번 묻고 안 고른 쪽은 보관)
+    try{const r=await RoomSync.sync(auth.client,u.id);
+      if(r.changed&&r.row){let g='';try{g=sessionStorage.getItem('gureum_village_pull')||''}catch(e){}
+        if(g!==r.row.updated_at){try{sessionStorage.setItem('gureum_village_pull',r.row.updated_at)}catch(e){}location.reload();return}}
+    }catch(e){console.warn('[마을] 계정 방 맞추기 실패',e&&e.message||e)}
+  }
   if(u&&houseTable){                                                   // 서버 기록이 이 기기 기록보다 우선
     const mine=await myServerHouse(auth.client,u);
     if(mine&&mine!==MY_HOUSE&&!/[?&]me=/.test(location.search))return keepHouse(mine,mine+'호가 우리 집이에요');
@@ -1707,7 +1721,7 @@ $('pupGo').onclick=async()=>{
   const nm=$('pupName').value.trim().slice(0,12),br=G.BREEDS.find(b=>b.id===PUP.breed);
   try{localStorage.setItem(G.DOG_KEY,JSON.stringify({v:1,breed:PUP.breed,coat:PUP.coat,name:nm,photo:PUP.photo||null,tier:null,at:Date.now()}))}
   catch(e){toast('사진이 커서 저장하지 못했어요 · 사진 없이 골라 주세요',3200);return}
-  closeSheets();$('pupGo').disabled=true;
+  closeSheets();$('pupGo').disabled=true; villageRoomChanged();
   dogTex.length=0;dogTexR.length=0;dogIdle=dogIdleR=null;Object.keys(dogAct).forEach(k=>dogAct[k].length=0);
   await loadDogLook();
   pup.x=me.x-0.55;pup.z=me.z+0.15;trail.length=0;dog.visible=true;dogSh.visible=true;document.body.classList.remove('nopup');
