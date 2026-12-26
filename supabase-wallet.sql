@@ -129,6 +129,7 @@ declare
   c_mem_item constant int := 15;
   c_free_max constant int := 20;
   c_imp_kk   constant int := 300;
+  c_imp_xp   constant bigint := 2551;                                -- 12-26: 게스트 경험치는 15레벨(2,551)까지만 옮김(기기 저장값은 고칠 수 있어서)
   c_imp_item constant int := 20;
   c_adopt    constant int := 40;     -- 첫 분양 선물(12-21 경제표)
   c_diary    constant int := 5;      -- 일기 보상(12-25: 하루 한 번, 간식 하나 값)
@@ -324,6 +325,26 @@ begin
           if jsonb_typeof(g -> 'care') = 'number' then w.care := greatest(w.care, least(floor((g ->> 'care')::numeric)::int, c_care_max)); end if;
         end if;
         if g #>> '{prof,diary_day}' = today then pf := pf || jsonb_build_object('diary_day', today); end if;   -- 오늘 일기 보상을 이미 받았으면 또 주지 않음
+        -- 12-26: 게스트 때 레벨(경험치)·활동 횟수·칭호도 옮김(임시 집으로 놀다가 로그인해도 안 잃게). 계정 쪽이 더 크면 그대로.
+        -- 스킬포인트 배분(pts)은 안 옮김 — 레벨만큼 다시 쓸 수 있음. 친밀도(bond)는 bond_sync가 따로 옮김
+        if jsonb_typeof(g #> '{prof,xp}') = 'number' then
+          if least(greatest(floor((g #>> '{prof,xp}')::numeric), 0), c_imp_xp)::bigint > coalesce((pf ->> 'xp')::bigint, 0) then
+            pf := jsonb_set(pf, '{xp}', to_jsonb(least(greatest(floor((g #>> '{prof,xp}')::numeric), 0), c_imp_xp)::bigint));
+          end if;
+        end if;
+        if jsonb_typeof(g #> '{prof,cnt}') = 'object' then
+          for k, v in select * from jsonb_each(g #> '{prof,cnt}') loop
+            if k ~ '^[a-z_]{1,16}$' and jsonb_typeof(v) = 'number' then
+              cn := jsonb_set(cn, array[k], to_jsonb(greatest(coalesce((cn ->> k)::int, 0), least(greatest(floor((v #>> '{}')::numeric)::int, 0), 100000))));
+            end if;
+          end loop;
+        end if;
+        if jsonb_typeof(g #> '{prof,ttl}') = 'object' then
+          if jsonb_typeof(pf -> 'ttl') is distinct from 'object' then pf := pf || jsonb_build_object('ttl', '{}'::jsonb); end if;
+          for k in select jsonb_object_keys(g #> '{prof,ttl}') loop
+            if k ~ '^[a-z_0-9]{1,24}$' then pf := jsonb_set(pf, array['ttl', k], '1', true); end if;
+          end loop;
+        end if;
         if jsonb_typeof(g -> 'once') = 'object' then                       -- 이미 받은 보상은 다시 못 받게 이름만 합침
           for k in select jsonb_object_keys(g -> 'once') loop
             if k ~ '^(memorial|adopt|tribute:([1-9]|1[0-6])|memfree:[0-2])$' then w.once := w.once || jsonb_build_object(k, 1); end if;
