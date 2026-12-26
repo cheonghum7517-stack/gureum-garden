@@ -13,7 +13,7 @@
     pomerig:{dir:'assets/room3d/breeds/pomerig/',tint:'warm'},   // 시안: 그림 1장 움직이기(?rig=1, 미리보기에서만)                       // 크림 포메 인형(원본)
     /* 12-24 말티즈 = 새 그림(긴 생머리) + 모든 모션을 피클 영상에서 뽑음. natDims: 모션 캔버스가 그림마다 달라 그림 크기를 그대로 쓴다.
        v: 그림 캐시 갱신. mouthUV: 밥·물 먹을 때 입(코 끝) 위치(캔버스 비율) — 그릇 옆 테두리에 맞춘다 */
-    maltese:{dir:'assets/room3d/breeds/maltese/',tint:'light',natDims:true,v:'1224vmr2ha',ballUV:{play:{u:0.163,v:0.769},carry:{u:0.146,v:0.57}},mouthUV:{eat:{u:0.139,v:0.761},drink:{u:0.139,v:0.761}}},
+    maltese:{dir:'assets/room3d/breeds/maltese/',tint:'light',natDims:true,greet:20,v:'1224vmr2ha',ballUV:{play:{u:0.163,v:0.769},carry:{u:0.146,v:0.57}},mouthUV:{eat:{u:0.139,v:0.761},drink:{u:0.139,v:0.761}}},
     poodle:{dir:'assets/room3d/breeds/poodle/',tint:'warm',baseL:0.57,natDims:true,v:'1225vprha',ballUV:{play:{u:0.261,v:0.767},carry:{u:0.289,v:0.354}},mouthUV:{eat:{u:0.19,v:0.95},drink:{u:0.16,v:0.94}}},   // 12-25 피클 영상 모션 전부  // 살구색 토이푸들 인형(곱슬 털, baseL = 털 밝기 중앙값 실측)
     chihuahua:{dir:'assets/room3d/breeds/chihuahua/',tint:'warm',baseL:0.67,natDims:true,greet:20,v:'1225vc2rha',ballUV:{play:{u:0.336,v:0.811},carry:{u:0.193,v:0.52}},mouthUV:{eat:{u:0.22,v:0.93},drink:{u:0.22,v:0.86}}},   // 12-25 피클 영상 모션 전부  // 크림 치와와 인형(큰 귀, 가슴 흰 털은 채도가 낮아 거의 그대로)
     shihtzu:{dir:'assets/room3d/breeds/shihtzu/',tint:'warm',baseL:0.55,multi:true,sat:[0.26,0.40],natDims:true,v:'1225vsrha',ballUV:{play:{u:0.315,v:0.807},carry:{u:0.252,v:0.58}},mouthUV:{eat:{u:0.2,v:0.92},drink:{u:0.2,v:0.91}}},   // 12-25 피클 영상 모션 전부  // 흰+황갈 시츄 인형(황갈 얼룩만 털색이 바뀐다)
